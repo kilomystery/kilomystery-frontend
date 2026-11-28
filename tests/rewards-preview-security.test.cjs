@@ -1,26 +1,24 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { createHmac, webcrypto } = require("node:crypto");
+const { createHmac } = require("node:crypto");
 const { readFileSync } = require("node:fs");
 const ts = require("typescript");
 require.extensions[".ts"] = (module, filename) => module._compile(ts.transpileModule(readFileSync(filename,"utf8"),{
   compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
 }).outputText,filename);
-global.crypto ||= webcrypto;
-const { protectRewardsPreview } = require("../app/lib/rewards/preview-gate.ts");
+const { restrictRewardsPreview } = require("../app/lib/rewards/preview-gate.ts");
 const { isLive, isSandbox } = require("../app/lib/rewards/environment.ts");
 const url = "https://rewards-preview.vercel.app";
-const secret = "53".repeat(32);
 
-test("Preview requires separate access, closes legacy writes and keeps production Rewards disabled",async () => {
+test("Preview uses Vercel Authentication, closes legacy writes and excludes the production domain", () => {
   process.env.VERCEL_ENV = "preview";
-  assert.equal((await protectRewardsPreview(new Request(url+"/it/rewards"),"/it/rewards")).status,503);
-  process.env.REWARDS_PREVIEW_ACCESS_SECRET=secret;
-  assert.equal((await protectRewardsPreview(new Request(url+"/it/rewards"),"/it/rewards")).status,401);
-  const headers={authorization:`Basic ${Buffer.from("rewards:"+secret).toString("base64")}`};
-  assert.equal(await protectRewardsPreview(new Request(url+"/it/rewards",{headers}),"/it/rewards"),null);
-  assert.equal((await protectRewardsPreview(new Request(url+"/api/checkout/create",{headers}),"/api/checkout/create")).status,404);
-  assert.equal(await protectRewardsPreview(new Request(url+"/api/rewards/webhook"),"/api/rewards/webhook"),null);
+  process.env.VERCEL = "1";
+  process.env.REWARDS_PREVIEW_ACCESS_SECRET = "unused-by-this-deployment";
+  assert.equal(restrictRewardsPreview(new Request(url+"/it/rewards"),"/it/rewards"),null);
+  assert.equal(restrictRewardsPreview(new Request(url+"/it/rewards/admin"),"/it/rewards/admin"),null);
+  assert.equal(restrictRewardsPreview(new Request(url+"/api/checkout/create"),"/api/checkout/create").status,404);
+  assert.equal(restrictRewardsPreview(new Request(url+"/api/rewards/webhook"),"/api/rewards/webhook"),null);
+  assert.equal(restrictRewardsPreview(new Request("https://www.kilomystery.com/it/rewards"),"/it/rewards").status,404);
   Object.assign(process.env,{SHOPIFY_STORE_DOMAIN:"kilomystery.myshopify.com",SHOPIFY_SHOP:"kilomystery",
     REWARDS_PREVIEW_SHOP_DOMAIN:"kilomystery.myshopify.com",REWARDS_SHOPIFY_NONPRODUCTION:"true",REWARDS_ENABLED:"true"});
   assert.equal(isSandbox(),false);
@@ -31,7 +29,7 @@ test("Preview requires separate access, closes legacy writes and keeps productio
   assert.equal(isLive(),true);
   process.env.VERCEL_ENV = "production";
   assert.equal(isLive(),false);
-  assert.equal(await protectRewardsPreview(new Request(url+"/it/rewards"),"/it/rewards"),null);
+  assert.equal(restrictRewardsPreview(new Request(url+"/it/rewards"),"/it/rewards"),null);
 });
 
 test("Relay restricts forwarding to signed sandbox messages and passes bypass only as a header",async () => {
