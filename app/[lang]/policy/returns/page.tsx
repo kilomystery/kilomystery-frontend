@@ -1,4 +1,5 @@
 /* eslint-disable react/no-unescaped-entities */
+import { localizedAlternates } from "@/src/seo/site";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Header from "@/app/components/Header";
@@ -145,7 +146,8 @@ const COMPANY_DETAILS = {
 } satisfies Record<Lang, Record<string, string>>;
 
 export function generateMetadata({ params }: { params: { lang: string } }): Metadata {
-  return { title: RETURNS_COPY[normalizeLang(params.lang)].title };
+  const lang = normalizeLang(params.lang);
+  return { title: RETURNS_COPY[lang].title, alternates: localizedAlternates(lang, "/policy/returns") };
 }
 
 export default function ReturnsPage({ params }: { params: { lang: string } }) {

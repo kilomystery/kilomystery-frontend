@@ -1,3 +1,4 @@
+import { CANONICAL_SITE_URL } from "@/src/seo/site";
 import { RETURNS_SUMMARY } from "@/app/lib/consumer-returns";
 import Header from "../../components/Header";
 import { boxCollectionJsonLd } from "@/app/lib/box-structured-data";
@@ -9,7 +10,7 @@ import ProductsTabs from "../../components/ProductsTabs";
 type Lang = "it" | "en" | "es" | "fr" | "de";
 
 const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://www.kilomystery.com";
+  CANONICAL_SITE_URL;
 
 function normLang(l: string): Lang {
   const x = String(l || "it").toLowerCase();
@@ -125,7 +126,6 @@ const COPY: Record<
     venditaIntro:
       "Su KiloMystery puoi acquistare box sorpresa al kg. Il contenuto è variabile: la trasparenza è nel processo, non nella promessa di articoli specifici.",
     venditaBullets: [
-
       "Formati da 1, 2, 3, 5, 10 kg con prezzi chiari.",
       "Peso netto con tolleranza ±3% e sigillo con ID lotto e data.",
       "Spedizione tracciata quando disponibile secondo policy.",
@@ -203,7 +203,6 @@ const COPY: Record<
     venditaIntro:
       "On KiloMystery you can buy kilo-based surprise boxes by choosing KiloMystery Box. Contents vary: transparency is in the process, not in promises of specific items.",
     venditaBullets: [
-
       "1, 2, 3, 5, 10 kg options with clear pricing.",
       "Net weight with ±3% tolerance and sealed batch ID/date.",
       "Tracked shipping when available according to policy.",
@@ -280,7 +279,6 @@ const COPY: Record<
     venditaIntro:
       "En KiloMystery puedes comprar cajas sorpresa por kilo eligiendo KiloMystery Box. El contenido es variable: la transparencia está en el proceso, no en promesas de artículos concretos.",
     venditaBullets: [
-
       "Formatos de 1, 2, 3, 5, 10 kg con precios claros.",
       "Peso neto ±3% y sello con ID de lote y fecha.",
       "Envío con seguimiento cuando esté disponible.",
@@ -356,7 +354,6 @@ const COPY: Record<
     venditaIntro:
       "Sur KiloMystery, tu peux acheter des box surprise au kilo en choisissant KiloMystery Box. Le contenu est variable : la transparence est dans le processus.",
     venditaBullets: [
-
       "Formats 1, 2, 3, 5, 10 kg avec prix clairs.",
       "Poids net ±3 % et scellé avec ID de lot et date.",
       "Livraison suivie quand disponible.",
@@ -432,7 +429,6 @@ const COPY: Record<
     venditaIntro:
       "Bei KiloMystery kannst du Kilo-Überraschungsboxen als KiloMystery Box kaufen. Der Inhalt ist variabel; die Transparenz liegt im Prozess.",
     venditaBullets: [
-      "KiloMystery Box: zwei Stufen, gleiches Überraschungsformat.",
       "1, 2, 3, 5, 10 kg Formate mit klaren Preisen.",
       "Nettogewicht ±3 % und Siegel mit Posten-ID und Datum.",
       "Sendungsverfolgung, wenn verfügbar.",

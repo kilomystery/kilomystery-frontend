@@ -1,9 +1,10 @@
 // src/seo/meta.ts
+import { CANONICAL_SITE_URL } from "@/src/seo/site";
 import type { Metadata } from "next";
 import { Lang, SUPPORTED_LANGS } from "@/i18n/lang";
 
 const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://www.kilomystery.com";
+  CANONICAL_SITE_URL;
 
 export type PageId =
   | "home"

@@ -1,3 +1,4 @@
+import { CANONICAL_SITE_URL } from "@/src/seo/site";
 import { RETURNS_SUMMARY } from "@/app/lib/consumer-returns";
 import Header from "../../components/Header";
 import { boxCollectionJsonLd } from "@/app/lib/box-structured-data";
@@ -9,7 +10,7 @@ import ProductsTabs from "../../components/ProductsTabs";
 type Lang = "it" | "en" | "es" | "fr" | "de";
 
 const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://www.kilomystery.com";
+  CANONICAL_SITE_URL;
 
 function normLang(l: string): Lang {
   const x = String(l || "it").toLowerCase();

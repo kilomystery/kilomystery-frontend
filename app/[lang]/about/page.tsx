@@ -1,5 +1,6 @@
 /* eslint-disable react/no-unescaped-entities */
 
+import { localizedAlternates } from "@/src/seo/site";
 import Header from "../../components/Header";
 import Footer from "../../components/Footer";
 import { Lang, normalizeLang } from "@/i18n/lang";
@@ -373,6 +374,13 @@ const ABOUT_COPY: Record<Lang, CopyPerLang> = {
 };
 
 /* ------------------------------ PAGE ------------------------------ */
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> | { lang: string } }) {
+  const lang = normalizeLang((await params).lang);
+  return {
+    alternates: localizedAlternates(lang, "/about"),
+  };
+}
 
 export default async function AboutPage({
   params,

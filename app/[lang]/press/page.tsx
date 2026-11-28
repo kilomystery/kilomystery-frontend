@@ -1,4 +1,5 @@
 // app/[lang]/press/page.tsx
+import { CANONICAL_SITE_URL } from "@/src/seo/site";
 import Header from "../../components/Header";
 import Footer from "../../components/Footer";
 import type { Lang } from "@/i18n/lang";
@@ -19,7 +20,7 @@ export async function generateMetadata({
   params: { lang: string };
 }): Promise<Metadata> {
   const lang: Lang = safeLang(params.lang);
-  const site = process.env.NEXT_PUBLIC_SITE_URL || "https://www.kilomystery.com";
+  const site = CANONICAL_SITE_URL;
   const c = pressCopy(lang);
 
   return {

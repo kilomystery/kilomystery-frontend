@@ -1,3 +1,4 @@
+import { localizedAlternates } from "@/src/seo/site";
 import Header from "../../components/Header";
 import Footer from "../../components/Footer";
 import Link from "next/link";
@@ -5,6 +6,13 @@ import { normalizeLang, type Lang } from "@/i18n/lang";
 import { getAllPostsMeta } from "@/lib/blog";
 
 export const dynamic = "force-static";
+
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> | { lang: string } }) {
+  const lang = normalizeLang((await params).lang);
+  return {
+    alternates: localizedAlternates(lang, "/blog"),
+  };
+}
 
 export default function BlogPage({
   params,

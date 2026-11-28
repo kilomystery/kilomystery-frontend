@@ -1,12 +1,17 @@
 /* eslint-disable react/no-unescaped-entities */
+import { localizedAlternates } from "@/src/seo/site";
 import Header from "@/app/components/Header";
 import Footer from "@/app/components/Footer";
 import { Lang, normalizeLang } from "@/i18n/lang";
 import Image from "next/image";
 
-export const metadata = {
-  title: "Privacy",
-};
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> | { lang: string } }) {
+  const lang = normalizeLang((await params).lang);
+  return {
+    title: "Privacy",
+    alternates: localizedAlternates(lang, "/policy/privacy"),
+  };
+}
 
 type Copy = {
   heroTitle: string;

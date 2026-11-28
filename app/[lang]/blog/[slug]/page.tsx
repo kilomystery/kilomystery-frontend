@@ -1,3 +1,4 @@
+import { CANONICAL_SITE_URL } from "@/src/seo/site";
 import Header from "../../../components/Header";
 import Footer from "../../../components/Footer";
 import { normalizeLang, type Lang } from "@/i18n/lang";
@@ -70,7 +71,7 @@ export async function generateMetadata({
   const post = getPostBySlug(params.slug, lang);
 
   const site =
-    process.env.NEXT_PUBLIC_SITE_URL || "https://www.kilomystery.com";
+    CANONICAL_SITE_URL;
 
   if (!post) {
     return {
@@ -153,7 +154,7 @@ export default async function BlogPostPage({
   }
 
   const site =
-    process.env.NEXT_PUBLIC_SITE_URL || "https://www.kilomystery.com";
+    CANONICAL_SITE_URL;
 
   const title = post.title[lang] || post.title.it;
   const description = post.description[lang] || post.description.it;

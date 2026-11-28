@@ -1,13 +1,18 @@
 /* eslint-disable react/no-unescaped-entities */
+import { localizedAlternates } from "@/src/seo/site";
 import { RETURNS_SUMMARY } from "@/app/lib/consumer-returns";
 import Header from "@/app/components/Header";
 import Footer from "@/app/components/Footer";
 import { Lang, normalizeLang } from "@/i18n/lang";
 import Image from "next/image";
 
-export const metadata = {
-  title: "Termini e Condizioni",
-};
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> | { lang: string } }) {
+  const lang = normalizeLang((await params).lang);
+  return {
+    title: "Termini e Condizioni",
+    alternates: localizedAlternates(lang, "/policy/terms"),
+  };
+}
 
 type Copy = {
   heroTitle: string;

@@ -1,3 +1,4 @@
+import { CANONICAL_SITE_URL } from "@/src/seo/site";
 import { RETURNS_SUMMARY } from "@/app/lib/consumer-returns";
 import Header from "../../components/Header";
 import { boxCollectionJsonLd } from "@/app/lib/box-structured-data";
@@ -9,7 +10,7 @@ import ProductsTabs from "../../components/ProductsTabs";
 
 type Lang = "it" | "en" | "es" | "fr" | "de";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.kilomystery.com";
+const SITE_URL = CANONICAL_SITE_URL;
 
 function normLang(l: string): Lang {
   const x = String(l || "it").toLowerCase();
@@ -140,7 +141,6 @@ const COPY: Record<Lang, Copy> = {
     venditaIntro:
       "Su KiloMystery puoi acquistare pacchi smarriti in formato sorpresa, scegliendo peso (1–10 kg). Il contenuto è variabile: la trasparenza è nel processo, non nelle promesse.",
     venditaBullets: [
-
       "Formati 1, 2, 3, 5, 10 kg con prezzi chiari (anche €/kg).",
       "Peso netto con tolleranza ±3% e sigillo con ID lotto e data.",
       "Spedizione tracciata quando disponibile (vedi policy Spedizioni).",
@@ -252,7 +252,6 @@ const COPY: Record<Lang, Copy> = {
     venditaIntro:
       "On KiloMystery you can buy lost parcels in a surprise format by choosing weight (1–10 kg). Contents vary: transparency is in the process, not in unrealistic guarantees.",
     venditaBullets: [
-
       "1, 2, 3, 5, 10 kg options with clear prices (€/kg included).",
       "Net weight with ±3% tolerance and a seal with batch ID and date.",
       "Tracked shipping when available (see Shipping policy).",
@@ -362,7 +361,6 @@ const COPY: Record<Lang, Copy> = {
     venditaIntro:
       "En KiloMystery puedes comprar paquetes perdidos en formato sorpresa eligiendo peso (1–10 kg). El contenido es variable: la transparencia está en el proceso, no en promesas irreales.",
     venditaBullets: [
-
       "Formatos 1, 2, 3, 5, 10 kg con precios claros (incluye €/kg).",
       "Peso neto con tolerancia ±3% y precinto con ID de lote y fecha.",
       "Envío con seguimiento cuando esté disponible (ver política de Envíos).",
@@ -470,9 +468,8 @@ const COPY: Record<Lang, Copy> = {
 
     venditaTitle: "Acheter des colis perdus en ligne : prix et formats",
     venditaIntro:
-      "Sur KiloMystery, tu peux acheter des colis perdus en format surprise en choisissant le niveau  et le poids (1–10 kg). Le contenu est variable : la transparence est dans le processus, pas dans des promesses irréalistes.",
+      "Sur KiloMystery, tu peux acheter des colis perdus en format surprise en choisissant le niveau et le poids (1–10 kg). Le contenu est variable : la transparence est dans le processus, pas dans des promesses irréalistes.",
     venditaBullets: [
-
       "Formats 1, 2, 3, 5, 10 kg avec prix clairs (€/kg inclus).",
       "Poids net ±3 % et scellé avec ID de lot et date.",
       "Livraison avec suivi quand disponible (voir politique Livraison).",
@@ -582,7 +579,6 @@ const COPY: Record<Lang, Copy> = {
     venditaIntro:
       "Bei KiloMystery kannst du verlorene Pakete im Überraschungsformat kaufen: wähle Gewicht (1–10 kg). Der Inhalt ist variabel: Transparenz steckt im Prozess, nicht in unrealistischen Versprechen.",
     venditaBullets: [
-      "KiloMystery Box: zwei Stufen, gleiche Überraschungslogik.",
       "1, 2, 3, 5, 10 kg Formate mit klaren Preisen (inkl. €/kg).",
       "Nettogewicht ±3 % und Siegel mit Posten-ID und Datum.",
       "Versand mit Tracking, wenn verfügbar (siehe Versand-Policy).",

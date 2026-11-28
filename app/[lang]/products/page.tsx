@@ -3,6 +3,7 @@
 
 /* eslint-disable react/no-unescaped-entities */
 
+import { CANONICAL_SITE_URL } from "@/src/seo/site";
 import { RETURNS_SUMMARY } from "@/app/lib/consumer-returns";
 import Header from "../../components/Header";
 import { cartOffers, useCartOffers } from "@/app/components/cart/ExtraKg";
@@ -505,7 +506,7 @@ export default function ProductsPage({ params }: { params: { lang: string } }) {
       tier:"Premium", weightKg:16, pricePerKg:explorer.price / 16, qty:1 }]);
   }, [explorer, t.explorerTitle]);
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.kilomystery.com";
+  const siteUrl = CANONICAL_SITE_URL;
   const pageUrl = `${siteUrl}/${lang}/products`;
   const productJsonLd = {
     "@context": "https://schema.org", "@type": "Product", name: BOX_NAME, url: pageUrl,

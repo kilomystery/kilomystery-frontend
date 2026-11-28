@@ -1,3 +1,4 @@
+import { CANONICAL_SITE_URL } from "@/src/seo/site";
 import { CartDrawer } from "@/app/components/cart/CartDrawer";
 import type { Metadata } from "next";
 import Script from "next/script";
@@ -18,9 +19,7 @@ const inter = Inter({
   weight: ["400", "500", "600", "700", "800"],
 });
 
-const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://www.kilomystery.com"
-).replace(/\/$/, "");
+const SITE_URL = CANONICAL_SITE_URL;
 
 /* =========================
    GA4 (DEVE combaciare con Shopify App Google)
