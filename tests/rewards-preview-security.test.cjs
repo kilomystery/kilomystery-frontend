@@ -8,6 +8,7 @@ require.extensions[".ts"] = (module, filename) => module._compile(ts.transpileMo
 }).outputText,filename);
 const { restrictRewardsPreview } = require("../app/lib/rewards/preview-gate.ts");
 const { isLive, isSandbox } = require("../app/lib/rewards/environment.ts");
+const { catalogVariants, readOrder } = require("../app/lib/rewards/shopify.ts");
 const url = "https://rewards-preview.vercel.app";
 
 test("Preview uses Vercel Authentication, closes legacy writes and excludes the production domain", () => {
@@ -30,6 +31,25 @@ test("Preview uses Vercel Authentication, closes legacy writes and excludes the 
   process.env.VERCEL_ENV = "production";
   assert.equal(isLive(),false);
   assert.equal(restrictRewardsPreview(new Request(url+"/it/rewards"),"/it/rewards"),null);
+});
+
+test("Il catalogo demo è isolato e Shopify sandbox richiede token dedicati", async () => {
+  Object.assign(process.env, {
+    VERCEL_ENV:"preview", REWARDS_DEMO:"true", REWARDS_SHOPIFY_NONPRODUCTION:"true",
+    SHOPIFY_SHOP:"separate-fixture", SHOPIFY_STORE_DOMAIN:"separate-fixture.myshopify.com",
+    REWARDS_PREVIEW_SHOP_DOMAIN:"separate-fixture.myshopify.com", SHOPIFY_ADMIN_ACCESS_TOKEN:"shared-fixture",
+    SHOPIFY_STOREFRONT_TOKEN:"shared-fixture",
+  });
+  const original=global.fetch;
+  global.fetch=async ()=>assert.fail("La Preview ha tentato di usare una credenziale Shopify condivisa");
+  try {
+    const sample=await catalogVariants("EXP-15KG");
+    assert.equal(sample.source,"snapshot");
+    assert.deepEqual(sample.variants.map(v=>[v.grams,v.price.amount]),[[15000,"329.90"]]);
+    process.env.REWARDS_DEMO="false";
+    await assert.rejects(catalogVariants("Explorer"),/Storefront configuration missing/);
+    await assert.rejects(readOrder("gid://shopify/Order/1"),/sandbox Admin token missing/);
+  } finally { global.fetch=original; }
 });
 
 test("Relay restricts forwarding to signed sandbox messages and passes bypass only as a header",async () => {

@@ -186,6 +186,18 @@ async function until(test, message) {
     await navigate("/it/rewards/admin");
     await until(()=>evaluate(`document.body.textContent.includes("iPhone 18 Pro") && document.body.textContent.includes("Audit log")`),"Dashboard autenticata non disponibile");
     assert.equal(await evaluate(`document.documentElement.scrollWidth <= innerWidth`),true);
+    await clickText("details summary","Configurazione e pubblicazione");
+    await until(()=>evaluate(`!!document.querySelector('input[aria-label="Aderente: Explorer · 15 kg + 1 kg omaggio"]') && document.body.textContent.includes("329,90")`),"Catalogo con prezzo e checkbox non disponibile");
+    const explorerCheckbox = 'input[aria-label="Aderente: Explorer · 15 kg + 1 kg omaggio"]';
+    assert.equal(await evaluate(`document.querySelector(${JSON.stringify(explorerCheckbox)}).checked`),true);
+    await evaluate(`document.querySelector(${JSON.stringify(explorerCheckbox)}).click()`);
+    await clickText("button","Salva bozza");
+    await until(()=>evaluate(`document.querySelector('[role=status]').textContent === "Operazione registrata."`),"Selezione catalogo non salvata");
+    assert.equal(await evaluate(`fetch("/api/rewards/admin").then(r=>r.json()).then(r=>Object.hasOwn(r.selected.config.variants,"52089141363026"))`),false);
+    await until(()=>evaluate(`!!document.querySelector(${JSON.stringify(explorerCheckbox)})`),"Ricarica catalogo non disponibile");
+    await evaluate(`document.querySelector(${JSON.stringify(explorerCheckbox)}).click()`);
+    await clickText("button","Salva bozza");
+    await until(()=>evaluate(`fetch("/api/rewards/admin").then(r=>r.json()).then(r=>r.selected.config.variants["52089141363026"]?.grams===15000)`),"Ripristino Explorer non salvato");
     const savedDraft = await evaluate(`(async () => {
       const endpoint = "/api/rewards/admin";
       const base = (await (await fetch(endpoint)).json()).selected;

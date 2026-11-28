@@ -1,3 +1,5 @@
+import { kg, ticketStates } from "./format";
+
 export const escapeMail = (value: unknown) => String(value).replace(/[&<>"']/g, character =>
   ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[character]!);
 
@@ -19,4 +21,32 @@ export function rewardsEmail(title: string, body: string) {
 
 export function mailButton(label: string, url: string) {
   return `<a href="${escapeMail(url)}" style="display:inline-block;padding:11px 16px;border-radius:8px;background:#d0fa60;color:#201332;font-weight:bold;text-decoration:none">${escapeMail(label)}</a>`;
+}
+
+type TicketReceipt = {
+  prize: string;
+  order: string;
+  grams: number;
+  boxes: { label: string; quantity: number }[];
+  codes: { code: string; status: "provisional" | "valid" | "winning" | "revoked" }[];
+  ticketsUrl: string;
+  rulesUrl: string;
+};
+
+export function ticketReceipt(data: TicketReceipt) {
+  const current = data.codes.filter(ticket => ticket.status !== "revoked");
+  const revoked = data.codes.filter(ticket => ticket.status === "revoked");
+  const list = (tickets: TicketReceipt["codes"]) => `<ul>${tickets.map(ticket =>
+    `<li style="overflow-wrap:anywhere"><strong>${escapeMail(ticket.code)}</strong> · ${ticketStates[ticket.status]}</li>`).join("")}</ul>`;
+  return rewardsEmail(data.prize, `
+    <p style="color:#d3fb65;font-weight:bold">Ordine ${escapeMail(data.order)}</p>
+    <table role="presentation" width="100%" style="background:#322047;color:#fff;border-radius:8px">
+      <tr><td style="padding:14px"><strong>${kg(data.grams)} kg</strong><br>Peso utile dell’ordine</td>
+      <td style="padding:14px"><strong>${current.length}</strong><br>Partecipazioni attuali</td></tr>
+    </table>
+    ${data.boxes.length ? `<ul>${data.boxes.map(box => `<li>${escapeMail(box.label)} × ${box.quantity}</li>`).join("")}</ul>` : ""}
+    ${current.length ? `<h2 style="font-size:18px">I tuoi codici di partecipazione</h2>${list(current)}` : "<p>Nessun ticket attivo per questo ordine.</p>"}
+    ${revoked.length ? `<h2 style="font-size:18px">Codici revocati</h2>${list(revoked)}` : ""}
+    <p>${mailButton("Apri l’area privata dei ticket", data.ticketsUrl)}</p>
+    <p><a style="color:#d0fa60" href="${escapeMail(data.rulesUrl)}">Consulta il regolamento ufficiale</a></p>`);
 }

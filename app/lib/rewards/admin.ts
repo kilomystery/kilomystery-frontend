@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { database, flag, transaction } from "./db";
+import { database, flag, isLive, transaction } from "./db";
 import { digest, lookupKey, normalizeEmail } from "./crypto";
 import { audit } from "./ledger";
 import { campaignConfig, type Campaign } from "./rules";
@@ -48,7 +48,7 @@ export async function runCommand(command: z.infer<typeof adminCommand>) {
         return newId;
       }
       case "authorize": {
-        if (!flag("PUBLISH") || !flag("TICKETS") || !flag("SHOPIFY_READ_EMAIL")) deny("Abilita pubblicazione, ticket e lettura autorizzata dell’email Shopify nel deployment.");
+        if (!isLive() || !flag("PUBLISH") || !flag("TICKETS") || !flag("SHOPIFY_READ_EMAIL")) deny("Abilita pubblicazione, ticket e lettura autorizzata dell’email Shopify nel deployment.");
         const c = campaign.config;
         if (campaign.state !== "draft" || !campaign.opens_at || campaign.opens_at <= new Date() || !campaign.ends_at) deny("Imposta una data futura di apertura e una data massima di chiusura.");
         if (!c.ticketMode || !c.overflow || !c.reviewHours || !c.rules.url || !c.rules.version || !c.rules.sha256 ||
@@ -72,7 +72,9 @@ export async function runCommand(command: z.infer<typeof adminCommand>) {
         await db.query("UPDATE rewards_campaigns SET state='archived',updated_at=now() WHERE id=$1", [id]);
         break;
       case "reconcile":
+        if (!isLive()) deny("Sincronizzazione Shopify disattivata in questo ambiente.");
         await db.query("INSERT INTO rewards_events (id,topic,shopify_id) VALUES ($1,'manual_reconciliation',$2)", [`manual:${randomUUID()}`, command.orderId]);
+        await audit(db, id, "shopify_reconcile_requested", "rewards-admin", { orderId: command.orderId, reason: command.reason });
         break;
       case "freeze": {
         if (campaign.state !== "verification" || !campaign.admission_closed_at || !campaign.config.reviewHours) deny("La campagna deve essere in verifica.");

@@ -26,8 +26,8 @@ export async function GET(request: Request) {
   const format = url.searchParams.get("export");
   try {
     if (url.searchParams.has("catalog")) {
-      const term = (url.searchParams.get("catalog") || "").replace(/[^\p{L}\p{N} _-]/gu, "").trim().slice(0, 80);
-      return Response.json({ variants: await catalogVariants(term) }, { headers: noStore });
+      const term = (url.searchParams.get("catalog") || "").trim().slice(0, 80);
+      return Response.json(await catalogVariants(term), { headers: noStore });
     }
     if (!format) return Response.json(await adminOverview(id, ""), { headers: noStore });
     if (!id || !["snapshot", "valid", "registry", "csv"].includes(format)) return new Response(null, { status: 400, headers: noStore });

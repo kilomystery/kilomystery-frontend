@@ -79,9 +79,9 @@
 | `SHOPIFY_STORE_DOMAIN`, `SHOPIFY_SHOP`, `REWARDS_PREVIEW_SHOP_DOMAIN` | Dominio `.myshopify.com` dello shop dev, suo prefisso senza suffisso, dominio dev ripetuto |
 | `REWARDS_SHOPIFY_NONPRODUCTION` | `true` soltanto con lo shop dev |
 | `REWARDS_PREVIEW_VARIANT_IDS` | JSON con ID dev, per esempio `{"standard":{"1":"ID_NUMERICO_VARIANTE_DEV"}}` sostituendo il segnaposto |
-| `SHOPIFY_STOREFRONT_TOKEN`, `SHOPIFY_API_VERSION` | Token Storefront del negozio dev e versione `2026-07` |
-| `REWARDS_SHOPIFY_ADMIN_TOKEN` oppure `REWARDS_SHOPIFY_AUTH=client_credentials` | Token dev oppure credenziali della stessa app Shopify installata nello shop dev |
-| `SHOPIFY_CLIENT_ID`, `SHOPIFY_CLIENT_SECRET` | Solo per OAuth, dall'app del negozio dev |
+| `REWARDS_SHOPIFY_STOREFRONT_TOKEN`, `SHOPIFY_STOREFRONT_TOKEN`, `SHOPIFY_API_VERSION` | Token Storefront dev dedicato al catalogo Rewards. Il checkout esistente usa `SHOPIFY_STOREFRONT_TOKEN` e la versione `2026-07` |
+| `REWARDS_SHOPIFY_ADMIN_TOKEN` | Token Admin dell'app installata sul negozio dev, richiesto dal worker in Preview |
+| `SHOPIFY_CLIENT_ID`, `SHOPIFY_CLIENT_SECRET` | Solo per ottenere il token dell'app del negozio dev con OAuth quando applicabile |
 | `REWARDS_SHOPIFY_WEBHOOK_SECRET` | Segreto di firma dell'app Shopify dev |
 | `REWARDS_SHOPIFY_READ_EMAIL`, `REWARDS_SHOPIFY_VARIANT_IDS` | `true` dopo verifica email, `false` per usare gli SKU |
 | `REWARDS_PUBLISH`, `REWARDS_COUNTER`, `REWARDS_TICKETS`, `REWARDS_EMAIL`, `REWARDS_WINNERS` | Nella demo solo la UI fittizia. Nello shop dev primi quattro `true` dopo le verifiche e nomi vincitori `false`. Tutti `false` in Production |
@@ -93,7 +93,7 @@
 | `SHOPIFY_WEBHOOK_SECRET` | Per la sola route legacy del test Meta impostare lo stesso segreto Shopify sandbox |
 | `SHOPIFY_ADMIN_ACCESS_TOKEN` | Per la verifica browser della legacy `/api/order-by-sid` impostare il token Admin dev usato per leggere gli ordini |
 | `REWARDS_DB_ENV`, `REWARDS_DB_SHOP`, `REWARDS_MIGRATION_URL` | Terminale solo: `preview`, vuoto per demo o dominio dev per test, URI diretta con ruolo migrazioni |
-| `REWARDS_SHOPIFY_WEBHOOK_URL`, `REWARDS_SHOPIFY_META_TEST_WEBHOOK_URL` | Terminale solo: URL HTTPS del relay sul percorso Rewards; opzionalmente sul percorso legacy Meta |
+| `REWARDS_SHOPIFY_WEBHOOK_URL`, `REWARDS_SHOPIFY_META_TEST_WEBHOOK_URL`, `REWARDS_SHOPIFY_TEST_ORDER_ID` | Solo nel terminale. URL HTTPS del relay sul percorso Rewards ed eventualmente su quello legacy Meta. Per il controllo email usare il GID di un ordine `test: true` del negozio dev |
 | `VERCEL_AUTOMATION_BYPASS_SECRET`, `REWARDS_TEST_EMAIL` | Segreto Vercel solo nel relay/runner, non negli URL Shopify. Email di prova solo sul runner, inclusa nell'allowlist |
 
 Per l'ambiente locale usare `REWARDS_PREVIEW_PORT=3103 npm run rewards:preview`. Il database di quella demo è volatile e isolato, ed è migrato e controllato all'avvio.
@@ -113,6 +113,18 @@ Usare il database `rewards_preview`. La sessione operativa usa `REWARDS_MIGRATIO
 2. Eseguire `node scripts/rewards-preview-role.cjs`. Per creare `rewards_preview_runtime` fornire una password nuova di 32 byte in esadecimale tramite `REWARDS_RUNTIME_PASSWORD`. Le esecuzioni successive verificano i privilegi e conservano la password del ruolo.
 3. Verificare la connessione pooled del ruolo runtime con `REWARDS_PREVIEW_DATABASE_URL` e `sslmode=verify-full`. Eseguire `env -u REWARDS_MIGRATION_URL node scripts/rewards-db-check.cjs` per controllare il database dal ruolo usato dall'applicazione.
 4. Nelle impostazioni Vercel aggiungere i valori mancanti selezionando solo **Preview** e il branch Git `feature/kilomystery-rewards`. In modalità demo usare `REWARDS_DEMO=true` e `REWARDS_ENABLED=false`, con `REWARDS_ADMIN=true`, l'impronta della password amministrativa e la chiave dati dedicata alla preview. Dopo il salvataggio eseguire il redeploy della Preview.
+
+## Integrazione Shopify e prova isolata
+
+Il 28 novembre 2026 sono state verificate via Storefront API 2026-07 cinque varianti Standard, cinque Premium e la variante Explorer. Explorer pesa 15 kg nel catalogo e include 1 kg omaggio distinto. Le due varianti upsell da 1 kg restano fuori dalla selezione di riferimento. Nella Preview demo, **Configurazione e pubblicazione → Varianti Shopify aderenti** mostra la copia verificata del catalogo con prezzi indicativi e ricerca per nome, SKU o ID. In uno shop dev abilitato legge il relativo Storefront. Il salvataggio modifica soltanto la bozza selezionata.
+
+L'app Admin esistente espone gli scope ordini e non ha sottoscrizioni visibili nel risultato API. Eseguire `npm run rewards:shopify -- check` per ricontrollare installazione, scope e topic in lettura. Senza `REWARDS_SHOPIFY_TEST_ORDER_ID` lo script non legge ordini. Il collaudo end-to-end con Shopify reale richiede un negozio dev autorizzato, token e firma dedicati e un altro database di collaudo con l'identità di quello shop. Conservare l'attuale database demo e la bozza #001. Pianificare la registrazione dei webhook e il cron sullo shop dev solo dopo l'autorizzazione per quel test. Tenere `REWARDS_ENABLED=false` nel deployment corrente.
+
+### Resend e rotazione dei segreti
+
+- In [Resend → Domains](https://resend.com/domains) premere **Add Domain**, inserire `kilomystery.com`, aggiungere nel gestore DNS i record indicati da Resend e premere **Verify DNS Records**. In [Resend → API Keys](https://resend.com/api-keys) premere **Create API Key**, scegliere **Sending access** e limitare la chiave al dominio verificato. Nello scope Preview del branch configurare `REWARDS_RESEND_API_KEY` come Secret e `REWARDS_EMAIL_FROM` come `KiloMystery Rewards <rewards@kilomystery.com>`. Tenere `REWARDS_EMAIL=false` durante il collaudo sintetico. Per un futuro collaudo autorizzato, compilare `REWARDS_PREVIEW_EMAIL_ALLOWLIST` con soli destinatari di test e verificare l'esito in [Resend → Emails](https://resend.com/emails).
+- Se una credenziale Shopify o Resend è confermata esposta, creare quella sostitutiva nel servizio, installarla nello scope Preview del branch e verificare l'accesso autorizzato. Revocare la precedente dopo il passaggio delle sole integrazioni che la usano. Per il segreto webhook coordinare il passaggio tra Shopify, relay e ricevitore, con prova HMAC firmata. Le eventuali credenziali condivise da altre integrazioni richiedono una finestra concordata con i rispettivi responsabili.
+- `REWARDS_DATA_KEY` firma le chiavi di ricerca e cifra le email e le richieste in coda. In caso di compromissione, prevedere una pausa delle scritture e del worker, un backup ripristinabile e una prova su una copia isolata. Un intervento di migrazione deve decifrare con la chiave precedente, ricifrare con quella nuova, ricalcolare le chiavi di ricerca e invalidare le sessioni cliente e i link in corso. Verificare ricerche, conteggi e idempotenza degli ordini prima del cambio di configurazione e conservare la chiave precedente in un gestore dei segreti fino al completamento della verifica del ripristino.
 
 ## Sequenza di collaudo reale
 

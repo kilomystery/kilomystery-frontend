@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { AdminOverview } from "@/app/lib/rewards/admin";
+import { filterCatalog, type RewardsCatalogVariant } from "@/app/lib/rewards/catalog";
 import type { Campaign, Config } from "@/app/lib/rewards/rules";
 import { day, edition, euro, kg, number, states, ticketStates } from "@/app/lib/rewards/format";
 import { RewardsGraphics } from "./RewardsGraphics";
@@ -30,11 +31,34 @@ function Table({ labels, rows }: { labels: string[]; rows: ReactNode[][] }) {
 function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campaign; nextEdition: number; act: Action; report: (message: string) => void }) {
   const [fresh, setFresh] = useState(false);
   const [config, setConfig] = useState(campaign.config);
-  const [variants, setVariants] = useState(JSON.stringify(config.variants, null, 2));
-  const [catalog, setCatalog] = useState<{id: string; title: string; sku?: string}[]>([]);
+  const [catalog, setCatalog] = useState<RewardsCatalogVariant[]>([]);
+  const [catalogSource, setCatalogSource] = useState<"snapshot" | "shopify" | "loading" | "error">("loading");
   const [catalogTerm, setCatalogTerm] = useState("");
   const [uploading, setUploading] = useState(false);
   const c = config;
+  const configured = { ...campaign.config.variants, ...c.variants };
+  const catalogIds = new Set(catalog.map(variant => variant.id));
+  const choices = filterCatalog([...catalog, ...Object.entries(configured)
+    .filter(([id]) => !catalogIds.has(id))
+    .map(([id, variant]) => ({ id, title: variant.label, sku: variant.sku ?? null, grams: variant.grams,
+      price: { amount: "", currencyCode: "EUR" }, explorer: variant.ticketKey === "explorer" }))], catalogTerm);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadCatalog() {
+      try {
+        const response = await fetch(`${endpoint}?catalog=`, { signal: controller.signal });
+        if (!response.ok) throw new Error("Catalogo non disponibile");
+        const payload = await response.json();
+        setCatalog(payload.variants);
+        setCatalogSource(payload.source);
+      } catch {
+        if (!controller.signal.aborted) setCatalogSource("error");
+      }
+    }
+    void loadCatalog();
+    return () => controller.abort();
+  }, []);
 
   function startFresh() {
     setFresh(true);
@@ -55,22 +79,17 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
     } catch (error) { report(error instanceof Error ? error.message : "Caricamento non riuscito."); }
     finally { setUploading(false); }
   }
-  async function findCatalog() {
-    try {
-      const response = await fetch(`${endpoint}?catalog=${encodeURIComponent(catalogTerm)}`);
-      const payload = await response.json();
-      if (!response.ok) throw new Error(summaryError(payload));
-      setCatalog(payload.variants);
-    } catch (error) { report(error instanceof Error ? error.message : "Catalogo temporaneamente non disponibile."); }
-  }
-  function addVariant(variant: { id: string; title: string; sku?: string }) {
-    try {
-      const values = JSON.parse(variants);
-      if (values[variant.id]) return;
-      values[variant.id] = { label: variant.title, sku: variant.sku || undefined, grams: 1000, ticketKey: "1000" };
-      setVariants(JSON.stringify(values, null, 2));
-      report("Variante aggiunta alla bozza. Verifica peso commerciale e fascia ticket.");
-    } catch { report("Correggi il JSON delle varianti prima di selezionare dal catalogo."); }
+  function changeVariant(variant: RewardsCatalogVariant, included: boolean) {
+    const ticketKey = variant.explorer ? "explorer" : String(variant.grams);
+    const prior = configured[variant.id];
+    if (included && !prior && (!variant.grams || !Object.hasOwn(c.ticketTable, ticketKey))) return;
+    setConfig(old => {
+      const variants = { ...old.variants };
+      if (included) variants[variant.id] = prior ?? { label: variant.title, sku: variant.sku ?? undefined,
+        grams: variant.grams!, ticketKey, ...(variant.explorer ? { bonusGrams: old.explorer.bonusGrams } : {}) };
+      else delete variants[variant.id];
+      return { ...old, variants };
+    });
   }
 
   function save(event: FormEvent<HTMLFormElement>) {
@@ -87,11 +106,12 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
         ticketMode: text(f, "ticketMode") as Config["ticketMode"] || null,
         overflow: text(f, "overflow") as Config["overflow"] || null,
         rules: { ...c.rules, version: text(f, "version") },
-        variants: JSON.parse(variants), ticketTable: JSON.parse(text(f, "table")),
+        variants: c.variants,
+        ticketTable: Object.fromEntries(Object.keys(c.ticketTable).map(key => [key, Number(f.get(`ticket:${key}`))])),
       };
       void act({ action: "save", id: fresh ? undefined : campaign.id, edition: Number(f.get("edition")), config: conf,
         opensAt: asDate(f, "opens"), endsAt: asDate(f, "ends") });
-    } catch { report("Le varianti e la tabella ticket devono essere oggetti JSON validi."); }
+    } catch { report("Impossibile salvare la bozza. Controlla i valori della campagna."); }
   }
 
   return <div className={styles.stack}>
@@ -133,11 +153,34 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
         <button type="button" className={styles.link} onClick={() => setConfig(old => ({ ...old, images: old.images.filter(item => item !== image) }))}>Rimuovi</button>
       </li>)}</ul>}
       {c.rules.url && <p><a className={styles.link} href={c.rules.url}>Scarica PDF</a> · SHA-256 <code>{c.rules.sha256}</code></p>}
-      <label>Cerca varianti nel catalogo Shopify<input value={catalogTerm} onChange={event => setCatalogTerm(event.target.value)} placeholder="Titolo o SKU" /></label>
-      <div><button type="button" className={styles.link} onClick={() => void findCatalog()}>Cerca nel catalogo</button></div>
-      {!!catalog.length && <ul>{catalog.map(variant => <li key={variant.id}><button type="button" className={styles.link} onClick={() => addVariant(variant)}>Aggiungi {variant.title} · {variant.id}</button></li>)}</ul>}
-      <label>Varianti aderenti per ID, con peso intero in grammi<textarea name="variants" required value={variants} onChange={e => setVariants(e.target.value)} /></label>
-      <label>Fasce ticket, con chiavi in grammi o “explorer”<textarea name="table" required defaultValue={JSON.stringify(c.ticketTable, null, 2)} /></label>
+      <fieldset className={styles.variantChooser}>
+        <legend>Varianti Shopify aderenti</legend>
+        <label>Cerca per nome, SKU o ID<input value={catalogTerm} onChange={event => setCatalogTerm(event.target.value)} /></label>
+        {catalogSource === "loading" && <p role="status">Caricamento catalogo…</p>}
+        {catalogSource === "error" && <p role="status">Catalogo Shopify non disponibile. Sono visibili le varianti già configurate.</p>}
+        {catalogSource === "snapshot" && <p>Catalogo di riferimento verificato su Shopify il 28 novembre 2026. Prezzi indicativi per il collaudo.</p>}
+        <Table labels={["Aderente", "Variante", "SKU", "Peso utile", "Prezzo", "Ticket per box"]} rows={choices.map(variant => {
+          const setting = configured[variant.id];
+          const weight = setting?.grams ?? variant.grams;
+          const tier = setting?.ticketKey ?? (variant.explorer ? "explorer" : String(weight));
+          const tickets = c.ticketTable[tier];
+          return [
+            <input key={variant.id} type="checkbox" aria-label={`Aderente: ${variant.title}`} checked={Object.hasOwn(c.variants, variant.id)}
+              disabled={!setting && (!weight || !tickets)} onChange={event => changeVariant(variant, event.target.checked)} />,
+            <span key={variant.id}>{variant.title}<small className={styles.variantId}>{variant.id}</small></span>,
+            variant.sku || "—", weight ? `${kg(weight)} kg` : "—", variant.price.amount
+              ? new Intl.NumberFormat("it-IT", { style: "currency", currency: variant.price.currencyCode }).format(Number(variant.price.amount))
+              : "—", tickets ?? "Fascia assente",
+          ];
+        })} />
+      </fieldset>
+      <fieldset className={styles.variantChooser}>
+        <legend>Fasce ticket</legend>
+        <div className={styles.grid}>{Object.entries(c.ticketTable).map(([key, value]) => <label key={key}>
+          {key === "explorer" ? "Explorer" : `${kg(Number(key))} kg`}
+          <input name={`ticket:${key}`} type="number" min="1" max="1000" defaultValue={value} required />
+        </label>)}</div>
+      </fieldset>
       <div><button className={styles.cta} disabled={uploading}>Salva bozza</button></div>
     </form>}
   </div>;
@@ -181,6 +224,34 @@ export function RewardsAdmin() {
     } catch (error) { setStatus(error instanceof Error ? error.message : "Dashboard non disponibile."); }
   }
   useEffect(() => { void load(); }, []);
+
+  const observedId = data?.selected?.id;
+  const observedState = data?.selected?.state;
+  useEffect(() => {
+    if (!observedId || !observedState || !["scheduled", "active", "goal_reached", "verification"].includes(observedState)) return;
+    const controller = new AbortController();
+    async function refreshMetrics() {
+      if (document.hidden) return;
+      try {
+        const response = await fetch(`${endpoint}?id=${observedId}`, { signal: controller.signal });
+        if (!response.ok) return;
+        const updated: AdminOverview = await response.json();
+        if (!updated.selected) return;
+        const { selected, campaigns, stats, daily, sync } = updated;
+        setData(current => {
+          if (!current?.selected || current.selected.id !== selected.id) return current;
+          return { ...current, selected, campaigns, stats, daily, sync };
+        });
+      } catch { /* Keep the last valid dashboard snapshot until the next refresh. */ }
+    }
+    const timer = window.setInterval(() => void refreshMetrics(), 45_000);
+    document.addEventListener("visibilitychange", refreshMetrics);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshMetrics);
+    };
+  }, [observedId, observedState]);
 
   async function act(command: object) {
     if (busy) return;

@@ -82,6 +82,8 @@ export async function syncOrder(db: PoolClient, eventId: string, order: Order) {
     if (delta || ticketDelta) {
       await db.query("INSERT INTO rewards_movements (campaign_id,shopify_id,event_id,grams_delta,ticket_delta) VALUES ($1,$2,$3,$4,$5)",
         [campaign.id, order.id, eventId, delta, ticketDelta]);
+      await audit(db, campaign.id, "shopify_order_synced", "shopify",
+        { eventId, orderId: order.id, revision, gramsDelta: delta, ticketDelta });
       await db.query(`UPDATE rewards_campaigns SET grams=$2,updated_at=now(),
         state=CASE WHEN $3 AND state='active' THEN 'goal_reached' ELSE state END,
         goal_at=CASE WHEN $3 THEN now() ELSE goal_at END,

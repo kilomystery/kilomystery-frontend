@@ -29,6 +29,7 @@ const { syncOrder, advanceClock } = require("../app/lib/rewards/ledger.ts");
 const { digest } = require("../app/lib/rewards/crypto.ts");
 const { runCommand, adminCommand } = require("../app/lib/rewards/admin.ts");
 const { runWorker } = require("../app/lib/rewards/worker.ts");
+const { ticketReceipt } = require("../app/lib/rewards/mail.ts");
 const webhook = require("../app/api/rewards/webhook/route.ts");
 const customer = require("../app/api/rewards/customer/route.ts");
 const campaign = require("../app/api/rewards/campaign/route.ts");
@@ -45,6 +46,8 @@ const health = require("../app/api/rewards/health/route.ts");
 const origin = "http://localhost:3101";
 const id = "e0c79620-315b-4c97-8c9f-29c35e824001";
 const standard = ["52045370360146","52045370458450","52045370491218"];
+const premium2kg = "52045402603858";
+const premium5kg = "52045402669394";
 const explorer = "52089141363026";
 const orderId = order => `gid://shopify/Order/${order}`;
 const now = Date.now();
@@ -57,7 +60,8 @@ const order = (n, lines, changes={}) => ({
   customerId:"gid://shopify/Customer/1",channel:"297072918529",eligiblePayment:true,allowsIncrease:true,grossCents:9000,netCents:9000,lines,...changes,
 });
 const rawRequest = (n, event, topic="orders/paid", signature) => {
-  const raw = topic === "refunds/create" ? `{"id":3,"order_id":${n}}` : `{"admin_graphql_api_id":"${orderId(n)}","id":${n}}`;
+  const raw = topic === "refunds/create" ? `{"id":3,"order_id":${n}}`
+    : topic === "orders/edited" ? `{"order_edit":{"order_id":${n}}}` : `{"admin_graphql_api_id":"${orderId(n)}","id":${n}}`;
   return new Request(origin+"/api/rewards/webhook", {method:"POST",headers:{
     "x-shopify-hmac-sha256":signature ?? createHmac("sha256","fixture-hmac").update(raw).digest("base64"),
     "x-shopify-shop-domain":"rewards-fixture.myshopify.com","x-shopify-topic":topic,"x-shopify-event-id":event,
@@ -159,6 +163,90 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
       assert.equal((await cron.GET(new Request(origin))).status,401);
     });
 
+    await t.test("Eventi Shopify sintetici, fasce esatte, Explorer misto, rimborsi e contatore pubblico", async () => {
+      await restart({config:{ticketMode:"combined_weight"}});
+      process.env.REWARDS_SHOPIFY_VARIANT_IDS="true";
+      const money = amount => ({shopMoney:{amount,currencyCode:"EUR"}});
+      const snapshots = new Map();
+      const fixture = (n, lines, overrides={}) => ({
+        id:orderId(n),name:`#${n}`,createdAt:date(-45).toISOString(),updatedAt:date(-44).toISOString(),
+        cancelledAt:null,email:"phase5@example.test",sourceName:"297072918529",test:false,displayFinancialStatus:"PAID",
+        totalReceivedSet:money("90.00"),totalRefundedSet:money("0.00"),customer:null,
+        transactions:[{status:"SUCCESS",kind:"SALE",processedAt:date(-44).toISOString()}],
+        lineItems:{nodes:lines.map(line=>({variant:{id:`gid://shopify/ProductVariant/${line.variantId}`},
+          currentQuantity:line.quantity})),pageInfo:{hasNextPage:false}},
+        ...overrides,
+      });
+      const orderStats = async n => {
+        const {rows:[row]}=await db.query(`SELECT o.grams,
+          (SELECT count(*)::int FROM rewards_tickets t WHERE t.shopify_id=o.shopify_id AND t.status='provisional') active,
+          (SELECT count(*)::int FROM rewards_tickets t WHERE t.shopify_id=o.shopify_id AND t.status='revoked') revoked
+          FROM rewards_orders o WHERE o.shopify_id=$1`,[orderId(n)]);
+        return row;
+      };
+      const view = async () => (await (await campaign.GET()).json()).campaign;
+      global.fetch=async (url, options) => {
+        assert.match(url,/^https:\/\/rewards-fixture\.myshopify\.com\/admin\//);
+        const {query,variables}=JSON.parse(options.body);
+        if (query.includes("RewardsReconcile")) return Response.json({data:{orders:{nodes:[],pageInfo:{hasNextPage:false,endCursor:null}}}});
+        assert.ok(query.includes("variant { id }"));
+        assert.ok(snapshots.has(variables.id));
+        return Response.json({data:{order:snapshots.get(variables.id)}});
+      };
+      try {
+        const cases=[
+          [601,asLines(standard[0]),1000,1], [602,asLines(standard[1]),5000,10],
+          [603,asLines(standard[2]),10000,30], [604,asLines(standard[1],2),10000,30],
+          [605,[...asLines(standard[0]),...asLines(premium2kg)],3000,5],
+          [606,asLines(explorer),15000,50],
+          [607,[...asLines(explorer),...asLines(premium5kg)],20000,60],
+        ];
+        for (const [n,lines] of cases) snapshots.set(orderId(n),fixture(n,lines));
+        for (const [n,,grams,tickets] of cases) {
+          assert.equal((await webhook.POST(rawRequest(n,`p5-paid-${n}`))).status,202);
+          await runWorker();
+          assert.deepEqual(await orderStats(n),{grams,active:tickets,revoked:0},`ordine ${n}`);
+        }
+        for (const [n,overrides] of [
+          [608,{createdAt:date(-65).toISOString()}],
+          [609,{displayFinancialStatus:"PENDING",transactions:[]}],
+          [610,{test:true}],
+          [611,{}],
+        ]) {
+          snapshots.set(orderId(n),fixture(n,asLines(n===611?"456123":standard[0]),overrides));
+          assert.equal((await webhook.POST(rawRequest(n,`p5-ineligible-${n}`))).status,202);
+        }
+        assert.equal((await webhook.POST(rawRequest(601,"p5-paid-601"))).status,202);
+        assert.equal((await webhook.POST(rawRequest(601,"p5-paid-601-replay","orders/updated"))).status,202);
+        await runWorker();
+        for (const n of [608,609,610,611]) assert.equal(await orderStats(n),undefined);
+        const afterSales=await view();
+        assert.deepEqual([afterSales.grams,afterSales.remaining,afterSales.percent,afterSales.state],[64000,1936000,3.2,"active"]);
+        assert.ok(!JSON.stringify(afterSales).includes("phase5@example.test"));
+        assert.equal(afterSales.config,undefined);
+        assert.equal((await db.query("SELECT count(*)::int AS n FROM rewards_movements WHERE shopify_id=$1",[orderId(601)])).rows[0].n,1);
+        assert.equal((await db.query("SELECT count(*)::int AS n FROM rewards_events WHERE id LIKE 'webhook:p5-paid-601:%'")).rows[0].n,1);
+
+        snapshots.set(orderId(604),fixture(604,asLines(standard[1]),{updatedAt:date(-43).toISOString(),
+          displayFinancialStatus:"PARTIALLY_REFUNDED",totalRefundedSet:money("45.00")}));
+        assert.equal((await webhook.POST(rawRequest(604,"p5-partial","refunds/create"))).status,202);
+        await runWorker();
+        assert.deepEqual(await orderStats(604),{grams:5000,active:10,revoked:20});
+        assert.equal((await view()).grams,59000);
+        snapshots.set(orderId(604),fixture(604,[],{updatedAt:date(-42).toISOString(),
+          displayFinancialStatus:"REFUNDED",totalRefundedSet:money("90.00")}));
+        assert.equal((await webhook.POST(rawRequest(604,"p5-full","refunds/create"))).status,202);
+        await runWorker();
+        assert.deepEqual(await orderStats(604),{grams:0,active:0,revoked:30});
+        assert.equal((await view()).grams,54000);
+        assert.equal((await db.query("SELECT count(*)::int AS n FROM rewards_audit WHERE action='shopify_order_synced'")).rows[0].n,9);
+        assert.equal((await db.query("SELECT count(*)::int AS n FROM rewards_outbox WHERE sent_at IS NOT NULL")).rows[0].n,0);
+      } finally {
+        delete process.env.REWARDS_SHOPIFY_VARIANT_IDS;
+        global.fetch=originalFetch;
+      }
+    });
+
     await t.test("Modifica, rimborso parziale e totale, annullamento e consegna fuori sequenza", async () => {
       await restart();
       await record(order(201,asLines(standard[1],2)));
@@ -181,13 +269,14 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
     await t.test("2.000 kg esatti, concorrenza e configurazione eccedenze", async () => {
       await restart({grams:1_999_000});
       if (nativeUrl) {
-        await Promise.all([record(order(301,asLines(standard[0]))),record(order(302,asLines(standard[0])))]);
+        await Promise.all([record(order(301,asLines(standard[1]))),record(order(302,asLines(standard[1])))]);
       } else {
-        await record(order(301,asLines(standard[0])));
-        await record(order(302,asLines(standard[0])));
+        await record(order(301,asLines(standard[1])));
+        await record(order(302,asLines(standard[1])));
       }
-      assert.deepEqual(await ledger(),{grams:2_000_000,state:"goal_reached"});
+      assert.deepEqual(await ledger(),{grams:2_004_000,state:"goal_reached"});
       assert.equal((await db.query("SELECT count(*)::int AS n FROM rewards_orders")).rows[0].n,1);
+      assert.equal((await db.query("SELECT count(*)::int AS n FROM rewards_tickets WHERE status='provisional'")).rows[0].n,10);
       await restart({grams:1_999_000,config:{overflow:"include"}});
       await record(order(303,asLines(standard[1])));
       assert.equal((await ledger()).grams,2_004_000);
@@ -283,6 +372,8 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
       assert.equal(emails.length,2);
       assert.deepEqual(emails[0],emails[1]);
       assert.match(JSON.parse(emails[1][1]).html,/KM-[A-F0-9]{32}/);
+      assert.match(JSON.parse(emails[1][1]).html,/Peso utile dell’ordine/);
+      assert.match(JSON.parse(emails[1][1]).html,/Provvisorio/);
       assert.equal((await postCustomer({action:"request",email:"absent@example.test"})).status,202);
       assert.equal((await postCustomer({action:"request",email:"ticket@example.test"})).status,202);
       await runWorker();
@@ -381,4 +472,16 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
     await db.close();
     if (temp) rmdirSync(temp);
   }
+});
+
+test("Ricevuta Rewards con stati validi e revocati distinti", () => {
+  const html=ticketReceipt({prize:"Premio",order:"#fixture<1>",grams:1000,boxes:[],
+    codes:[{code:"KM-PROVISIONAL",status:"provisional"},{code:"KM-VALID",status:"valid"},{code:"KM-REVOKED",status:"revoked"}],
+    ticketsUrl:"https://fixture.test/it/rewards/tickets",rulesUrl:"https://fixture.test/regolamento.pdf"});
+  assert.match(html,/#fixture&lt;1&gt;/);
+  assert.match(html,/KM-PROVISIONAL.*Provvisorio/);
+  assert.match(html,/KM-VALID.*Valido/);
+  assert.match(html,/<h2[^>]*>Codici revocati<\/h2>.*KM-REVOKED.*Revocato/);
+  assert.match(html,/href="https:\/\/fixture.test\/it\/rewards\/tickets"/);
+  assert.match(html,/href="https:\/\/fixture.test\/regolamento.pdf"/);
 });

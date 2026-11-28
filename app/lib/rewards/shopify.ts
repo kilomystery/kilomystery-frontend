@@ -1,7 +1,8 @@
 import { graphql } from "../poporama-shopify";
 import { flag } from "./db";
-import { isSandbox } from "./environment";
-import type { Line } from "./rules";
+import { isDemo, isSandbox, onlinePreview } from "./environment";
+import { demoCatalog, filterCatalog, type RewardsCatalogVariant } from "./catalog";
+import { numericId, type Line } from "./rules";
 
 export const topics = new Set(["orders/paid", "orders/edited", "orders/updated", "orders/cancelled", "refunds/create"]);
 export const orderIdPattern = /^gid:\/\/shopify\/Order\/[1-9][0-9]{0,19}$/;
@@ -36,8 +37,13 @@ const linesFragment = () => `lineItems(first: 100, after: $after) {
 }`;
 
 async function adminGraphql(query: string, variables: Record<string, unknown>) {
-  const token = process.env.REWARDS_SHOPIFY_ADMIN_TOKEN || process.env.SHOPIFY_ADMIN_ACCESS_TOKEN;
-  if (!token || process.env.REWARDS_SHOPIFY_AUTH === "client_credentials") return graphql(query, variables);
+  const preview = onlinePreview();
+  const token = process.env.REWARDS_SHOPIFY_ADMIN_TOKEN || (!preview ? process.env.SHOPIFY_ADMIN_ACCESS_TOKEN : undefined);
+  if (preview && !isSandbox()) throw new Error("Shopify sandbox configuration missing");
+  if (!token || (!preview && process.env.REWARDS_SHOPIFY_AUTH === "client_credentials")) {
+    if (preview) throw new Error("Shopify sandbox Admin token missing");
+    return graphql(query, variables);
+  }
   const domain = process.env.SHOPIFY_STORE_DOMAIN;
   if (!domain || domain !== `${process.env.SHOPIFY_SHOP}.myshopify.com`) throw new Error("Mismatched Shopify domains");
   const response = await fetch(`https://${domain}/admin/api/2026-07/graphql.json`, {
@@ -51,24 +57,48 @@ async function adminGraphql(query: string, variables: Record<string, unknown>) {
 }
 
 export async function catalogVariants(term: string) {
+  if (isDemo()) return { variants: filterCatalog(demoCatalog, term), source: "snapshot" as const };
+  if (onlinePreview() && !isSandbox()) throw new Error("Shopify sandbox configuration missing");
   const domain = process.env.SHOPIFY_STORE_DOMAIN;
-  const token = process.env.SHOPIFY_STOREFRONT_TOKEN;
-  if (!domain || !token) throw new Error("Storefront configuration missing");
-  const response = await fetch(`https://${domain}/api/2026-07/graphql.json`, {
-    method: "POST", cache: "no-store", signal: AbortSignal.timeout(9000),
-    headers: { "Content-Type": "application/json", "X-Shopify-Storefront-Access-Token": token },
-    body: JSON.stringify({
-      query: `query RewardsCatalog($filter: String) { products(first: 25, query: $filter) {
-        nodes { title variants(first: 35) { nodes { id title sku } } }
-      } }`,
-      variables: { filter: term ? `title:*${term}*` : "title:*box*" },
-    }),
-  });
-  const payload = await response.json();
-  if (!response.ok || payload.errors?.length) throw new Error("Shopify catalog read failed");
-  type Node = { id: string; title: string; sku: string | null };
-  return payload.data.products.nodes.flatMap((product: { title: string; variants: { nodes: Node[] } }) =>
-    product.variants.nodes.map(variant => ({ id: variant.id.split("/").pop(), title: `${product.title} · ${variant.title}`, sku: variant.sku })));
+  const token = process.env.REWARDS_SHOPIFY_STOREFRONT_TOKEN || (!onlinePreview() ? process.env.SHOPIFY_STOREFRONT_TOKEN : undefined);
+  if (!domain || !token || domain !== `${process.env.SHOPIFY_SHOP}.myshopify.com` ||
+      !/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/.test(domain)) throw new Error("Storefront configuration missing");
+  const variants: RewardsCatalogVariant[] = [];
+  const units: Record<string, number> = { GRAMS: 1, KILOGRAMS: 1000, OUNCES: 28.349523125, POUNDS: 453.59237 };
+  type Node = { id: string; title: string; sku: string | null; weight: number | null; weightUnit: string; price: RewardsCatalogVariant["price"] };
+  type Product = { title: string; variants: { nodes: Node[]; pageInfo: { hasNextPage: boolean } } };
+  let after: string | null = null;
+  do {
+    const response = await fetch(`https://${domain}/api/2026-07/graphql.json`, {
+      method: "POST", cache: "no-store", signal: AbortSignal.timeout(9000),
+      headers: { "Content-Type": "application/json", "X-Shopify-Storefront-Access-Token": token },
+      body: JSON.stringify({
+        query: `query RewardsCatalog($after: String) { products(first: 25, after: $after, query: "title:*box*") {
+          nodes { title variants(first: 50) {
+            nodes { id title sku weight weightUnit price { amount currencyCode } }
+            pageInfo { hasNextPage }
+          } }
+          pageInfo { hasNextPage endCursor }
+        } }`,
+        variables: { after },
+      }),
+    });
+    const payload = await response.json();
+    if (!response.ok || payload.errors?.length || !payload.data?.products) throw new Error("Shopify catalog read failed");
+    const page = payload.data.products as { nodes: Product[]; pageInfo: PageInfo };
+    for (const product of page.nodes) {
+      if (product.variants.pageInfo.hasNextPage) throw new Error("Shopify catalog product exceeds the variant limit");
+      for (const variant of product.variants.nodes) {
+        const id = numericId(variant.id);
+        if (!id) continue;
+        const weight = Math.round((variant.weight ?? 0) * (units[variant.weightUnit] ?? 0));
+        variants.push({ id, title: `${product.title} · ${variant.title}`, sku: variant.sku,
+          grams: weight > 0 ? weight : null, price: variant.price, explorer: /^EXP-/i.test(variant.sku ?? "") });
+      }
+    }
+    after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
+  } while (after);
+  return { variants: filterCatalog(variants, term), source: "shopify" as const };
 }
 
 function cents(money: MoneySet) {

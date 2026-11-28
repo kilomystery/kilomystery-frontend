@@ -1,13 +1,13 @@
 import { database, isLive } from "@/app/lib/rewards/db";
 import { eventOrderId, topics } from "@/app/lib/rewards/shopify";
-import { isSandbox } from "@/app/lib/rewards/environment";
+import { isSandbox, onlinePreview } from "@/app/lib/rewards/environment";
 import { validHmac } from "@/app/lib/rewards/crypto";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
   if (!isLive()) return new Response(null, { status: 404 });
-  const secret = process.env.REWARDS_SHOPIFY_WEBHOOK_SECRET || process.env.SHOPIFY_WEBHOOK_SECRET;
+  const secret = process.env.REWARDS_SHOPIFY_WEBHOOK_SECRET || (!onlinePreview() ? process.env.SHOPIFY_WEBHOOK_SECRET : undefined);
   const shop = process.env.SHOPIFY_SHOP ? `${process.env.SHOPIFY_SHOP}.myshopify.com` : "";
   if (!secret || !shop) return new Response(null, { status: 503 });
   if (request.headers.get("x-shopify-shop-domain") !== shop) return new Response(null, { status: 401 });

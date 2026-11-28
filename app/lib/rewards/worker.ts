@@ -3,7 +3,7 @@ import { database, flag, site, transaction } from "./db";
 import { decrypt, digest, encrypt } from "./crypto";
 import { advanceClock, syncOrder } from "./ledger";
 import { changedOrders, readOrder } from "./shopify";
-import { escapeMail as escape, mailButton, rewardsEmail } from "./mail";
+import { mailButton, rewardsEmail, ticketReceipt } from "./mail";
 import { rewardsResendKey, sandboxRecipientAllowed } from "./environment";
 import type { Config } from "./rules";
 
@@ -82,14 +82,11 @@ async function makeMail(db: PoolClient, job: { kind: string; payload: Record<str
   }
   const { rows: [order] } = await db.query("SELECT * FROM rewards_orders WHERE campaign_id=$1 AND shopify_id=$2", [p.campaignId, p.orderId]);
   if (!order?.email_cipher || order.revision !== p.revision) return null;
-  const { rows: codes } = await db.query("SELECT code,status FROM rewards_tickets WHERE campaign_id=$1 AND shopify_id=$2 AND status IN ('provisional','valid','winning') ORDER BY code", [p.campaignId, p.orderId]);
-  const states: Record<string, string> = { provisional: "Provvisorio", valid: "Valido", winning: "Vincente" };
+  const { rows: codes } = await db.query<Parameters<typeof ticketReceipt>[0]["codes"][number]>(
+    "SELECT code,status FROM rewards_tickets WHERE campaign_id=$1 AND shopify_id=$2 ORDER BY code", [p.campaignId, p.orderId]);
   return { to: decrypt(order.email_cipher), subject: p.revision === 1 ? "I tuoi ticket KiloMystery Rewards sono arrivati!" : "Aggiornamento dei tuoi ticket KiloMystery Rewards",
-    html: frame(config.prize, `<p>Ordine ${escape(order.order_name)} · ${kg(order.grams)} kg conteggiati · ${codes.length} partecipazioni attuali.</p>
-      <ul>${order.boxes.map((box: { label: string; quantity: number }) => `<li>${escape(box.label)} × ${box.quantity}</li>`).join("")}</ul>
-      <ul>${codes.map(ticket => `<li>${escape(ticket.code)} · ${states[ticket.status]}</li>`).join("")}</ul>
-      <p>${mailButton("I miei ticket",`${base}/it/rewards/tickets`)}</p><p><a style="color:#d0fa60" href="${escape(base)}/it/rewards">Rewards</a> ·
-      <a href="${escape(new URL(config.rules.url, base).href)}">Regolamento</a></p>`) };
+    html: ticketReceipt({ prize: config.prize, order: order.order_name, grams: order.grams, boxes: order.boxes, codes,
+      ticketsUrl: `${base}/it/rewards/tickets`, rulesUrl: new URL(config.rules.url, base).href }) };
 }
 
 async function dispatchEmail() {

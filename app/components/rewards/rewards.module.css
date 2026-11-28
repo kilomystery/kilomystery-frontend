@@ -35,6 +35,10 @@
 .form input:not([type=checkbox]),.form select,.form textarea { background:#180e22; color:#fff; border:1px solid #816298; padding:.55rem .65rem; border-radius:.45rem; max-width:100%; width:100%; }
 .form textarea { min-height:7rem; }
 .form .check { display:flex; align-items:center; }
+.variantChooser { min-inline-size:0; padding:.8rem; border:1px solid #59416a; border-radius:.65rem; }
+.variantChooser legend { padding:0 .35rem; color:#e3fac0; font-weight:750; }
+.variantChooser input[type=checkbox] { width:1.15rem; height:1.15rem; accent-color:#cef85e; }
+.variantId { display:block; color:#cfb8dd; }
 .metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr)); gap:.65rem; }
 .metrics div { border:1px solid #654a77; padding:.65rem; border-radius:.55rem; }
 .metrics dt { color:#e4d5ee; font-size:.82rem; }

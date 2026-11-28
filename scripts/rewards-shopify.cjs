@@ -39,10 +39,18 @@ async function main() {
     app:installation.app,installation:installation.id,plan,scopes}));
   if (!scopes.includes("read_orders") && !scopes.includes("write_orders")) throw new Error("Scope read_orders mancante");
 
-  const access = await query("query { orders(first:1) { nodes { email } } }");
-  const sample = access.data?.orders?.nodes?.[0];
-  console.log(JSON.stringify({orderEmail:access.errors.some(error => error.path?.at(-1)==="email" || error.extensions?.code==="ACCESS_DENIED")
-    ? "access_denied" : access.errors.length ? "unknown" : !sample ? "no_sample" : sample.email ? "available" : "empty"}));
+  const testOrder = process.env.REWARDS_SHOPIFY_TEST_ORDER_ID;
+  if (testOrder) {
+    if (!plan.partnerDevelopment || process.env.REWARDS_PREVIEW_SHOP_DOMAIN !== shop ||
+        !/^gid:\/\/shopify\/Order\/[1-9][0-9]{0,19}$/.test(testOrder)) throw new Error("Usa un ordine sintetico dello shop dev per verificare l’accesso email");
+    const probe = await query("query($id:ID!){ order(id:$id) { test } }", {id:testOrder});
+    if (probe.data?.order?.test !== true) throw new Error("Usa un ordine sintetico dello shop dev per verificare l’accesso email");
+    const access = await query("query($id:ID!){ order(id:$id) { email } }", {id:testOrder});
+    console.log(JSON.stringify({orderEmail:access.errors.some(error => error.path?.at(-1)==="email" || error.extensions?.code==="ACCESS_DENIED")
+      ? "access_denied" : access.errors.length ? "unknown" : access.data?.order?.email ? "available" : "empty"}));
+  } else {
+    console.log(JSON.stringify({orderEmail:"skipped_without_sandbox_fixture"}));
+  }
 
   const subscriptions = [];
   let after = null;
