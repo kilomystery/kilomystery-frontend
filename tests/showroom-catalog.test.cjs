@@ -15,8 +15,11 @@ Module._load = function(name, parent, main) {
   return originalLoad.call(this, name, parent, main);
 };
 const { GET } = require('../app/api/showroom/catalog/route.ts');
-const { SHOPIFY_VARIANTS } = require('../app/config/shopifyProducts.ts');
+const { SHOPIFY_VARIANTS, EXPLORER_ID, EXTRA_KG_ID, LEGACY_EXTRA_ID } = require('../app/config/shopifyProducts.ts');
 const originalFetch = global.fetch;
+const request = () => new Request('https://catalog.test/api/showroom/catalog');
+const image = { url: 'https://cdn.shopify.com/s/files/1/1016/0468/8210/files/new-box.png', altText: 'Updated box' };
+
 
 test('Showroom live-catalog boundary: real IDs, availability, currency and safe failures', async t => {
   process.env.SHOPIFY_STORE_DOMAIN = 'showroom-fixture.myshopify.com';
@@ -31,31 +34,83 @@ test('Showroom live-catalog boundary: real IDs, availability, currency and safe 
     const { query, variables } = JSON.parse(options.body);
     assert.ok(!query.includes('mutation'));
     assert.match(query, /availableForSale/);
-    assert.deepEqual(variables.ids, Object.values(SHOPIFY_VARIANTS).flatMap(v => Object.values(v)).map(id => `gid://shopify/ProductVariant/${id}`));
+    const expected = mode === 'offers' ? [EXTRA_KG_ID, EXPLORER_ID] : Object.values(SHOPIFY_VARIANTS.premium);
+    assert.deepEqual(variables.ids, expected.map(id => `gid://shopify/ProductVariant/${id}`));
+    if (mode === 'offers') return Response.json({ data: { nodes: variables.ids.map((id, i) => ({
+      id, availableForSale: true, price: { amount: i ? '329.90' : '21.90', currencyCode: 'EUR' }, product: { featuredImage: image },
+    })).reverse() } });
     if (mode === 'network') throw new Error('Secret private-fixture-token must never leak');
     if (mode === 'graphql') return Response.json({ data: { nodes: [] }, errors: [{ message: 'private-fixture-token' }] });
     if (mode === 'http') return Response.json({}, { status: 401 });
-    return Response.json({ data: { nodes: variables.ids.map((id, i) => i === 2 ? null : ({ id, availableForSale: i !== 1, price: { amount: i === 3 ? 'invalid' : '31.73', currencyCode: i === 4 ? 'USD' : 'EUR' }, product: { title: 'Real catalog title', description: 'Real description' } })) } });
+    return Response.json({ data: { nodes: variables.ids.map((id, i) => i === 2 ? null : ({ id, image: i ? { url: 'https://unknown.test/photo.png' } : image, availableForSale: i !== 1, price: { amount: i === 3 ? 'invalid' : '31.73', currencyCode: i === 4 ? 'USD' : 'EUR' }, product: { title: 'Old Premium title', description: 'New description', featuredImage: image } })) } });
   };
   try {
     await t.test('Only published valid EUR variants are exposed, including sold-out state and live prices', async () => {
-      const response = await GET(); assert.equal(response.status, 200);
+      const response = await GET(request()); assert.equal(response.status, 200);
       const body = await response.json();
-      assert.equal(body.variants.length, 7);
+      assert.equal(body.variants.length, 2);
       assert.equal(body.variants[0].price, 31.73);
-      assert.equal(body.variants[0].id, SHOPIFY_VARIANTS.standard[1]);
-      assert.equal(body.variants[0].title, 'Real catalog title');
+      assert.equal(body.variants[0].id, SHOPIFY_VARIANTS.premium[1]);
+      assert.equal(body.variants[0].title, 'KiloMystery Box · 1 kg');
       assert.equal(body.variants[1].available, false);
+      assert.equal(body.variants[0].description, 'New description');
+      assert.deepEqual(body.variants.map(variant => variant.image), [image, image]);
       assert.equal(response.headers.get('cache-control'), 'no-store');
       assert.ok(!JSON.stringify(body).includes('private-fixture-token'));
     });
+    await t.test('Explorer and extra use separate verified variant prices and image from the same storefront', async () => {
+      mode = 'offers';
+      const response = await GET(new Request(request().url + '?offers'));
+      assert.equal(response.status, 200);
+      assert.deepEqual((await response.json()).offers, {
+        extra: { id: EXTRA_KG_ID, price: 21.90, available: true, image },
+        explorer: { id: EXPLORER_ID, price: 329.90, available: true, image },
+      });
+    });
     for (const failure of ['network', 'graphql', 'http']) await t.test(`${failure} failure returns 503 without secrets or static prices`, async () => {
-      mode = failure; const response = await GET(); assert.equal(response.status, 503);
+      mode = failure; const response = await GET(request()); assert.equal(response.status, 503);
       assert.deepEqual(await response.json(), { error: 'Catalog unavailable' });
     });
     await t.test('Missing credentials fail closed without an external request', async () => {
       delete process.env.SHOPIFY_STOREFRONT_TOKEN; const before = calls;
-      assert.equal((await GET()).status, 503); assert.equal(calls, before);
+      assert.equal((await GET(request())).status, 503); assert.equal(calls, before);
     });
   } finally { global.fetch = originalFetch; }
+});
+
+test('Commercial checkout preserves live variant IDs and disables purchases in Preview', async () => {
+  process.env.SHOPIFY_STORE_DOMAIN = 'checkout-fixture.myshopify.com';
+  process.env.SHOPIFY_STOREFRONT_TOKEN = 'checkout-fixture-token';
+  const { POST } = require('../app/api/checkout/create/route.ts');
+  const wasVercel = process.env.VERCEL_ENV;
+  const product = { shopifyId: SHOPIFY_VARIANTS.premium[5], quantity: 1, weightKg: 5, tier: 'Premium' };
+  const explorer = { shopifyId: EXPLORER_ID, qty: 1, weightKg: 16, tier: 'Premium' };
+  const extra = { shopifyId: EXTRA_KG_ID, qty: 1, weightKg: 1, tier: 'Premium' };
+  const checkout = items => POST(new Request('https://catalog.test/api/checkout/create', {
+    method: 'POST', body: JSON.stringify({ items, orderNote: 'Bonus ruota' }),
+  }));
+  let payload;
+  global.fetch = async (url, options) => {
+    assert.match(url, /^https:\/\/checkout-fixture\.myshopify\.com\/api\//);
+    payload = JSON.parse(options.body);
+    return Response.json({ data: { cartCreate: { cart: { checkoutUrl: 'https://checkout.test/cart' }, userErrors: [] } } });
+  };
+  try {
+    process.env.VERCEL_ENV = 'preview';
+    assert.equal((await checkout([product, explorer, extra])).status, 403);
+    process.env.VERCEL_ENV = 'production';
+    assert.equal((await checkout([{ shopifyId: SHOPIFY_VARIANTS.standard[5] }])).status, 400);
+    assert.equal((await checkout([product, { shopifyId: LEGACY_EXTRA_ID }])).status, 400);
+    assert.equal((await checkout([extra])).status, 400);
+    assert.equal(payload, undefined);
+    const result = await checkout([product, explorer, extra]);
+    assert.equal(result.status, 200);
+    assert.deepEqual(payload.variables.input.lines.map(line => line.merchandiseId),
+      [product, explorer, extra].map(item => `gid://shopify/ProductVariant/${item.shopifyId}`));
+    assert.doesNotMatch(JSON.stringify(payload.variables.input), /premium|standard|spinEligible|Bonus ruota/i);
+  } finally {
+    global.fetch = originalFetch;
+    if (wasVercel === undefined) delete process.env.VERCEL_ENV;
+    else process.env.VERCEL_ENV = wasVercel;
+  }
 });

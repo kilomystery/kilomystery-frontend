@@ -1,3 +1,4 @@
+import { CartDrawer } from "@/app/components/cart/CartDrawer";
 import type { Metadata } from "next";
 import Script from "next/script";
 
@@ -33,7 +34,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: "KiloMystery | Mystery Box", template: "%s | KiloMystery" },
   description:
-    "Mystery Box e Mystery Box al kg (Standard e Premium). Spedizione rapida e tracciata.",
+    "KiloMystery Box al kg ed Explorer Box 15+1 kg. Spedizione rapida e tracciata.",
   alternates: {
     canonical: "/",
     languages: { it: "/it", en: "/en", es: "/es", fr: "/fr", de: "/de" },
@@ -41,7 +42,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "KiloMystery | Mystery Box",
     description:
-      "Mystery Box e Mystery Box al kg (Standard e Premium). Spedizione rapida e tracciata.",
+      "KiloMystery Box al kg ed Explorer Box 15+1 kg. Spedizione rapida e tracciata.",
     type: "website",
     url: SITE_URL,
     siteName: "KiloMystery",
@@ -57,7 +58,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "KiloMystery | Mystery Box",
-    description: "Mystery Box e Mystery Box al kg (Standard e Premium).",
+    description: "KiloMystery Box al kg ed Explorer Box 15+1 kg.",
     images: [`${SITE_URL}/og.jpg`],
   },
 };
@@ -148,6 +149,7 @@ gtag('config', '${GA_MEASUREMENT_ID}', {
       <StorefrontTheme className={`${inter.className} antialiased`} lang={lang}>
         <CartProviderRoot>
           {children}
+          <CartDrawer lang={lang} />
           <CookieBanner />
           <NewsletterModalDelayed />
         </CartProviderRoot>

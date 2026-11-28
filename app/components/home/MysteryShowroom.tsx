@@ -1,36 +1,21 @@
 'use client';
 
-import Image from 'next/image';
+import { BoxQuantity } from "../cart/BoxQuantity";
+import Image from "next/image";
+import { MysteryPackage } from './MysteryPackage';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type PointerEvent, type KeyboardEvent } from 'react';
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'framer-motion';
 import { useCart } from '@/app/components/cart/CartProvider';
 import { trackAddToCart, trackViewItemList } from '@/app/lib/tracking';
+import { useProductView } from '@/app/lib/tracking/useProductView';
 import type { Lang } from '@/i18n/lang';
-import type { Kg, Tier } from '@/app/config/shopifyProducts';
+import { BOX_NAME, BOX_WEIGHTS, type Kg } from '@/app/config/shopifyProducts';
 import type { ShowroomVariant } from './types';
 import { SHOWROOM_COPY } from './copy';
 import styles from './home.module.css';
 
-const TIERS: Tier[] = ['standard', 'premium'];
-const WEIGHTS: Kg[] = [1, 2, 3, 5, 10];
-
-export function MysteryPackage({ tier, open = false }: { tier: Tier; open?: boolean }) {
-  return <span className={`${styles.package} ${tier === 'premium' ? styles.gold : ''} ${open ? styles.open : ''}`} aria-hidden="true">
-    <span className={styles.packageBody}>
-      <span className={styles.front}>
-        <span className={styles.packageSerial}>KM / {tier === 'premium' ? '02' : '01'}</span>
-        <Image src="/logo.svg" alt="" width={120} height={70} className={styles.packageLogo} />
-        <span className={styles.question}>?</span>
-        <span className={styles.packageTier}>{tier}</span>
-        <span className={styles.packageRule} /><span className={styles.packageSmall}>THE UNEXPECTED INSIDE.</span>
-      </span>
-      <span className={styles.side}><span>KILO<br />MYSTERY</span></span>
-      <span className={styles.lid}><span>KILOMYSTERY / {tier.toUpperCase()}</span></span>
-      <span className={styles.light} />
-    </span>
-  </span>;
-}
+const WEIGHTS = BOX_WEIGHTS;
 
 async function fetchCatalog(): Promise<ShowroomVariant[]> {
   const response = await fetch('/api/showroom/catalog', { cache: 'no-store', signal: AbortSignal.timeout(12000) });
@@ -44,8 +29,8 @@ export default function MysteryShowroom({ lang }: { lang: Lang }) {
   const t = SHOWROOM_COPY[lang];
   const reduce = useReducedMotion();
   const { addItem } = useCart();
-  const [tier, setTier] = useState<Tier>('standard');
   const [kg, setKg] = useState<Kg>(1);
+  const [quantity, setQuantity] = useState(1);
   const [opened, setOpened] = useState(false);
   const [variants, setVariants] = useState<ShowroomVariant[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -55,7 +40,7 @@ export default function MysteryShowroom({ lang }: { lang: Lang }) {
   const mounted = useRef(true);
   const stageRef = useRef<HTMLDivElement>(null);
   const wheelGesture = useRef({ delta: 0, lastStep: 0 });
-  const scrollStep = TIERS.indexOf(tier) * 2 + Number(opened);
+  const scrollStep = Number(opened);
 
   // Wheel handling is local to the product scene. Boundaries release the page;
   // a short gesture lock absorbs trackpad inertia without skipping every step.
@@ -69,7 +54,7 @@ export default function MysteryShowroom({ lang }: { lang: Lang }) {
       const direction = Math.sign(raw);
       const next = scrollStep + direction;
       const now = performance.now();
-      if (next < 0 || next > 3) {
+      if (next < 0 || next > 1) {
         wheelGesture.current.delta = 0;
         if (now - wheelGesture.current.lastStep < 550) event.preventDefault();
         return;
@@ -81,7 +66,6 @@ export default function MysteryShowroom({ lang }: { lang: Lang }) {
       wheelGesture.current.delta += delta;
       if (Math.abs(wheelGesture.current.delta) < 55) return;
       wheelGesture.current = { delta: 0, lastStep: now };
-      setTier(next < 2 ? 'standard' : 'premium');
       setOpened(next % 2 === 1);
       setNotice('');
     };
@@ -91,17 +75,20 @@ export default function MysteryShowroom({ lang }: { lang: Lang }) {
 
   useEffect(() => {
     const followVariantLink = () => {
-      const match = window.location.hash.match(/^#buy-(standard|premium)-(1|2|3|5|10)$/);
+      const match = window.location.hash.match(/^#buy-(?:(?:standard|premium)-)?(1|2|3|5|10)$/);
       if (!match) return;
-      setTier(match[1] as Tier);
-      setKg(Number(match[2]) as Kg);
+      setKg(Number(match[1]) as Kg);
       setOpened(false);
     };
     followVariantLink();
     window.addEventListener('hashchange', followVariantLink);
     return () => window.removeEventListener('hashchange', followVariantLink);
   }, []);
-  const variant = variants.find(v => v.tier === tier && v.kg === kg);
+  const variant = variants.find(v => v.kg === kg);
+  const kind = 'Premium' as const;
+  useProductView(variant ? { id: `${kind}-${variant.kg}`, shopifyId: variant.id, title: variant.title,
+    tier: kind, weightKg: variant.kg, pricePerKg: variant.price / variant.kg, qty: 1 } : undefined, true, stageRef);
+  const selectedQuantity = quantity;
   const money = (price: number) => new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR' }).format(price);
 
   async function load() {
@@ -110,7 +97,7 @@ export default function MysteryShowroom({ lang }: { lang: Lang }) {
       const data = await fetchCatalog();
       if (!mounted.current) return;
       setVariants(data); setState('ready');
-      trackViewItemList('HomepageShowroom', data.map(v => ({ id: `${v.tier === 'standard' ? 'Standard' : 'Premium'}-${v.kg}`, shopifyId: v.id, title: v.title, tier: v.tier === 'standard' ? 'Standard' : 'Premium', weightKg: v.kg, pricePerKg: v.price / v.kg, qty: 1 })));
+      trackViewItemList('HomepageShowroom', data.map(v => ({ id: `${kind}-${v.kg}`, shopifyId: v.id, title: v.title, tier: kind, weightKg: v.kg, pricePerKg: v.price / v.kg, qty: 1 })));
     } catch { if (mounted.current) setState('error'); }
   }
   useEffect(() => {
@@ -119,24 +106,14 @@ export default function MysteryShowroom({ lang }: { lang: Lang }) {
     const refresh = () => { void load(); };
     window.addEventListener('focus', refresh);
     return () => { mounted.current = false; window.removeEventListener('focus', refresh); };
-    // Loading is independent of the selected weight and tier.
+    // Loading is independent of the selected weight.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function select(next: Tier, reveal = false) {
-    if (busy) return;
-    setTier(next); setOpened(reveal); setNotice('');
-    wheelGesture.current.delta = 0;
-  }
   function sceneKey(event: KeyboardEvent<HTMLDivElement>) {
     if (busy || !['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
     event.preventDefault();
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-      select(tier === 'standard' ? 'premium' : 'standard', true);
-    } else {
-      const next = Math.max(0, Math.min(3, scrollStep + (event.key === 'ArrowDown' ? 1 : -1)));
-      select(next < 2 ? 'standard' : 'premium', next % 2 === 1);
-    }
+    setOpened(event.key === 'ArrowDown' || event.key === 'ArrowRight');
   }
   function tilt(event: PointerEvent<HTMLSpanElement>) {
     if (reduce || event.pointerType !== 'mouse') return;
@@ -152,40 +129,59 @@ export default function MysteryShowroom({ lang }: { lang: Lang }) {
       setVariants(latest);
       const fresh = latest.find(v => v.id === variant.id);
       if (!fresh?.available || fresh.price !== variant.price) { setNotice(t.changed); return; }
-      const kind = tier === 'standard' ? 'Standard' as const : 'Premium' as const;
-      const item = { id: `${kind}-${kg}`, title: fresh.title, tier: kind, weightKg: kg, pricePerKg: fresh.price / kg, qty: 1, shopifyId: fresh.id };
-      addItem(item); trackAddToCart(item, 1); setNotice(t.added);
+      const item = { id: `${kind}-${kg}`, title: fresh.title, tier: kind, weightKg: kg, pricePerKg: fresh.price / kg, qty: selectedQuantity, shopifyId: fresh.id, image: fresh.image?.url };
+      addItem(item); trackAddToCart(item, selectedQuantity); setNotice(t.added);
     } catch { setState('error'); setNotice(t.error); }
     finally { setBusy(false); }
   }
 
   return <MotionConfig reducedMotion="user"><section id="prodotti" className={styles.showroom} aria-labelledby="showroom-title">
     <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>{t.collection} <span> / 01</span></p><h2 id="showroom-title">{t.select}</h2></div><p className={styles.micro}>{t.edition}</p></div>
-    {TIERS.flatMap(kind => WEIGHTS.map(weight => <span key={`${kind}-${weight}`} id={`buy-${kind}-${weight}`} className={styles.variantAnchor} aria-hidden="true" />))}
+    {WEIGHTS.flatMap(weight => ["", "standard-", "premium-"].map(prefix =>
+      <span key={`${prefix}${weight}`} id={`buy-${prefix}${weight}`} className={styles.variantAnchor} aria-hidden="true" />
+    ))}
     <div className={styles.showroomLayout}>
       <div className={styles.stageWrap}>
         <div ref={stageRef} className={styles.stage} role="group" aria-label={t.collection} aria-describedby="showroom-gesture-hint" onKeyDown={sceneKey}
           onTouchStart={e => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }}
-          onTouchEnd={e => { if (!touch.current) return; const dx = e.changedTouches[0].clientX - touch.current.x; const dy = e.changedTouches[0].clientY - touch.current.y; if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) select(tier === 'premium' ? 'standard' : 'premium', true); else if (Math.abs(dy) > 45 && !busy) setOpened(true); touch.current = null; }}>
+          onTouchEnd={e => { if (!touch.current) return; const dx = e.changedTouches[0].clientX - touch.current.x; const dy = e.changedTouches[0].clientY - touch.current.y; if (!busy && Math.max(Math.abs(dx), Math.abs(dy)) > 45) setOpened(true); touch.current = null; }}>
           <span className={styles.stageOrbit} /><span className={styles.stageWord} aria-hidden="true">MYSTERY</span>
-          {TIERS.map(kind => { const selected = kind === tier; return <motion.button key={kind} type="button" aria-pressed={selected} aria-label={`${kind === 'standard' ? 'Standard' : 'Premium'} — ${t.explore}`} className={`${styles.boxButton} ${selected ? styles.selectedBox : ''}`} onClick={() => select(kind, true)} disabled={busy}
-            initial={false} animate={reduce ? { x: selected ? '12%' : '-72%', y: selected ? 0 : -28, scale: selected ? 1 : .64, opacity: selected ? 1 : .48 } : { x: selected ? '12%' : '-72%', y: selected ? 0 : -28, scale: selected ? 1 : .64, opacity: selected ? 1 : .48, rotate: selected ? -3 : -10 }} transition={{ type: 'spring', stiffness: 105, damping: 22 }} style={{ zIndex: selected ? 3 : 1 }}>
-            <span className={styles.tilt} onPointerMove={tilt} onPointerLeave={e => { e.currentTarget.style.setProperty('--tilt-x', '0deg'); e.currentTarget.style.setProperty('--tilt-y', '0deg'); }}><MysteryPackage tier={kind} open={selected && opened} /></span>
-          </motion.button>; })}
-          <div className={styles.floor} /><div className={styles.scrollProgress} aria-hidden="true">{[0, 1, 2, 3].map(step => <span key={step} data-active={step === scrollStep} />)}</div><span className={styles.stageIndex}>0{tier === 'standard' ? '1' : '2'} <span>/ 02</span></span>
+          <motion.button type="button" aria-pressed={opened} aria-label={BOX_NAME} className={`${styles.boxButton} ${styles.selectedBox}`} onClick={() => setOpened(!opened)} disabled={busy}
+            initial={false} animate={reduce ? { x: 0 } : { x: 0, rotate: opened ? 0 : -3 }} transition={{ type: 'spring', stiffness: 105, damping: 22 }}>
+            <span className={styles.tilt} onPointerMove={tilt} onPointerLeave={e => { e.currentTarget.style.setProperty('--tilt-x', '0deg'); e.currentTarget.style.setProperty('--tilt-y', '0deg'); }}><MysteryPackage open={opened} /></span>
+          </motion.button>
+          <div className={styles.floor} /><div className={styles.scrollProgress} aria-hidden="true">{[0, 1].map(step => <span key={step} data-active={step === scrollStep} />)}</div>
         </div>
-        <div className={styles.stageControls}><button type="button" disabled={busy} onClick={() => select(tier === 'premium' ? 'standard' : 'premium', true)} aria-label={t.back}>←</button><span id="showroom-gesture-hint">{t.hint}</span><button type="button" disabled={busy} onClick={() => select(tier === 'premium' ? 'standard' : 'premium', true)} aria-label={t.next}>→</button></div>
+        <div className={styles.stageControls}><button type="button" disabled={busy || !opened} onClick={() => setOpened(false)} aria-label={t.close}>←</button><span id="showroom-gesture-hint">{t.discover}</span><button type="button" disabled={busy || opened} onClick={() => setOpened(true)} aria-label={t.discover}>→</button></div>
         <p className={styles.packagingNote}>{t.note}</p>
       </div>
       <div className={styles.productPanel} aria-busy={busy}>
-        <div className={styles.tierTabs} role="group" aria-label={t.collection}>{TIERS.map(kind => <button type="button" key={kind} disabled={busy} onClick={() => select(kind)} aria-pressed={tier === kind}>{kind === 'standard' ? 'Standard' : 'Premium'}<span>↗</span></button>)}</div>
-        <AnimatePresence mode="wait" initial={false}><motion.div key={tier} initial={{ opacity: 0, y: reduce ? 0 : 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduce ? 0 : -8 }} transition={{ duration: .18 }}>
-          <p className={styles.panelKicker}>{t.detail}</p><h3>{variant?.title.split(/\s*-/)[0].trim() || `${tier === 'standard' ? 'Standard' : 'Premium'} Box`}</h3>
-          <p className={styles.tagline}>{tier === 'standard' ? t.standard : t.premium}</p>
-          {variant?.description && <p tabIndex={0} className={styles.description} aria-label={t.detail}>{variant.description}</p>}
+        <AnimatePresence mode="wait" initial={false}><motion.div key={kg} initial={{ opacity: 0, y: reduce ? 0 : 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduce ? 0 : -8 }} transition={{ duration: .18 }}>
+          <p className={styles.panelKicker}>{t.detail}</p><h3>{BOX_NAME}</h3>
+          {variant?.image && <Image src={variant.image.url} alt={BOX_NAME} width={120} height={120}
+            className={styles.catalogImage} unoptimized />}
+          {lang === "it" && variant?.description && <details className={styles.catalogDescription}>
+            <summary>Descrizione</summary><p>{variant.description}</p>
+          </details>}
         </motion.div></AnimatePresence>
-        <fieldset disabled={busy || state !== 'ready'} className={styles.weights}><legend>{t.weight}</legend><div>{WEIGHTS.map(weight => { const option = variants.find(v => v.tier === tier && v.kg === weight); return <button type="button" key={weight} disabled={!option?.available} aria-pressed={kg === weight} onClick={() => { setKg(weight); setNotice(''); }} aria-label={`${weight} kg${!option?.available ? ` — ${t.sold}` : ''}`}>{weight}<small> kg</small></button>; })}</div></fieldset>
-        <div className={styles.priceRow}><strong data-testid="showroom-price">{state === 'ready' && variant ? money(variant.price) : '—'}</strong><span>{state === 'ready' && variant ? `${money(variant.price / kg)} / kg` : ''}</span><span className={styles.availability}>{state === 'ready' ? variant?.available ? `● ${t.available}` : t.sold : ''}</span></div>
+        <fieldset disabled={busy || state !== 'ready'} className={styles.weights}>
+          <legend>{t.weight}</legend>
+          <div>
+            {WEIGHTS.map(weight => {
+              const option = variants.find(v => v.kg === weight);
+              return <button type="button" key={weight} disabled={!option?.available} aria-pressed={kg === weight}
+                onClick={() => {
+                  setKg(weight);
+                  setNotice('');
+                }}
+                aria-label={`${weight} kg${!option?.available ? ` — ${t.sold}` : ''}`}>
+                {weight}<small> kg</small>
+              </button>;
+            })}
+          </div>
+        </fieldset>
+        <div className={styles.priceRow}><strong data-testid="showroom-price">{state === 'ready' && variant ? money(variant.price * selectedQuantity) : '—'}</strong><span>{state === 'ready' && variant ? `${money(variant.price / kg)} / kg` : ''}</span><span className={styles.availability}>{state === 'ready' ? variant?.available ? `● ${t.available}` : t.sold : ''}</span></div>
+        {variant?.available && <BoxQuantity value={quantity} onChange={setQuantity} disabled={busy} />}
         <button type="button" className={styles.buy} disabled={busy || state !== 'ready' || !variant?.available} onClick={add}>{busy ? t.checking : state === 'loading' ? t.loading : state === 'error' ? t.sold : variant?.available ? t.add : t.sold}<span>↗</span></button>
         <div className={styles.status} role="status">{notice || (state === 'error' ? t.error : '')}{state === 'error' && <button type="button" onClick={() => void load()}>{t.retry} ↻</button>}{notice === t.added && <Link href={`/${lang}/cart`}>{t.cart} →</Link>}</div>
         <div className={styles.panelLinks}><button type="button" aria-expanded={opened} onClick={() => setOpened(!opened)}>{opened ? t.close : t.discover} <span>＋</span></button><Link href={`/${lang}/policy/shipping`}>{t.shipping} ↗</Link></div>

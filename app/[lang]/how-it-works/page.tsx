@@ -1,7 +1,7 @@
 /* eslint-disable react/no-unescaped-entities */
+import Header from "@/app/components/Header";
 import type { Metadata } from "next";
 import { getPageMetadata } from "@/src/seo/meta";
-import Header from "@/app/components/Header";
 import Footer from "@/app/components/Footer";
 import { Lang, normalizeLang } from "@/i18n/lang";
 
@@ -16,10 +16,6 @@ type CopyKey =
   | "step3Title"
   | "step3Text"
   | "insideTitle"
-  | "insideStdTitle"
-  | "insideStdText"
-  | "insidePrmTitle"
-  | "insidePrmText"
   | "trustTitle"
   | "trustP1"
   | "trustP2"
@@ -40,7 +36,7 @@ const HOW_COPY: Record<Lang, CopyPerLang> = {
 
     step1Title: "1. Scegli peso e tipologia",
     step1Text:
-      "Decidi se partire dalla Standard o puntare sulla Premium. Ogni box è venduta al Kg, da 1 a 10 Kg, con peso netto e tolleranza controllata.",
+      "Ogni box è venduta al Kg, da 1 a 10 Kg, con peso netto e tolleranza controllata.",
 
     step2Title: "2. Pagamento e conferma ordine",
     step2Text:
@@ -51,13 +47,7 @@ const HOW_COPY: Record<Lang, CopyPerLang> = {
       "Il tuo lotto viene preparato, pesato e sigillato. Applichiamo l'etichetta con ID lotto e, appena parte la spedizione, ricevi il codice di tracking.",
 
     insideTitle: "Cosa puoi trovare dentro le box",
-    insideStdTitle: "Standard — il modo più semplice per iniziare",
-    insideStdText:
-      "Mix bilanciato di prodotti provenienti da pacchi smarriti, resi non reclamati e stock fermi. Ideale per provare l'esperienza KiloMystery senza pensarci troppo.",
 
-    insidePrmTitle: "Premium — per chi vuole il massimo",
-    insidePrmText:
-      "Selezione più spinta di lotti e maggiore probabilità di articoli di fascia medio–alta. Perfetta se vuoi un unboxing ancora più “spinto”.",
 
     trustTitle: "Trasparenza, tracciabilità e sostenibilità",
     trustP1:
@@ -83,7 +73,7 @@ const HOW_COPY: Record<Lang, CopyPerLang> = {
 
     step1Title: "1. Choose weight and type",
     step1Text:
-      "Decide whether to start with Standard or go straight to Premium. Each box is sold by the kilo, from 1 to 10 Kg, with net weight and controlled tolerance.",
+      "Each box is sold by the kilo, from 1 to 10 Kg, with net weight and controlled tolerance.",
 
     step2Title: "2. Payment and order confirmation",
     step2Text:
@@ -94,13 +84,7 @@ const HOW_COPY: Record<Lang, CopyPerLang> = {
       "Your batch is prepared, weighed and sealed. We apply a label with the batch ID and, as soon as the parcel ships, you receive the tracking code.",
 
     insideTitle: "What you can find inside",
-    insideStdTitle: "Standard — the easiest way to start",
-    insideStdText:
-      "Balanced mix of products coming from lost parcels, unclaimed returns and overstock. Perfect if you want to try the KiloMystery experience without overthinking it.",
 
-    insidePrmTitle: "Premium — for those who want more",
-    insidePrmText:
-      "Stronger selection of lots and a higher chance of medium–high range items. Ideal if you want an even more intense unboxing.",
 
     trustTitle: "Transparency, traceability and sustainability",
     trustP1:
@@ -126,7 +110,7 @@ const HOW_COPY: Record<Lang, CopyPerLang> = {
 
     step1Title: "1. Elige peso y tipo",
     step1Text:
-      "Decide si quieres empezar con Standard o ir directo a Premium. Cada caja se vende por kilo, de 1 a 10 Kg, con peso neto y tolerancia controlada.",
+      "Cada caja se vende por kilo, de 1 a 10 Kg, con peso neto y tolerancia controlada.",
 
     step2Title: "2. Pago y confirmación del pedido",
     step2Text:
@@ -137,13 +121,7 @@ const HOW_COPY: Record<Lang, CopyPerLang> = {
       "Tu lote se prepara, se pesa y se precinta. Aplicamos la etiqueta con el ID de lote y, en cuanto sale el envío, recibes el código de seguimiento.",
 
     insideTitle: "Qué puedes encontrar dentro",
-    insideStdTitle: "Standard — la forma más fácil de empezar",
-    insideStdText:
-      "Mix equilibrado de productos procedentes de paquetes perdidos, devoluciones no reclamadas y stock parado. Ideal para probar la experiencia KiloMystery sin complicarse.",
 
-    insidePrmTitle: "Premium — para quienes quieren más",
-    insidePrmText:
-      "Selección más intensa de lotes y mayor probabilidad de artículos de gama media–alta. Perfecta si quieres un unboxing aún más potente.",
 
     trustTitle: "Transparencia, trazabilidad y sostenibilidad",
     trustP1:
@@ -169,7 +147,7 @@ const HOW_COPY: Record<Lang, CopyPerLang> = {
 
     step1Title: "1. Choisir le poids et le type",
     step1Text:
-      "Décide si tu commences par la Standard ou si tu passes directement à la Premium. Chaque box est vendue au kilo, de 1 à 10 Kg, avec poids net et tolérance contrôlée.",
+      "Chaque box est vendue au kilo, de 1 à 10 Kg, avec poids net et tolérance contrôlée.",
 
     step2Title: "2. Paiement et confirmation",
     step2Text:
@@ -180,13 +158,7 @@ const HOW_COPY: Record<Lang, CopyPerLang> = {
       "Ton lot est préparé, pesé et scellé. Nous appliquons une étiquette avec l’ID de lot et, dès que le colis part, tu reçois le numéro de suivi.",
 
     insideTitle: "Ce que tu peux trouver à l’intérieur",
-    insideStdTitle: "Standard — la meilleure façon de commencer",
-    insideStdText:
-      "Mix équilibré de produits issus de colis perdus, retours non réclamés et stocks dormants. Idéal pour découvrir KiloMystery sans trop se poser de questions.",
 
-    insidePrmTitle: "Premium — pour ceux qui en veulent plus",
-    insidePrmText:
-      "Sélection plus poussée de lots et probabilité plus élevée d’articles de gamme moyenne à haute. Parfait pour un unboxing encore plus intense.",
 
     trustTitle: "Transparence, traçabilité et durabilité",
     trustP1:
@@ -213,7 +185,7 @@ const HOW_COPY: Record<Lang, CopyPerLang> = {
 
     step1Title: "1. Gewicht und Typ wählen",
     step1Text:
-      "Entscheide, ob du mit Standard startest oder direkt Premium wählst. Jede Box wird kiloweise verkauft, von 1 bis 10 Kg, mit Nettogewicht und kontrollierter Toleranz.",
+      "Jede Box wird kiloweise verkauft, von 1 bis 10 Kg, mit Nettogewicht und kontrollierter Toleranz.",
 
     step2Title: "2. Bezahlen und Bestätigung erhalten",
     step2Text:
@@ -224,13 +196,7 @@ const HOW_COPY: Record<Lang, CopyPerLang> = {
       "Dein Posten wird vorbereitet, gewogen und versiegelt. Wir bringen ein Etikett mit Posten-ID an und sobald das Paket versandt wird, erhältst du die Sendungsnummer.",
 
     insideTitle: "Was in den Boxen stecken kann",
-    insideStdTitle: "Standard — der einfachste Einstieg",
-    insideStdText:
-      "Ausgewogener Mix aus Produkten aus verlorenen Paketen, nicht abgeholten Retouren und ruhenden Lagerbeständen. Ideal, um KiloMystery zum ersten Mal auszuprobieren.",
 
-    insidePrmTitle: "Premium — für alle, die mehr wollen",
-    insidePrmText:
-      "Stärker kuratierte Auswahl an Posten und höhere Wahrscheinlichkeit auf Artikel der mittel- bis höherwertigen Kategorie. Perfekt für ein noch intensiveres Unboxing.",
 
     trustTitle: "Transparenz, Nachverfolgbarkeit und Nachhaltigkeit",
     trustP1:
@@ -317,37 +283,9 @@ export default async function HowItWorks({
           </div>
         </section>
 
-        {/* Standard vs Premium */}
-        <section className="space-y-4">
-          <h2 className="text-2xl md:text-3xl font-extrabold flex items-center gap-2">
-            <span>🎁</span>
-            <span>{t.insideTitle}</span>
-          </h2>
-
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="card card--standard space-y-2">
-              <p className="text-xs uppercase tracking-[.18em] text-white/60">
-                Standard
-              </p>
-              <h3 className="product-title text-lg font-extrabold">
-                {t.insideStdTitle}
-              </h3>
-              <p className="text-white/70 text-sm md:text-base">
-                {t.insideStdText}
-              </p>
-            </div>
-            <div className="card card--premium space-y-2">
-              <p className="text-xs uppercase tracking-[.18em] text-white/60">
-                Premium
-              </p>
-              <h3 className="product-title text-lg font-extrabold">
-                {t.insidePrmTitle}
-              </h3>
-              <p className="text-white/70 text-sm md:text-base">
-                {t.insidePrmText}
-              </p>
-            </div>
-          </div>
+        <section className="card space-y-2">
+          <h2 className="text-2xl font-extrabold">{t.insideTitle}</h2>
+          <p className="text-white/70">{t.step1Text}</p>
         </section>
 
         {/* Trasparenza & green */}

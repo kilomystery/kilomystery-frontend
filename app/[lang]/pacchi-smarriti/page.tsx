@@ -1,7 +1,8 @@
+import Header from "../../components/Header";
+import { boxCollectionJsonLd } from "@/app/lib/box-structured-data";
 // app/[lang]/pacchi-smarriti/page.tsx
 import type { Metadata } from "next";
 import Link from "next/link";
-import Header from "../../components/Header";
 import Footer from "../../components/Footer";
 import ProductsTabs from "../../components/ProductsTabs";
 
@@ -20,31 +21,6 @@ type FAQ = { q: string; a: string };
 /* =========================
    SEO DATA (server-side)
 ========================= */
-const CURRENCY = "EUR";
-const WEIGHTS = [1, 2, 3, 5, 10] as const;
-type Kg = (typeof WEIGHTS)[number];
-
-const PRICE_TABLE: Record<"std" | "prm", Record<Kg, { total: number; compareAt: number }>> = {
-  std: {
-    1: { total: 22.99, compareAt: 25.9 },
-    2: { total: 44.88, compareAt: 51.8 },
-    3: { total: 65.28, compareAt: 77.7 },
-    5: { total: 105.35, compareAt: 129.5 },
-    10: { total: 201.5, compareAt: 259.0 },
-  },
-  prm: {
-    1: { total: 26.9, compareAt: 29.9 },
-    2: { total: 51.12, compareAt: 59.8 },
-    3: { total: 74.25, compareAt: 89.7 },
-    5: { total: 118.35, compareAt: 149.5 },
-    10: { total: 215.2, compareAt: 299.0 },
-  },
-};
-
-function perKg(total: number, kg: number) {
-  return Math.round((total / kg) * 100) / 100;
-}
-
 function webPageJsonLd(args: { siteUrl: string; lang: Lang; title: string; description: string }) {
   const { siteUrl, lang, title, description } = args;
   const url = `${siteUrl}/${lang}/pacchi-smarriti`;
@@ -78,186 +54,7 @@ function webPageJsonLd(args: { siteUrl: string; lang: Lang; title: string; descr
   };
 }
 
-function productJsonLd(args: { siteUrl: string; lang: Lang; tier: "Standard" | "Premium" }) {
-  const { siteUrl, lang, tier } = args;
 
-  const tab = tier === "Standard" ? "std" : "prm";
-  const pageUrl = `${siteUrl}/${lang}/pacchi-smarriti`;
-
-  const tierAnchor =
-    tier === "Standard"
-      ? `${siteUrl}/${lang}/products#buy-standard-10`
-      : `${siteUrl}/${lang}/products#buy-premium-10`;
-
-  const offers = WEIGHTS.map((kg) => {
-    const p = PRICE_TABLE[tab][kg];
-
-    return {
-      "@type": "Offer",
-      url: tierAnchor,
-      priceCurrency: CURRENCY,
-      price: p.total,
-      availability: "https://schema.org/InStock",
-      itemCondition: "https://schema.org/NewCondition",
-      eligibleQuantity: { "@type": "QuantitativeValue", value: kg, unitText: "kg" },
-      priceSpecification: [
-        {
-          "@type": "UnitPriceSpecification",
-          priceCurrency: CURRENCY,
-          price: p.total,
-          unitText: `${kg} kg`,
-        },
-        {
-          "@type": "UnitPriceSpecification",
-          priceCurrency: CURRENCY,
-          price: perKg(p.total, kg),
-          referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitText: "kg" },
-          unitText: "per kg",
-        },
-      ],
-    };
-  });
-
-  const lowPrice = Math.min(...WEIGHTS.map((kg) => PRICE_TABLE[tab][kg].total));
-  const highPrice = Math.max(...WEIGHTS.map((kg) => PRICE_TABLE[tab][kg].total));
-
-  const descByLang: Record<Lang, Record<"Standard" | "Premium", string>> = {
-    it: {
-      Standard:
-        "Pacchi smarriti in formato Standard: contenuto variabile a sorpresa, box sigillata con ID lotto e data, peso 1–10 kg.",
-      Premium:
-        "Pacchi smarriti in formato Premium: contenuto variabile a sorpresa, box sigillata con ID lotto e data, peso 1–10 kg.",
-    },
-    en: {
-      Standard:
-        "Lost parcels in Standard tier: variable surprise contents, sealed box with batch ID and date, 1–10 kg formats.",
-      Premium:
-        "Lost parcels in Premium tier: variable surprise contents, sealed box with batch ID and date, 1–10 kg formats.",
-    },
-    es: {
-      Standard:
-        "Paquetes perdidos en formato Standard: contenido sorpresa variable, caja precintada con ID de lote y fecha, 1–10 kg.",
-      Premium:
-        "Paquetes perdidos en formato Premium: contenido sorpresa variable, caja precintada con ID de lote y fecha, 1–10 kg.",
-    },
-    fr: {
-      Standard:
-        "Colis perdus (Standard) : contenu surprise variable, box scellée avec ID de lot et date, formats 1–10 kg.",
-      Premium:
-        "Colis perdus (Premium) : contenu surprise variable, box scellée avec ID de lot et date, formats 1–10 kg.",
-    },
-    de: {
-      Standard:
-        "Verlorene Pakete (Standard): variabler Überraschungsinhalt, versiegelte Box mit Posten-ID und Datum, 1–10 kg.",
-      Premium:
-        "Verlorene Pakete (Premium): variabler Überraschungsinhalt, versiegelte Box mit Posten-ID und Datum, 1–10 kg.",
-    },
-  };
-
-  const nameByLang: Record<Lang, Record<"Standard" | "Premium", string>> = {
-    it: {
-      Standard: "KiloMystery Standard · Pacchi Smarriti (1–10 kg)",
-      Premium: "KiloMystery Premium · Pacchi Smarriti (1–10 kg)",
-    },
-    en: {
-      Standard: "KiloMystery Standard · Lost Parcels (1–10 kg)",
-      Premium: "KiloMystery Premium · Lost Parcels (1–10 kg)",
-    },
-    es: {
-      Standard: "KiloMystery Standard · Paquetes Perdidos (1–10 kg)",
-      Premium: "KiloMystery Premium · Paquetes Perdidos (1–10 kg)",
-    },
-    fr: {
-      Standard: "KiloMystery Standard · Colis Perdus (1–10 kg)",
-      Premium: "KiloMystery Premium · Colis Perdus (1–10 kg)",
-    },
-    de: {
-      Standard: "KiloMystery Standard · Verlorene Pakete (1–10 kg)",
-      Premium: "KiloMystery Premium · Verlorene Pakete (1–10 kg)",
-    },
-  };
-
-  return {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: nameByLang[lang][tier],
-    description: descByLang[lang][tier],
-    brand: { "@type": "Brand", name: "KiloMystery" },
-    url: pageUrl,
-    offers: {
-      "@type": "AggregateOffer",
-      url: tierAnchor,
-      priceCurrency: CURRENCY,
-      lowPrice,
-      highPrice,
-      offerCount: WEIGHTS.length,
-      offers,
-    },
-    additionalProperty: [
-      { "@type": "PropertyValue", name: "Tier", value: tier },
-      { "@type": "PropertyValue", name: "Weight options", value: "1, 2, 3, 5, 10 kg" },
-      { "@type": "PropertyValue", name: "Format", value: "Surprise / variable contents" },
-      { "@type": "PropertyValue", name: "Net weight tolerance", value: "±3%" },
-      { "@type": "PropertyValue", name: "Batch seal", value: "Batch ID + date" },
-    ],
-  };
-}
-
-function itemListJsonLd(args: { siteUrl: string; lang: Lang }) {
-  const { siteUrl, lang } = args;
-
-  const listNameByLang: Record<Lang, string> = {
-    it: "KiloMystery — Pacchi Smarriti (Standard & Premium) — formati e prezzi",
-    en: "KiloMystery — Lost Parcels (Standard & Premium) — formats and pricing",
-    es: "KiloMystery — Paquetes Perdidos (Standard & Premium) — formatos y precios",
-    fr: "KiloMystery — Colis Perdus (Standard & Premium) — formats et prix",
-    de: "KiloMystery — Verlorene Pakete (Standard & Premium) — Formate und Preise",
-  };
-
-  const items: any[] = [];
-  let pos = 1;
-
-  for (const tier of ["Standard", "Premium"] as const) {
-    const tab = tier === "Standard" ? "std" : "prm";
-    const tierAnchor =
-      tier === "Standard"
-        ? `${siteUrl}/${lang}/products#buy-standard-10`
-        : `${siteUrl}/${lang}/products#buy-premium-10`;
-
-    for (const kg of WEIGHTS) {
-      const total = PRICE_TABLE[tab][kg].total;
-      items.push({
-        "@type": "ListItem",
-        position: pos++,
-        url: tierAnchor,
-        name: `${tier} · ${kg} kg`,
-        item: {
-          "@type": "Product",
-          name: `${tier} · ${kg} kg`,
-          brand: { "@type": "Brand", name: "KiloMystery" },
-          offers: {
-            "@type": "Offer",
-            url: tierAnchor,
-            priceCurrency: CURRENCY,
-            price: total,
-            availability: "https://schema.org/InStock",
-            itemCondition: "https://schema.org/NewCondition",
-            eligibleQuantity: { "@type": "QuantitativeValue", value: kg, unitText: "kg" },
-          },
-        },
-      });
-    }
-  }
-
-  return {
-    "@context": "https://schema.org",
-    "@type": "ItemList",
-    name: listNameByLang[lang],
-    itemListOrder: "https://schema.org/ItemListUnordered",
-    numberOfItems: items.length,
-    itemListElement: items,
-  };
-}
 
 /* =========================
    COPY (5 languages)
@@ -331,7 +128,7 @@ const COPY: Record<Lang, Copy> = {
   it: {
     title: "Vendita Pacchi Smarriti online (al kg 1–10 kg) | KiloMystery",
     description:
-      "Vendita pacchi smarriti online: scegli Standard o Premium da 1 a 10 kg. Guida chiara su pacchi smarriti, resi non ritirati e acquisto trasparente.",
+      "Vendita pacchi smarriti online: scegli KiloMystery Box da 1 a 10 kg. Guida chiara su pacchi smarriti, resi non ritirati e acquisto trasparente.",
     seoHubLine: "SEO hub: vendita pacchi smarriti • keyword: comprare pacchi smarriti online",
 
     h1: "Vendita pacchi smarriti: cosa sono e come comprarli online",
@@ -340,9 +137,9 @@ const COPY: Record<Lang, Copy> = {
 
     venditaTitle: "Vendita pacchi smarriti online: prezzi e formati",
     venditaIntro:
-      "Su KiloMystery puoi acquistare pacchi smarriti in formato sorpresa, scegliendo fascia (Standard/Premium) e peso (1–10 kg). Il contenuto è variabile: la trasparenza è nel processo, non nelle promesse.",
+      "Su KiloMystery puoi acquistare pacchi smarriti in formato sorpresa, scegliendo peso (1–10 kg). Il contenuto è variabile: la trasparenza è nel processo, non nelle promesse.",
     venditaBullets: [
-      "Standard o Premium: due livelli di selezione, stessa logica “sorpresa”.",
+
       "Formati 1, 2, 3, 5, 10 kg con prezzi chiari (anche €/kg).",
       "Peso netto con tolleranza ±3% e sigillo con ID lotto e data.",
       "Spedizione tracciata quando disponibile (vedi policy Spedizioni).",
@@ -380,7 +177,7 @@ const COPY: Record<Lang, Copy> = {
     siloAmazon: "Pacchi Smarriti Amazon",
 
     shopTitle: "Acquista pacchi smarriti su KiloMystery",
-    shopIntro: "Scegli Standard o Premium, seleziona il peso (1–10 kg) e procedi all’ordine. Qui sotto trovi prezzi e formati disponibili.",
+    shopIntro: "Scegli KiloMystery Box, seleziona il peso (1–10 kg) e procedi all’ordine. Qui sotto trovi prezzi e formati disponibili.",
 
     linksTitle: "Link utili per approfondire",
     linksBody: "Per confrontare formati e verificare spedizioni/resi, usa questi link interni:",
@@ -443,7 +240,7 @@ const COPY: Record<Lang, Copy> = {
   en: {
     title: "Lost Parcels for sale (1–10 kg) | KiloMystery",
     description:
-      "Lost parcels for sale online: choose Standard or Premium from 1 to 10 kg. Clear guide on lost parcels, unclaimed returns, and transparent purchasing.",
+      "Lost parcels for sale online: choose KiloMystery Box from 1 to 10 kg. Clear guide on lost parcels, unclaimed returns, and transparent purchasing.",
     seoHubLine: "SEO hub: lost parcels for sale • keyword: buy lost parcels online",
 
     h1: "Lost parcels for sale: what they are and how to buy online",
@@ -452,9 +249,9 @@ const COPY: Record<Lang, Copy> = {
 
     venditaTitle: "Buy lost parcels online: pricing and formats",
     venditaIntro:
-      "On KiloMystery you can buy lost parcels in a surprise format by choosing tier (Standard/Premium) and weight (1–10 kg). Contents vary: transparency is in the process, not in unrealistic guarantees.",
+      "On KiloMystery you can buy lost parcels in a surprise format by choosing weight (1–10 kg). Contents vary: transparency is in the process, not in unrealistic guarantees.",
     venditaBullets: [
-      "Standard vs Premium: two tiers, same surprise format.",
+
       "1, 2, 3, 5, 10 kg options with clear prices (€/kg included).",
       "Net weight with ±3% tolerance and a seal with batch ID and date.",
       "Tracked shipping when available (see Shipping policy).",
@@ -491,7 +288,7 @@ const COPY: Record<Lang, Copy> = {
     siloAmazon: "Lost Parcels Amazon",
 
     shopTitle: "Buy lost parcels on KiloMystery",
-    shopIntro: "Choose Standard or Premium, select weight (1–10 kg) and place your order. Prices and formats are listed below.",
+    shopIntro: "Choose KiloMystery Box, select weight (1–10 kg) and place your order. Prices and formats are listed below.",
 
     linksTitle: "Helpful internal links",
     linksBody: "Compare formats and check shipping/returns:",
@@ -553,7 +350,7 @@ const COPY: Record<Lang, Copy> = {
   es: {
     title: "Venta de paquetes perdidos (1–10 kg) | KiloMystery",
     description:
-      "Venta de paquetes perdidos online: elige Standard o Premium de 1 a 10 kg. Guía clara sobre paquetes perdidos, devoluciones no reclamadas y compra transparente.",
+      "Venta de paquetes perdidos online: elige KiloMystery Box de 1 a 10 kg. Guía clara sobre paquetes perdidos, devoluciones no reclamadas y compra transparente.",
     seoHubLine: "SEO hub: venta de paquetes perdidos • keyword: comprar paquetes perdidos online",
 
     h1: "Venta de paquetes perdidos: qué son y cómo comprarlos online",
@@ -562,9 +359,9 @@ const COPY: Record<Lang, Copy> = {
 
     venditaTitle: "Comprar paquetes perdidos online: precios y formatos",
     venditaIntro:
-      "En KiloMystery puedes comprar paquetes perdidos en formato sorpresa eligiendo nivel (Standard/Premium) y peso (1–10 kg). El contenido es variable: la transparencia está en el proceso, no en promesas irreales.",
+      "En KiloMystery puedes comprar paquetes perdidos en formato sorpresa eligiendo peso (1–10 kg). El contenido es variable: la transparencia está en el proceso, no en promesas irreales.",
     venditaBullets: [
-      "Standard o Premium: dos niveles, misma lógica de sorpresa.",
+
       "Formatos 1, 2, 3, 5, 10 kg con precios claros (incluye €/kg).",
       "Peso neto con tolerancia ±3% y precinto con ID de lote y fecha.",
       "Envío con seguimiento cuando esté disponible (ver política de Envíos).",
@@ -601,7 +398,7 @@ const COPY: Record<Lang, Copy> = {
     siloAmazon: "Paquetes perdidos Amazon",
 
     shopTitle: "Compra paquetes perdidos en KiloMystery",
-    shopIntro: "Elige Standard o Premium, selecciona el peso (1–10 kg) y realiza el pedido. Abajo tienes precios y formatos.",
+    shopIntro: "Elige KiloMystery Box, selecciona el peso (1–10 kg) y realiza el pedido. Abajo tienes precios y formatos.",
 
     linksTitle: "Enlaces internos útiles",
     linksBody: "Compara formatos y revisa envíos/devoluciones:",
@@ -663,7 +460,7 @@ const COPY: Record<Lang, Copy> = {
   fr: {
     title: "Vente de colis perdus (1–10 kg) | KiloMystery",
     description:
-      "Vente de colis perdus en ligne : choisissez Standard ou Premium de 1 à 10 kg. Guide clair sur colis perdus, retours non réclamés et achat transparent.",
+      "Vente de colis perdus en ligne : choisissez KiloMystery Box de 1 à 10 kg. Guide clair sur colis perdus, retours non réclamés et achat transparent.",
     seoHubLine: "SEO hub: vente de colis perdus • keyword: acheter des colis perdus en ligne",
 
     h1: "Vente de colis perdus : définition et achat en ligne",
@@ -672,9 +469,9 @@ const COPY: Record<Lang, Copy> = {
 
     venditaTitle: "Acheter des colis perdus en ligne : prix et formats",
     venditaIntro:
-      "Sur KiloMystery, tu peux acheter des colis perdus en format surprise en choisissant le niveau (Standard/Premium) et le poids (1–10 kg). Le contenu est variable : la transparence est dans le processus, pas dans des promesses irréalistes.",
+      "Sur KiloMystery, tu peux acheter des colis perdus en format surprise en choisissant le niveau  et le poids (1–10 kg). Le contenu est variable : la transparence est dans le processus, pas dans des promesses irréalistes.",
     venditaBullets: [
-      "Standard ou Premium : deux niveaux, même logique de surprise.",
+
       "Formats 1, 2, 3, 5, 10 kg avec prix clairs (€/kg inclus).",
       "Poids net ±3 % et scellé avec ID de lot et date.",
       "Livraison avec suivi quand disponible (voir politique Livraison).",
@@ -711,7 +508,7 @@ const COPY: Record<Lang, Copy> = {
     siloAmazon: "Colis perdus Amazon",
 
     shopTitle: "Acheter sur KiloMystery",
-    shopIntro: "Choisis Standard ou Premium, sélectionne le poids (1–10 kg) et commande. Prix et formats ci-dessous.",
+    shopIntro: "Choisis KiloMystery Box, sélectionne le poids (1–10 kg) et commande. Prix et formats ci-dessous.",
 
     linksTitle: "Liens internes utiles",
     linksBody: "Comparer les formats et consulter livraison/retours :",
@@ -773,7 +570,7 @@ const COPY: Record<Lang, Copy> = {
   de: {
     title: "Verlorene Pakete kaufen (1–10 kg) | KiloMystery",
     description:
-      "Verlorene Pakete online kaufen: Standard oder Premium von 1 bis 10 kg. Klare Erklärung zu verlorenen Paketen, nicht abgeholten Rücksendungen und transparentem Kauf.",
+      "Verlorene Pakete online kaufen: KiloMystery Box von 1 bis 10 kg. Klare Erklärung zu verlorenen Paketen, nicht abgeholten Rücksendungen und transparentem Kauf.",
     seoHubLine: "SEO hub: verlorene pakete kaufen • keyword: verlorene pakete online",
 
     h1: "Verlorene Pakete kaufen: was sie sind und wie der Online-Kauf funktioniert",
@@ -782,9 +579,9 @@ const COPY: Record<Lang, Copy> = {
 
     venditaTitle: "Verlorene Pakete online kaufen: Preise und Formate",
     venditaIntro:
-      "Bei KiloMystery kannst du verlorene Pakete im Überraschungsformat kaufen: wähle Tier (Standard/Premium) und Gewicht (1–10 kg). Der Inhalt ist variabel: Transparenz steckt im Prozess, nicht in unrealistischen Versprechen.",
+      "Bei KiloMystery kannst du verlorene Pakete im Überraschungsformat kaufen: wähle Gewicht (1–10 kg). Der Inhalt ist variabel: Transparenz steckt im Prozess, nicht in unrealistischen Versprechen.",
     venditaBullets: [
-      "Standard oder Premium: zwei Stufen, gleiche Überraschungslogik.",
+      "KiloMystery Box: zwei Stufen, gleiche Überraschungslogik.",
       "1, 2, 3, 5, 10 kg Formate mit klaren Preisen (inkl. €/kg).",
       "Nettogewicht ±3 % und Siegel mit Posten-ID und Datum.",
       "Versand mit Tracking, wenn verfügbar (siehe Versand-Policy).",
@@ -821,7 +618,7 @@ const COPY: Record<Lang, Copy> = {
     siloAmazon: "Verlorene Pakete Amazon",
 
     shopTitle: "Verlorene Pakete bei KiloMystery kaufen",
-    shopIntro: "Wähle Standard oder Premium, Gewicht (1–10 kg) auswählen und bestellen. Preise und Formate findest du unten.",
+    shopIntro: "Wähle KiloMystery Box, Gewicht (1–10 kg) auswählen und bestellen. Preise und Formate findest du unten.",
 
     linksTitle: "Nützliche interne Links",
     linksBody: "Vergleiche Formate und prüfe Versand/Rückgabe:",
@@ -939,9 +736,7 @@ export default function PacchiSmarritiPage({ params }: { params: { lang: string 
   };
 
   const webPageLd = webPageJsonLd({ siteUrl: SITE_URL, lang, title: c.title, description: c.description });
-  const productStdLd = productJsonLd({ siteUrl: SITE_URL, lang, tier: "Standard" });
-  const productPrmLd = productJsonLd({ siteUrl: SITE_URL, lang, tier: "Premium" });
-  const itemListLd = itemListJsonLd({ siteUrl: SITE_URL, lang });
+  const itemListLd = boxCollectionJsonLd(SITE_URL, lang);
 
   return (
     <>
@@ -952,8 +747,6 @@ export default function PacchiSmarritiPage({ params }: { params: { lang: string 
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(webPageLd) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productStdLd) }} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productPrmLd) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListLd) }} />
 
         {/* HERO */}

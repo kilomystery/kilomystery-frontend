@@ -7,31 +7,31 @@ type Lang = "it" | "en" | "es" | "fr" | "de";
 const copy = {
   it: {
     title: "Vuoi una mystery box adesso?",
-    text: "Scegli Standard o Premium e il peso che preferisci. Checkout Shopify + tracking.",
+    text: "Scegli KiloMystery Box e il peso che preferisci. Checkout Shopify + tracking.",
     primary: "Vai ai prodotti",
     secondary: "Leggi le FAQ",
   },
   en: {
     title: "Want a mystery box now?",
-    text: "Pick Standard or Premium and your preferred weight. Shopify checkout + tracking.",
+    text: "Pick KiloMystery Box and your preferred weight. Shopify checkout + tracking.",
     primary: "See products",
     secondary: "Read FAQ",
   },
   es: {
     title: "¿Quieres una mystery box ahora?",
-    text: "Elige Standard o Premium y el peso. Checkout Shopify + tracking.",
+    text: "Elige KiloMystery Box y el peso. Checkout Shopify + tracking.",
     primary: "Ver productos",
     secondary: "Leer FAQ",
   },
   fr: {
     title: "Envie d’une mystery box maintenant ?",
-    text: "Choisis Standard ou Premium et le poids. Paiement Shopify + tracking.",
+    text: "Choisis KiloMystery Box et le poids. Paiement Shopify + tracking.",
     primary: "Voir les produits",
     secondary: "Lire la FAQ",
   },
   de: {
     title: "Willst du jetzt eine Mystery Box?",
-    text: "Wähle Standard oder Premium und dein Gewicht. Shopify Checkout + Tracking.",
+    text: "Wähle KiloMystery Box und dein Gewicht. Shopify Checkout + Tracking.",
     primary: "Zu den Produkten",
     secondary: "FAQ lesen",
   },

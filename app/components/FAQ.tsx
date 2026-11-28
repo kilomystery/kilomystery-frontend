@@ -15,14 +15,13 @@ const FAQ_COPY: Record<Lang, { title: string; items: QA[] }> = {
         q: "Cos’è una mystery box?",
         a: (
           <>
-            Una <b>mystery box</b> è una scatola sorpresa: scegli il peso (1–10 kg) e la
-            fascia (<b>Standard</b> o <b>Premium</b>) e ricevi un mix di prodotti non
+            Una <b>mystery box</b> è una scatola sorpresa: scegli il peso (1–10 kg) e ricevi un mix di prodotti non
             rivelati in anticipo. Se vuoi vedere tutte le opzioni, vai alla pagina{" "}
             <a className="underline" href="/it/products">Prodotti</a>.
           </>
         ),
         aText:
-          "Una mystery box è una scatola sorpresa: scegli peso (1–10 kg) e fascia (Standard o Premium) e ricevi un mix di prodotti non rivelati in anticipo. Opzioni su /it/products.",
+          "Una mystery box è una scatola sorpresa: scegli peso (1–10 kg) e ricevi un mix di prodotti non rivelati in anticipo. Opzioni su /it/products.",
       },
       {
         q: "Cosa c’è dentro le mystery box?",
@@ -41,12 +40,11 @@ const FAQ_COPY: Record<Lang, { title: string; items: QA[] }> = {
         a: (
           <>
             No: per mantenere il prezzo competitivo e l’effetto sorpresa, la selezione è
-            casuale. La <b>Premium</b> ha una selezione mediamente più “spinta” rispetto
-            alla Standard (non è una garanzia di singoli articoli).
+            casuale.
           </>
         ),
         aText:
-          "No: la selezione è casuale per mantenere prezzo e sorpresa. Premium è mediamente più spinta della Standard (non garantisce singoli articoli).",
+          "No: la selezione è casuale per mantenere prezzo e sorpresa.",
       },
       {
         q: "Quali sono tempi e costi di spedizione?",
@@ -73,19 +71,6 @@ const FAQ_COPY: Record<Lang, { title: string; items: QA[] }> = {
         aText:
           "Le box mystery sigillate non prevedono reso per cambio idea. Se pacco danneggiato, contattaci entro 48h con foto. Dettagli su /it/policy/returns.",
       },
-      {
-        q: "Standard vs Premium: qual è la differenza?",
-        a: (
-          <>
-            Sono due fasce di selezione: <b>Standard</b> è ideale per iniziare,{" "}
-            <b>Premium</b> è pensata per chi vuole un mix più ricercato. Puoi confrontarle
-            direttamente in{" "}
-            <a className="underline" href="/it/products">Prodotti</a>.
-          </>
-        ),
-        aText:
-          "Standard è ideale per iniziare, Premium è più ricercata. Confronto su /it/products.",
-      },
     ],
   },
 
@@ -96,14 +81,13 @@ const FAQ_COPY: Record<Lang, { title: string; items: QA[] }> = {
         q: "What is a mystery box?",
         a: (
           <>
-            A <b>mystery box</b> is a surprise box: choose the weight (1–10 kg) and tier
-            (<b>Standard</b> or <b>Premium</b>), and receive a mixed selection of items
+            A <b>mystery box</b> is a surprise box: choose the weight (1–10 kg), and receive a mixed selection of items
             revealed only when you unbox. See options on{" "}
             <a className="underline" href="/en/products">Products</a>.
           </>
         ),
         aText:
-          "A mystery box is a surprise box: choose weight (1–10 kg) and tier (Standard/Premium) and receive items revealed at unboxing. Options on /en/products.",
+          "A mystery box is a surprise box: choose weight (1–10 kg) and receive items revealed at unboxing. Options on /en/products.",
       },
       {
         q: "What’s inside the boxes?",
@@ -122,12 +106,10 @@ const FAQ_COPY: Record<Lang, { title: string; items: QA[] }> = {
         a: (
           <>
             No — randomness keeps pricing competitive and preserves the surprise.{" "}
-            <b>Premium</b> is generally more “curated” than Standard (not a guarantee of
-            specific items).
           </>
         ),
         aText:
-          "No — selection is random. Premium is generally more curated than Standard (no guarantee of specific items).",
+          "No — selection is random.",
       },
       {
         q: "Shipping times and costs?",
@@ -165,12 +147,12 @@ const FAQ_COPY: Record<Lang, { title: string; items: QA[] }> = {
         q: "¿Qué es una mystery box?",
         a: (
           <>
-            Una caja sorpresa: eliges peso (1–10 kg) y nivel (Standard o Premium). Más
+            Una caja sorpresa: eliges peso (1–10 kg). Más
             info en <a className="underline" href="/es/products">Productos</a>.
           </>
         ),
         aText:
-          "Caja sorpresa: eliges peso (1–10 kg) y nivel (Standard/Premium). Más info en /es/products.",
+          "Caja sorpresa: eliges peso (1–10 kg). Más info en /es/products.",
       },
       {
         q: "¿Qué contiene?",
@@ -193,12 +175,12 @@ const FAQ_COPY: Record<Lang, { title: string; items: QA[] }> = {
         q: "Qu’est-ce qu’une mystery box ?",
         a: (
           <>
-            Une boîte surprise : choisis le poids (1–10 kg) et la gamme (Standard/Premium).
+            Une boîte surprise : choisis le poids (1–10 kg).
             Voir <a className="underline" href="/fr/products">Produits</a>.
           </>
         ),
         aText:
-          "Boîte surprise : poids (1–10 kg) et gamme (Standard/Premium). Voir /fr/products.",
+          "Boîte surprise : poids (1–10 kg) et gamme . Voir /fr/products.",
       },
       {
         q: "Que contient-elle ?",
@@ -221,12 +203,12 @@ const FAQ_COPY: Record<Lang, { title: string; items: QA[] }> = {
         q: "Was ist eine Mystery Box?",
         a: (
           <>
-            Eine Überraschungsbox: Gewicht (1–10 kg) + Standard/Premium. Mehr auf{" "}
+            Eine Überraschungsbox: Gewicht (1–10 kg). Mehr auf{" "}
             <a className="underline" href="/de/products">Produkte</a>.
           </>
         ),
         aText:
-          "Überraschungsbox: Gewicht (1–10 kg) + Standard/Premium. Mehr auf /de/products.",
+          "Überraschungsbox: Gewicht (1–10 kg). Mehr auf /de/products.",
       },
       {
         q: "Was ist drin?",

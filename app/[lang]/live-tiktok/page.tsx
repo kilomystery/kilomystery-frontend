@@ -1,8 +1,8 @@
 /* eslint-disable react/no-unescaped-entities */
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
 import Header from "@/app/components/Header";
+import { useCallback, useMemo, useState } from "react";
 import Footer from "@/app/components/Footer";
 import { Lang, normalizeLang } from "@/i18n/lang";
 
@@ -90,7 +90,7 @@ const LIVE_TICKET_VARIANT_ID = 52681102393682;
 const DEPOSIT_EUR = 20;
 const BALANCE_DEADLINE_HOURS = 24;
 
-// Prezzi al kg (Premium scaglioni)
+// Prezzi al kg (KiloMystery Box scaglioni)
 const PRICE_PER_KG_UNDER_5 = 26.9;
 const PRICE_PER_KG_FROM_5 = 23.7;
 
@@ -119,12 +119,12 @@ const COPY: Record<Lang, CopyPerLang> = {
     how1: `Registrazione + acconto: versi ${euro(DEPOSIT_EUR)} per essere inserito in lista.`,
     how2: `In live scrivi: “IO + @tuousername”. Assegniamo solo se sei registrato.`,
     how3:
-      "Formula 1 (al kg, pacco chiuso): pesiamo la mystery in diretta e comunichiamo il totale in base al peso (Premium €/kg).",
+      "Formula 1 (al kg, pacco chiuso): pesiamo la mystery in diretta e comunichiamo il totale in base al peso (KiloMystery Box €/kg).",
     how4: `Dopo la live ti inviamo il link per il saldo (totale − acconto). Saldo entro ${BALANCE_DEADLINE_HOURS} ore.`,
     how5Auction:
       "Formula 2 (Unboxing + Asta): apriamo i pacchi in diretta, mostriamo l’oggetto e parte l’asta nei commenti. Chi offre di più se lo aggiudica e riceve il link di pagamento dopo la live.",
 
-    pricingTitle: "Prezzo Premium al kg",
+    pricingTitle: "Prezzo KiloMystery Box al kg",
     pricingA: `Sotto ${SHIPPING_FREE_FROM_KG} kg: ${PRICE_PER_KG_UNDER_5.toFixed(2)} €/kg`,
     pricingB: `Da ${SHIPPING_FREE_FROM_KG} kg in su: ${PRICE_PER_KG_FROM_5.toFixed(2)} €/kg`,
     pricingC: "Soglia: a 5,00 kg scatta la tariffa ridotta (e la spedizione gratuita).",
@@ -222,12 +222,12 @@ const COPY: Record<Lang, CopyPerLang> = {
     how1: `Registration + deposit: pay ${euro(DEPOSIT_EUR)} to be added to the LIVE list.`,
     how2: `During the live type: “ME + @yourusername”. We assign only if you’re registered.`,
     how3:
-      "Format 1 (by weight, sealed box): we weigh the box live and announce the total based on weight (Premium €/kg).",
+      "Format 1 (by weight, sealed box): we weigh the box live and announce the total based on weight (KiloMystery Box €/kg).",
     how4: `After the live we send the payment link for the balance (total − deposit). Balance within ${BALANCE_DEADLINE_HOURS} hours.`,
     how5Auction:
       "Format 2 (Unboxing + Auction): we open the packages live, show the item, and an auction starts in the comments. Highest bid wins and receives the payment link after the live.",
 
-    pricingTitle: "Premium price per kg",
+    pricingTitle: "KiloMystery Box price per kg",
     pricingA: `Under ${SHIPPING_FREE_FROM_KG} kg: ${PRICE_PER_KG_UNDER_5.toFixed(2)} €/kg`,
     pricingB: `From ${SHIPPING_FREE_FROM_KG} kg: ${PRICE_PER_KG_FROM_5.toFixed(2)} €/kg`,
     pricingC: "Threshold: at 5.00 kg the reduced rate applies (and shipping becomes free).",
@@ -324,12 +324,12 @@ const COPY: Record<Lang, CopyPerLang> = {
     how1: `Registro + anticipo: pagas ${euro(DEPOSIT_EUR)} para entrar en la lista LIVE.`,
     how2: `En el live escribe: “YO + @tuusuario”. Asignamos solo si estás registrado.`,
     how3:
-      "Formato 1 (por kg, caja cerrada): pesamos la caja en directo y anunciamos el total según el peso (Premium €/kg).",
+      "Formato 1 (por kg, caja cerrada): pesamos la caja en directo y anunciamos el total según el peso (KiloMystery Box €/kg).",
     how4: `Después del live enviamos el enlace para pagar el saldo (total − anticipo). Saldo en ${BALANCE_DEADLINE_HOURS} horas.`,
     how5Auction:
       "Formato 2 (Unboxing + Subasta): abrimos los paquetes en directo, mostramos el artículo y empieza la subasta en los comentarios. La puja más alta gana y recibe el enlace de pago después del live.",
 
-    pricingTitle: "Precio Premium por kg",
+    pricingTitle: "Precio KiloMystery Box por kg",
     pricingA: `Menos de ${SHIPPING_FREE_FROM_KG} kg: ${PRICE_PER_KG_UNDER_5.toFixed(2)} €/kg`,
     pricingB: `Desde ${SHIPPING_FREE_FROM_KG} kg: ${PRICE_PER_KG_FROM_5.toFixed(2)} €/kg`,
     pricingC: "Umbral: a 5,00 kg se aplica la tarifa reducida (y el envío es gratis).",
@@ -426,12 +426,12 @@ const COPY: Record<Lang, CopyPerLang> = {
     how1: `Inscription + acompte : paie ${euro(DEPOSIT_EUR)} pour être ajouté à la liste LIVE.`,
     how2: `Pendant le live, écris : “MOI + @tonpseudo”. Attribution uniquement si tu es inscrit.`,
     how3:
-      "Format 1 (au kg, box scellée) : on pèse la box en direct et on annonce le total selon le poids (Premium €/kg).",
+      "Format 1 (au kg, box scellée) : on pèse la box en direct et on annonce le total selon le poids (KiloMystery Box €/kg).",
     how4: `Après le live, on t’envoie le lien pour payer le solde (total − acompte). Solde sous ${BALANCE_DEADLINE_HOURS} heures.`,
     how5Auction:
       "Format 2 (Unboxing + Enchères) : on ouvre les colis en direct, on montre l’objet et les enchères commencent dans les commentaires. La meilleure enchère gagne et reçoit le lien de paiement après le live.",
 
-    pricingTitle: "Prix Premium au kg",
+    pricingTitle: "Prix KiloMystery Box au kg",
     pricingA: `Sous ${SHIPPING_FREE_FROM_KG} kg : ${PRICE_PER_KG_UNDER_5.toFixed(2)} €/kg`,
     pricingB: `À partir de ${SHIPPING_FREE_FROM_KG} kg : ${PRICE_PER_KG_FROM_5.toFixed(2)} €/kg`,
     pricingC:
@@ -532,12 +532,12 @@ const COPY: Record<Lang, CopyPerLang> = {
     how1: `Registrierung + Anzahlung: zahle ${euro(DEPOSIT_EUR)}, um auf die LIVE-Liste zu kommen.`,
     how2: `Im Live schreibe: „ICH + @deinusername“. Zuteilung nur, wenn du registriert bist.`,
     how3:
-      "Format 1 (nach Gewicht, versiegelte Box): wir wiegen live und nennen den Gesamtpreis nach Gewicht (Premium €/kg).",
+      "Format 1 (nach Gewicht, versiegelte Box): wir wiegen live und nennen den Gesamtpreis nach Gewicht (KiloMystery Box €/kg).",
     how4: `Nach dem Live senden wir den Zahlungslink für den Restbetrag (Gesamt − Anzahlung). Zahlung innerhalb von ${BALANCE_DEADLINE_HOURS} Stunden.`,
     how5Auction:
       "Format 2 (Unboxing + Auktion): wir öffnen die Pakete live, zeigen den Artikel und die Auktion startet in den Kommentaren. Höchstgebot gewinnt und erhält den Zahlungslink nach dem Live.",
 
-    pricingTitle: "Premium-Preis pro kg",
+    pricingTitle: "KiloMystery Box-Preis pro kg",
     pricingA: `Unter ${SHIPPING_FREE_FROM_KG} kg: ${PRICE_PER_KG_UNDER_5.toFixed(2)} €/kg`,
     pricingB: `Ab ${SHIPPING_FREE_FROM_KG} kg: ${PRICE_PER_KG_FROM_5.toFixed(2)} €/kg`,
     pricingC: "Schwelle: bei 5,00 kg gilt der reduzierte Tarif (und Versand wird gratis).",
@@ -690,8 +690,7 @@ export default function LiveTikTokPage({ params }: { params: { lang: string } })
 
     setLoading(true);
     try {
-      const originQuery =
-        typeof window !== "undefined" ? window.location.search : "";
+      const originQuery = typeof window !== "undefined" ? window.location.search : "";
 
       const pricingRule = `kg<5:${PRICE_PER_KG_UNDER_5};kg>=5:${PRICE_PER_KG_FROM_5};ship<=5kg:${SHIPPING_UP_TO_5KG_EUR};ship>=${SHIPPING_FREE_FROM_KG}kg:0`;
       const rules = `deposit:${DEPOSIT_EUR};balance_deadline_hours:${BALANCE_DEADLINE_HOURS}`;

@@ -43,7 +43,7 @@ const COMPANY_INFO = {
 const FOOTER_LABELS: Record<Lang, Labels> = {
   it: {
     menu: "Menu",
-    seoHub: "Guide & Risorse Premium",
+    seoHub: "Guide e risorse",
     legal: "Legale",
 
     products: "Prodotti",
@@ -71,7 +71,7 @@ const FOOTER_LABELS: Record<Lang, Labels> = {
 
   en: {
     menu: "Menu",
-    seoHub: "Premium Guides",
+    seoHub: "Guides",
     legal: "Legal",
 
     products: "Products",
@@ -98,7 +98,7 @@ const FOOTER_LABELS: Record<Lang, Labels> = {
 
   es: {
     menu: "Menú",
-    seoHub: "Guías Premium",
+    seoHub: "Guías",
     legal: "Legal",
 
     products: "Productos",
@@ -125,7 +125,7 @@ const FOOTER_LABELS: Record<Lang, Labels> = {
 
   fr: {
     menu: "Menu",
-    seoHub: "Guides Premium",
+    seoHub: "Guides",
     legal: "Mentions légales",
 
     products: "Produits",
@@ -152,7 +152,7 @@ const FOOTER_LABELS: Record<Lang, Labels> = {
 
   de: {
     menu: "Menü",
-    seoHub: "Premium Guides",
+    seoHub: "Guides",
     legal: "Rechtliches",
 
     products: "Produkte",
@@ -335,14 +335,8 @@ export default function Footer({
               </li>
 
               <li>
-                <Link href={safePath(lang, "/products#buy-standard-10")} className="footer-link">
-                  Standard 10 kg
-                </Link>
-              </li>
-
-              <li>
-                <Link href={safePath(lang, "/products#buy-premium-10")} className="footer-link">
-                  Premium 10 kg
+                <Link href={safePath(lang, "/products#buy-10")} className="footer-link">
+                  KiloMystery Box · 10 kg
                 </Link>
               </li>
             </ul>

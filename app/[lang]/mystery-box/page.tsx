@@ -1,7 +1,7 @@
 // app/[lang]/mystery-box/page.tsx
+import Header from "../../components/Header";
 import type { Metadata } from "next";
 import Link from "next/link";
-import Header from "../../components/Header";
 import Footer from "../../components/Footer";
 import ProductsTabs from "../../components/ProductsTabs"; // ✅ aggiunto
 
@@ -43,14 +43,14 @@ const COPY: Record<
   it: {
     title: "Mystery Box: guida + FAQ | KiloMystery",
     description:
-      "Cos’è una mystery box? Come funziona una mystery box al kg? Scopri Standard/Premium, spedizioni, resi e FAQ. KiloMystery: mystery box sigillate e tracciate.",
+      "Cos’è una mystery box? Come funziona una mystery box al kg? Scopri KiloMystery Box, spedizioni, resi e FAQ. KiloMystery: mystery box sigillate e tracciate.",
     h1: "Mystery Box: cos’è, come funziona e perché sceglierla",
     intro:
       "Una mystery box è una scatola “sorpresa” con prodotti selezionati: non conosci l’esatto contenuto prima dell’apertura, ma conosci le regole (peso, fascia, qualità). Con KiloMystery puoi scegliere anche la formula “mystery box al kg”: paghi in base al peso e ricevi box sigillate e tracciate.",
     bulletsTitle: "Perché KiloMystery è una delle mystery box più scelte",
     bullets: [
       "Box sigillate, pesate e tracciate (trasparenza sul peso).",
-      "Scelta tra Standard e Premium per diversi livelli di valore.",
+      "Scelta tra KiloMystery Box per diversi livelli di valore.",
       "Spedizione rapida con tracking e assistenza reale.",
       "Approccio anti-spreco: recuperiamo pacchi che altrimenti verrebbero smaltiti.",
     ],
@@ -58,13 +58,13 @@ const COPY: Record<
     ctaSecondary: "Come funziona",
     section1Title: "Mystery box: come funziona (in 30 secondi)",
     section1Body:
-      "Scegli la tipologia (Standard o Premium) e il peso. Aggiungi al carrello e completi il checkout su Shopify in modo sicuro. Ricevi la tua mystery box a casa: l’unboxing è la parte divertente, ma la base è concreta: peso netto, lotto e tracciabilità.",
+      "Scegli la tipologia  e il peso. Aggiungi al carrello e completi il checkout su Shopify in modo sicuro. Ricevi la tua mystery box a casa: l’unboxing è la parte divertente, ma la base è concreta: peso netto, lotto e tracciabilità.",
     section2Title: "Mystery Box al kg: cosa significa davvero",
     section2Body:
       "La mystery box al kg è un formato semplice: il prezzo è legato al peso della box. È ideale se vuoi controllare il budget e allo stesso tempo mantenere l’effetto sorpresa. La formula “al kg” rende chiaro il valore atteso e rende l’esperienza più trasparente.",
     section3Title: "Cosa puoi trovare dentro una mystery box?",
     section3Body:
-      "Il contenuto è variabile (è il bello della mystery box), ma la logica è sempre la stessa: prodotti assortiti e selezionati, con unboxing sorprendente. Standard e Premium cambiano fascia e “qualità percepita”, ma entrambe puntano a stupire. Se cerchi un regalo originale, una mystery box è una delle scelte più apprezzate.",
+      "Il contenuto è variabile (è il bello della mystery box), ma la logica è sempre la stessa: prodotti assortiti e selezionati, con unboxing sorprendente. KiloMystery Box cambiano fascia e “qualità percepita”, ma entrambe puntano a stupire. Se cerchi un regalo originale, una mystery box è una delle scelte più apprezzate.",
     faqTitle: "FAQ – Mystery Box (domande frequenti)",
     faqIntro:
       "Risposte rapide alle domande più comuni su mystery box e mystery box al kg: spedizione, resi, pagamenti e sicurezza.",
@@ -82,12 +82,8 @@ const COPY: Record<
         a: "Sì, se il brand è trasparente su regole e processo. KiloMystery lavora con box sigillate, peso netto e tracciabilità di lotto.",
       },
       {
-        q: "Standard o Premium: che differenza c’è?",
-        a: "Sono due fasce diverse: Premium punta a un valore medio più alto. Standard è perfetta per provare l’esperienza mystery box con un prezzo più accessibile.",
-      },
-      {
         q: "Quanto costa una mystery box?",
-        a: "Dipende dal formato e dal peso. Nel formato “mystery box al kg” il prezzo è calcolato in €/kg e varia tra Standard e Premium.",
+        a: "Dipende dal formato e dal peso. Nel formato “mystery box al kg” il prezzo è calcolato in €/kg e varia tra KiloMystery Box.",
       },
       {
         q: "Spedite in tutta Italia?",
@@ -120,14 +116,14 @@ const COPY: Record<
   en: {
     title: "Mystery Box: guide + FAQ | KiloMystery",
     description:
-      "What is a mystery box? How does a mystery box by weight work? Learn Standard/Premium, shipping, returns and FAQs. KiloMystery: sealed, weighed, trackable mystery boxes.",
+      "What is a mystery box? How does a mystery box by weight work? Learn KiloMystery Box, shipping, returns and FAQs. KiloMystery: sealed, weighed, trackable mystery boxes.",
     h1: "Mystery Box: what it is, how it works and why people love it",
     intro:
       "A mystery box is a surprise box with curated items. You don’t know the exact list before opening, but you do know the rules (weight, tier, quality). With KiloMystery you can also choose a “mystery box by kg”: you pay by weight and receive sealed, trackable boxes.",
     bulletsTitle: "Why KiloMystery is a top choice for mystery boxes",
     bullets: [
       "Sealed, weighed and trackable boxes (transparent weight).",
-      "Choose Standard or Premium for different value tiers.",
+      "Choose KiloMystery Box for different value tiers.",
       "Fast shipping with tracking and real customer support.",
       "Anti-waste approach: we recover parcels that would be discarded.",
     ],
@@ -135,13 +131,13 @@ const COPY: Record<
     ctaSecondary: "How it works",
     section1Title: "How a mystery box works (quick version)",
     section1Body:
-      "Pick a tier (Standard or Premium) and a weight. Add to cart and checkout securely on Shopify. Receive your box at home: surprise + clear rules (net weight, batch ID, traceability).",
+      "Pick a a weight. Add to cart and checkout securely on Shopify. Receive your box at home: surprise + clear rules (net weight, batch ID, traceability).",
     section2Title: "Mystery box by kg: what it really means",
     section2Body:
       "A mystery box by kg is simple: price is linked to weight. Great if you want to control your budget while keeping the surprise factor. The “by weight” format is more transparent and predictable.",
     section3Title: "What can you find in a mystery box?",
     section3Body:
-      "Contents vary (that’s the fun), but the goal is consistent: a curated mix designed for an exciting unboxing. Standard vs Premium changes the value tier. As a gift idea, a mystery box is one of the most popular picks.",
+      "Contents vary (that’s the fun), but the goal is consistent: a curated mix designed for an exciting unboxing. KiloMystery Box changes the value tier. As a gift idea, a mystery box is one of the most popular picks.",
     faqTitle: "FAQ – Mystery Box",
     faqIntro:
       "Fast answers about mystery boxes: shipping, returns, safety and payments.",
@@ -157,10 +153,6 @@ const COPY: Record<
       {
         q: "Is it reliable?",
         a: "Yes when rules are transparent. KiloMystery uses sealed boxes, net weight and traceability.",
-      },
-      {
-        q: "Standard vs Premium?",
-        a: "Different tiers. Premium targets higher average value; Standard is a more accessible entry.",
       },
       {
         q: "How much does it cost?",
@@ -185,14 +177,14 @@ const COPY: Record<
   es: {
     title: "Mystery Box: guía + FAQ | KiloMystery",
     description:
-      "¿Qué es una mystery box? ¿Cómo funciona una mystery box por kg? Standard/Premium, envíos, devoluciones y FAQ. KiloMystery: cajas sorpresa selladas y trazables.",
+      "¿Qué es una mystery box? ¿Cómo funciona una mystery box por kg? KiloMystery Box, envíos, devoluciones y FAQ. KiloMystery: cajas sorpresa selladas y trazables.",
     h1: "Mystery Box: qué es, cómo funciona y por qué elegirla",
     intro:
       "Una mystery box es una caja sorpresa con productos seleccionados. No conoces la lista exacta antes de abrir, pero sí las reglas (peso, nivel, formato). Con KiloMystery también puedes elegir la versión “mystery box por kg”.",
     bulletsTitle: "Por qué KiloMystery es una gran opción",
     bullets: [
       "Cajas selladas, pesadas y trazables.",
-      "Elige Standard o Premium según el nivel de valor.",
+      "Elige KiloMystery Box según el nivel de valor.",
       "Envío rápido con tracking y soporte real.",
       "Enfoque anti-desperdicio: recuperamos paquetes.",
     ],
@@ -200,7 +192,7 @@ const COPY: Record<
     ctaSecondary: "Cómo funciona",
     section1Title: "Cómo funciona una mystery box",
     section1Body:
-      "Elige Standard o Premium y el peso. Añade al carrito y paga en Shopify. Recibes tu caja en casa con reglas claras: peso neto y trazabilidad.",
+      "Elige KiloMystery Box y el peso. Añade al carrito y paga en Shopify. Recibes tu caja en casa con reglas claras: peso neto y trazabilidad.",
     section2Title: "Mystery box por kg",
     section2Body:
       "El precio está vinculado al peso: eliges los kg y recibes más contenido. Es una forma más transparente de comprar una mystery box.",
@@ -218,10 +210,6 @@ const COPY: Record<
         q: "¿Qué es una mystery box por kg?",
         a: "Precio ligado al peso: eliges los kg y recibes una caja sellada y pesada.",
       },
-      {
-        q: "¿Standard o Premium?",
-        a: "Son dos niveles diferentes: Premium apunta a un valor medio mayor.",
-      },
     ],
   },
 
@@ -229,14 +217,14 @@ const COPY: Record<
   fr: {
     title: "Mystery Box : guide + FAQ | KiloMystery",
     description:
-      "Qu’est-ce qu’une mystery box ? Comment fonctionne une mystery box au kg ? Standard/Premium, livraison, retours et FAQ. KiloMystery : box scellées et traçables.",
+      "Qu’est-ce qu’une mystery box ? Comment fonctionne une mystery box au kg ? KiloMystery Box, livraison, retours et FAQ. KiloMystery : box scellées et traçables.",
     h1: "Mystery Box : définition, fonctionnement et FAQ",
     intro:
       "Une mystery box est une boîte surprise avec des produits sélectionnés. Vous ne connaissez pas la liste exacte avant l’ouverture, mais vous connaissez les règles (poids, gamme). Avec KiloMystery, vous pouvez choisir la version “au kg”.",
     bulletsTitle: "Pourquoi choisir KiloMystery",
     bullets: [
       "Box scellées, pesées et traçables.",
-      "Choix Standard ou Premium.",
+      "Choix KiloMystery Box.",
       "Livraison rapide avec suivi.",
       "Approche anti-gaspillage.",
     ],
@@ -244,7 +232,7 @@ const COPY: Record<
     ctaSecondary: "Comment ça marche",
     section1Title: "Fonctionnement (rapide)",
     section1Body:
-      "Choisissez Standard/Premium et le poids. Ajoutez au panier et payez via Shopify. Recevez votre box chez vous avec poids net et traçabilité.",
+      "Choisissez KiloMystery Box et le poids. Ajoutez au panier et payez via Shopify. Recevez votre box chez vous avec poids net et traçabilité.",
     section2Title: "Mystery box au kg",
     section2Body:
       "Le prix est lié au poids. Plus de kg = plus de contenu. Une expérience plus transparente.",
@@ -262,10 +250,6 @@ const COPY: Record<
         q: "Mystery box au kg ?",
         a: "Le prix dépend du poids. Vous choisissez les kg et recevez une box scellée et pesée.",
       },
-      {
-        q: "Standard ou Premium ?",
-        a: "Deux gammes différentes. Premium vise une valeur moyenne plus élevée.",
-      },
     ],
   },
 
@@ -273,14 +257,14 @@ const COPY: Record<
   de: {
     title: "Mystery Box: Guide + FAQ | KiloMystery",
     description:
-      "Was ist eine Mystery Box? Wie funktioniert eine Mystery Box pro kg? Standard/Premium, Versand, Rückgabe und FAQ. KiloMystery: versiegelt, gewogen, nachverfolgbar.",
+      "Was ist eine Mystery Box? Wie funktioniert eine Mystery Box pro kg? KiloMystery Box, Versand, Rückgabe und FAQ. KiloMystery: versiegelt, gewogen, nachverfolgbar.",
     h1: "Mystery Box: Erklärung, Ablauf und FAQ",
     intro:
       "Eine Mystery Box ist eine Überraschungsbox mit kuratierten Produkten. Du kennst nicht die exakte Liste, aber die Regeln (Gewicht, Kategorie, Tier). Bei KiloMystery gibt es auch die Variante “pro kg”.",
     bulletsTitle: "Warum KiloMystery",
     bullets: [
       "Versiegelt, gewogen und nachverfolgbar.",
-      "Standard oder Premium wählen.",
+      "KiloMystery Box wählen.",
       "Schneller Versand mit Tracking.",
       "Anti-Verschwendung: gerettete Pakete.",
     ],
@@ -294,7 +278,7 @@ const COPY: Record<
       "Preis ist ans Gewicht gekoppelt. Mehr kg = mehr Inhalt. Transparent und planbar.",
     section3Title: "Was ist drin?",
     section3Body:
-      "Inhalte variieren – genau das macht die Mystery Box spannend. Standard vs Premium ändert den Wert-Tier. Auch als Geschenk super beliebt.",
+      "Inhalte variieren – genau das macht die Mystery Box spannend. KiloMystery Box ändert den Wert-Tier. Auch als Geschenk super beliebt.",
     faqTitle: "FAQ – Mystery Box",
     faqIntro: "Kurze Antworten zu Versand, Rückgabe, Sicherheit.",
     faqs: [
@@ -305,10 +289,6 @@ const COPY: Record<
       {
         q: "Mystery Box pro kg?",
         a: "Preis ist ans Gewicht gekoppelt: kg wählen, versiegelte Box erhalten.",
-      },
-      {
-        q: "Standard oder Premium?",
-        a: "Zwei Tiers. Premium zielt auf höheren Durchschnittswert.",
       },
     ],
   },
@@ -449,8 +429,7 @@ export default function MysteryBoxPage({ params }: { params: { lang: string } })
                 Scegli la tua Mystery Box e inizia l’unboxing
               </h2>
               <p className="text-white/70 mt-2">
-                Seleziona fascia e peso: <b>Standard</b> per iniziare,{" "}
-                <b>Premium</b> per un livello più alto.
+                Scegli il peso della KiloMystery Box.
               </p>
             </div>
 
@@ -496,21 +475,14 @@ export default function MysteryBoxPage({ params }: { params: { lang: string } })
           </h2>
           <p className="text-white/75 mt-3">
             Se stai cercando una <b>mystery box</b> (anche come regalo), il modo
-            più semplice è scegliere peso e fascia: <b>Standard</b> per iniziare,{" "}
-            <b>Premium</b> per un livello più alto.
+            più semplice è scegliere il peso della KiloMystery Box.
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Link
-              href={`/${lang}/mystery-box#buy-now`}
-              className="btn btn-silver"
-            >
-              Standard 10 kg
-            </Link>
-            <Link
-              href={`/${lang}/mystery-box#buy-now`}
+              href={`/${lang}/products#buy-10`}
               className="btn btn-gold"
             >
-              Premium 10 kg
+              KiloMystery Box · 10 kg
             </Link>
             <Link href={`/${lang}/policy/shipping`} className="btn btn-ghost">
               Spedizioni

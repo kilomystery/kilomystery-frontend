@@ -9,6 +9,8 @@ import {
   useCallback,
 } from "react";
 
+import { isRetiredVariant } from "@/app/config/shopifyProducts";
+
 export type Tier = "Standard" | "Premium";
 
 export type CartItem = {
@@ -32,6 +34,9 @@ type CartContextValue = {
   clearUpsellsIfNoMain: () => void;
   totalQty: number;
   subtotal: number;
+  cartOpen: boolean;
+  openCart: () => void;
+  closeCart: () => void;
 };
 
 const CartContext = createContext<CartContextValue | undefined>(undefined);
@@ -50,6 +55,8 @@ function sanitizeCart(items: CartItem[]) {
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
+  const [hydrated, setHydrated] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
 
   function normalize(data: any): CartItem {
     if (!data.shopifyId) {
@@ -101,7 +108,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
         for (const it of parsed) {
           try {
-            fixed.push(normalize(it));
+            const item = normalize(it);
+            if (!isRetiredVariant(item.shopifyId)) fixed.push(item);
           } catch (e) {
             console.warn("Skip invalid cart item", it);
           }
@@ -111,17 +119,19 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       }
     } catch (e) {
       console.error("Cart load error", e);
+    } finally {
+      setHydrated(true);
     }
   }, []);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (!hydrated) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
     } catch (e) {
       console.error("Cart save error", e);
     }
-  }, [items]);
+  }, [hydrated, items]);
 
   function addItem(data: any) {
     const norm = normalize(data);
@@ -130,12 +140,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const existing = prev.find((x) => x.id === norm.id);
       const next = existing
         ? prev.map((x) =>
-            x.id === norm.id ? { ...x, qty: x.qty + norm.qty } : x
+            x.id === norm.id ? { ...norm, qty: x.qty + norm.qty } : x
           )
         : [...prev, norm];
 
       return sanitizeCart(next);
     });
+    setCartOpen(true);
   }
 
   function removeItem(id: string) {
@@ -181,6 +192,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         clearUpsellsIfNoMain,
         subtotal,
         totalQty,
+        cartOpen,
+        openCart: () => setCartOpen(true),
+        closeCart: () => setCartOpen(false),
       }}
     >
       {children}

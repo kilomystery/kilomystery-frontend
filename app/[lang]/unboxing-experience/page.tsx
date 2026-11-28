@@ -30,7 +30,7 @@ const VIDEOS: UnboxingVideo[] = [
     caption: { it: "Nessun filtro. Solo sorpresa." },
     src: `${R2_BASE}/u-001.mp4`,
     poster: "/videos/unboxing/posters/u-001.jpg",
-    ctaHref: "/products#buy-standard-10",
+    ctaHref: "/products#buy-2",
   },
   {
     id: "u-002",
@@ -38,7 +38,7 @@ const VIDEOS: UnboxingVideo[] = [
     caption: { it: "Potrebbe esserci QUALSIASI COSA…" },
     src: `${R2_BASE}/u-002.mp4`,
     poster: "/videos/unboxing/posters/u-002.jpg",
-    ctaHref: "/products#buy-premium-10",
+    ctaHref: "/products#buy-3",
   },
 ];
 

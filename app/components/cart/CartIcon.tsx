@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCart } from "@/app/components/cart/CartProvider";
 
 type Props = {
@@ -9,11 +8,14 @@ type Props = {
 };
 
 export default function CartIcon({ lang, className }: Props) {
-  const { totalQty } = useCart();
+  const { totalQty, openCart, cartOpen } = useCart();
 
   return (
-    <Link
-      href={`/${lang}/cart`}
+    <button type="button"
+      onClick={openCart}
+      aria-haspopup="dialog"
+      aria-expanded={cartOpen}
+      aria-controls="storefront-cart"
       className={
         className ??
         "inline-flex items-center gap-1 rounded-full border border-white/25 bg-white/5 px-3 py-1.5 hover:bg-white/10 transition"
@@ -37,9 +39,9 @@ export default function CartIcon({ lang, className }: Props) {
         <circle cx="17" cy="19" r="1.3" fill="currentColor" />
       </svg>
 
-      <span className="text-sm font-semibold">
+      <span className="text-sm font-semibold" aria-live="polite">
         {totalQty}
       </span>
-    </Link>
+    </button>
   );
 }

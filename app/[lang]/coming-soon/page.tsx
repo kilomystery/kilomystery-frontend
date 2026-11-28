@@ -19,7 +19,6 @@ type ComingKey =
   | "comingTitle"
   | "comingItem1"
   | "comingItem2"
-  | "comingItem3"
   | "comingItem4"
   | "sustainTitle"
   | "sustainText"
@@ -49,11 +48,9 @@ const COMING_COPY: Record<Lang, ComingCopyPerLang> = {
     info3Value: "Accesso libero",
     comingTitle: "Cosa stiamo preparando",
     comingItem1:
-      "Nuovi lotti Standard e Premium con selezione migliorata",
+      "Nuovi lotti KiloMystery Box con selezione migliorata",
     comingItem2:
       "Calendario aggiornato degli eventi pop-up e dei corner dal vivo",
-    comingItem3:
-      "Esperienze extra per gli ordini più grandi (ruote, giochi, ecc.)",
     comingItem4:
       "Più trasparenza su CO₂ evitata, lotti e provenienza",
     sustainTitle: "Seconda vita ai pacchi, meno rifiuti ♻️",
@@ -85,11 +82,9 @@ const COMING_COPY: Record<Lang, ComingCopyPerLang> = {
     info3Value: "4.3K people",
     comingTitle: "What we’re working on",
     comingItem1:
-      "New Standard and Premium batches with improved selection",
+      "New KiloMystery Box batches with improved selection",
     comingItem2:
       "Updated pop-up events calendar and offline corners",
-    comingItem3:
-      "Extra experiences for bigger orders (wheels, games, etc.)",
     comingItem4:
       "More transparency on CO₂ avoided, batches and origins",
     sustainTitle: "Second life for parcels, less waste ♻️",
@@ -121,11 +116,9 @@ const COMING_COPY: Record<Lang, ComingCopyPerLang> = {
     info3Value: "4.300 personas",
     comingTitle: "Qué estamos preparando",
     comingItem1:
-      "Nuevos lotes Standard y Premium con una selección mejorada",
+      "Nuevos lotes KiloMystery Box con una selección mejorada",
     comingItem2:
       "Calendario actualizado de eventos pop-up y corners físicos",
-    comingItem3:
-      "Experiencias extra para pedidos grandes (ruletas, juegos, etc.)",
     comingItem4:
       "Más transparencia sobre el CO₂ evitado, los lotes y su procedencia",
     sustainTitle: "Segunda vida para los paquetes, menos residuos ♻️",
@@ -159,11 +152,9 @@ const COMING_COPY: Record<Lang, ComingCopyPerLang> = {
     info3Value: "4 300 personnes",
     comingTitle: "Ce que nous préparons",
     comingItem1:
-      "De nouveaux lots Standard et Premium avec une sélection améliorée",
+      "De nouveaux lots KiloMystery Box avec une sélection améliorée",
     comingItem2:
       "Un calendrier à jour de nos événements pop-up et corners physiques",
-    comingItem3:
-      "Des expériences supplémentaires pour les plus grosses commandes (roues, jeux, etc.)",
     comingItem4:
       "Plus de transparence sur le CO₂ évité, les lots et leur origine",
     sustainTitle:
@@ -199,11 +190,9 @@ const COMING_COPY: Record<Lang, ComingCopyPerLang> = {
     info3Value: "4.300 Personen",
     comingTitle: "Woran wir arbeiten",
     comingItem1:
-      "Neue Standard- und Premium-Chargen mit besserer Auswahl",
+      "Neue Chargen der KiloMystery Box mit besserer Auswahl",
     comingItem2:
       "Aktualisierter Kalender für Pop-up-Events und Offline-Corner",
-    comingItem3:
-      "Zusätzliche Erlebnisse für größere Bestellungen (Glücksrad, Spiele usw.)",
     comingItem4:
       "Mehr Transparenz über vermiedenes CO₂, Chargen und Herkunft",
     sustainTitle: "Zweites Leben für Pakete, weniger Abfall ♻️",
@@ -239,7 +228,6 @@ export default async function ComingSoonPage({ params }: PageProps) {
   const comingList = [
     t.comingItem1,
     t.comingItem2,
-    t.comingItem3,
     t.comingItem4,
   ];
   const infoCards = [

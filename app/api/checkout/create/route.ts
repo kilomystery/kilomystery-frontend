@@ -1,3 +1,4 @@
+import { COMMERCIAL_BOX_IDS, EXTRA_KG_ID, isRetiredVariant } from "@/app/config/shopifyProducts";
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 
@@ -53,6 +54,9 @@ function getClientIp(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  if (process.env.VERCEL_ENV === "preview") {
+    return NextResponse.json({ code: "PREVIEW_CHECKOUT_DISABLED" }, { status: 403 });
+  }
   try {
     const body = await req.json();
 
@@ -66,10 +70,8 @@ export async function POST(req: NextRequest) {
     const originQuery =
       typeof body?.originQuery === "string" ? body.originQuery : "";
 
-    const orderNote =
-      typeof body?.orderNote === "string" ? body.orderNote : "";
-
     const live = body?.liveRegistration;
+    const orderNote = live && typeof body?.orderNote === "string" ? body.orderNote : "";
 
     const clientFbp =
       typeof body?.fbp === "string" ? body.fbp.trim() : "";
@@ -136,6 +138,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (items.some(item => isRetiredVariant(String(item.shopifyId)))) {
+      return NextResponse.json({ code: "RETIRED_VARIANT" }, { status: 400 });
+    }
+
+    if (items.some(item => String(item.shopifyId) === EXTRA_KG_ID) &&
+        !items.some(item => COMMERCIAL_BOX_IDS.has(String(item.shopifyId)))) {
+      return NextResponse.json({ error: "L’extra richiede una box nel carrello.", code: "EXTRA_REQUIRES_BOX" }, { status: 400 });
+    }
+
     const totalKg =
       typeof clientTotalKg === "number" && !Number.isNaN(clientTotalKg)
         ? clientTotalKg
@@ -151,7 +162,10 @@ export async function POST(req: NextRequest) {
 
       const attributes: { key: string; value: string }[] = [];
 
-      if (i.tier) attributes.push({ key: "tier", value: String(i.tier) });
+      const id = String(i.shopifyId);
+      if (i.tier && !COMMERCIAL_BOX_IDS.has(id) && id !== EXTRA_KG_ID) {
+        attributes.push({ key: "tier", value: i.tier });
+      }
       if (weight > 0) attributes.push({ key: "weightKg", value: String(weight) });
 
       const line: any = {
@@ -164,7 +178,6 @@ export async function POST(req: NextRequest) {
     });
 
     const cartAttributes: { key: string; value: string }[] = [
-      { key: "spinEligible", value: totalKg >= 10 ? "true" : "false" },
       { key: "orderedKg", value: String(totalKg) },
       { key: "locale", value: shopifyLocale },
       { key: "sid", value: sid },
@@ -234,13 +247,10 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const baseOrderNote =
-      (orderNote && orderNote.trim()) ||
-      (live?.tiktokUsername
-        ? `LIVE_TIKTOK_TICKET | ${String(live.tiktokUsername).trim()}`
-        : "LIVE_TIKTOK_TICKET");
-
-    const finalOrderNote = `${baseOrderNote} | SID:${sid}`;
+    const baseOrderNote = orderNote.trim() || (live
+      ? ["LIVE_TIKTOK_TICKET", String(live.tiktokUsername || "").trim()].filter(Boolean).join(" | ")
+      : "");
+    const finalOrderNote = [baseOrderNote, `SID:${sid}`].filter(Boolean).join(" | ");
 
     const query = `
       mutation CartCreate($input: CartInput!) {

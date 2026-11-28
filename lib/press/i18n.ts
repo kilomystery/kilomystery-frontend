@@ -63,7 +63,7 @@ export function pressCopy(lang: Lang): PressCopy {
       kitTitle: "Media Kit",
       kitBrand: "Brand: KiloMystery",
       kitWhat:
-        "Offerta: Mystery box al kg (Standard/Premium 1–10 kg) con spedizione tracciata",
+        "Offerta: Mystery box al kg (KiloMystery Box 1–10 kg) con spedizione tracciata",
       kitContact: "Contatto: info@kilomystery.com",
       kitSite: "Sito: https://www.kilomystery.com",
 
@@ -90,7 +90,7 @@ export function pressCopy(lang: Lang): PressCopy {
       kitTitle: "Media Kit",
       kitBrand: "Brand: KiloMystery",
       kitWhat:
-        "Offer: Mystery boxes by the kilo (Standard/Premium 1–10 kg) with tracked shipping",
+        "Offer: Mystery boxes by the kilo (KiloMystery Box 1–10 kg) with tracked shipping",
       kitContact: "Contact: info@kilomystery.com",
       kitSite: "Website: https://www.kilomystery.com",
 
@@ -117,7 +117,7 @@ export function pressCopy(lang: Lang): PressCopy {
       kitTitle: "Media Kit",
       kitBrand: "Marca: KiloMystery",
       kitWhat:
-        "Oferta: mystery boxes por kilo (Standard/Premium 1–10 kg) con envío con tracking",
+        "Oferta: mystery boxes por kilo (KiloMystery Box 1–10 kg) con envío con tracking",
       kitContact: "Contacto: info@kilomystery.com",
       kitSite: "Sitio: https://www.kilomystery.com",
 
@@ -144,7 +144,7 @@ export function pressCopy(lang: Lang): PressCopy {
       kitTitle: "Media Kit",
       kitBrand: "Marque : KiloMystery",
       kitWhat:
-        "Offre : mystery boxes au kilo (Standard/Premium 1–10 kg) avec livraison suivie",
+        "Offre : mystery boxes au kilo (KiloMystery Box 1–10 kg) avec livraison suivie",
       kitContact: "Contact : info@kilomystery.com",
       kitSite: "Site : https://www.kilomystery.com",
 
@@ -171,7 +171,7 @@ export function pressCopy(lang: Lang): PressCopy {
       kitTitle: "Media-Kit",
       kitBrand: "Brand: KiloMystery",
       kitWhat:
-        "Angebot: Mystery Boxen pro Kilo (Standard/Premium 1–10 kg) mit Tracking-Versand",
+        "Angebot: Mystery Boxen pro Kilo (KiloMystery Box 1–10 kg) mit Tracking-Versand",
       kitContact: "Kontakt: info@kilomystery.com",
       kitSite: "Website: https://www.kilomystery.com",
 

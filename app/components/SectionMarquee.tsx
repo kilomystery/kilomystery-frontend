@@ -18,7 +18,7 @@ const ITEMS: Record<Lang, string[]> = {
     "Klarna available",
     "Parcels from real lots",
     "Shipping across Europe",
-    "Standard and Premium",
+    "KiloMystery Box",
   ],
   es: [
     "Seguimiento incluido",
@@ -26,7 +26,7 @@ const ITEMS: Record<Lang, string[]> = {
     "Klarna disponible",
     "Paquetes de lotes reales",
     "Envíos a toda Europa",
-    "Standard y Premium",
+    "KiloMystery Box",
   ],
   fr: [
     "Suivi inclus",
@@ -34,7 +34,7 @@ const ITEMS: Record<Lang, string[]> = {
     "Klarna disponible",
     "Colis issus de lots réels",
     "Livraison dans toute l’Europe",
-    "Standard et Premium",
+    "KiloMystery Box",
   ],
   de: [
     "Tracking inklusive",
@@ -42,7 +42,7 @@ const ITEMS: Record<Lang, string[]> = {
     "Klarna verfügbar",
     "Pakete aus echten Posten",
     "Versand in ganz Europa",
-    "Standard und Premium",
+    "KiloMystery Box",
   ],
 };
 
