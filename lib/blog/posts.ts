@@ -16,11 +16,11 @@ export const BLOG_POSTS: BlogPost[] = [
     },
 
     description: {
-      it: "Tutto quello che devi sapere sulle mystery box: sorpresa, peso, spedizioni, e differenze tra KiloMystery Box.",
-      en: "Everything you need to know about mystery boxes: surprise, weight, shipping, and KiloMystery Box.",
-      es: "Todo lo que necesitas saber: sorpresa, peso, envíos y diferencias entre KiloMystery Box.",
-      fr: "Tout ce qu’il faut savoir : surprise, poids, livraison, et KiloMystery Box.",
-      de: "Alles Wichtige: Überraschung, Gewicht, Versand und KiloMystery Box.",
+      it: "Tutto quello che devi sapere sulle mystery box: sorpresa, peso, spedizioni e formati disponibili.",
+      en: "Everything you need to know about mystery boxes: surprise, weight, shipping, and available box sizes.",
+      es: "Todo lo que necesitas saber: sorpresa, peso, envíos y formatos disponibles.",
+      fr: "Tout ce qu’il faut savoir : surprise, poids, livraison et formats disponibles.",
+      de: "Alles Wichtige: Überraschung, Gewicht, Versand und verfügbare Boxgrößen.",
     },
 
     cover: {
@@ -42,19 +42,23 @@ import ButtonLink from "@/app/components/mdx/ButtonLink";
 
 # Mystery box: cos’è davvero (e perché piace così tanto)
 
-Le **mystery box** sono scatole “a sorpresa”: scegli una formula (peso/qualità) e ricevi un mix di prodotti selezionati da lotti reali.  
+Le **mystery box** sono scatole “a sorpresa”: scegli una formula (peso) e ricevi un mix di prodotti selezionati da lotti reali.<br />
 Con **KiloMystery** il concetto è semplice: **mystery box al kg** (1–10 kg).
 
 <Callout title="In breve">
-- Scegli **peso** e **tier**
+- Scegli il **peso**
 - Paghi in checkout Shopify
 - Ricevi **tracking** e consegna
 </Callout>
 
+## Formati: differenze di peso
+- **KiloMystery Box**: 1, 2, 3, 5 o 10 kg.
+- **Explorer Box**: 15 kg con 1 kg omaggio.
+
 ## Quanto peso scegliere?
 - **1–3 kg**: prova rapida
 - **5 kg**: unboxing pieno
-- **10 kg**: esperienza completa (e promo/bonus quando attivi)
+- **10 kg**: esperienza completa
 
 <ButtonLink href="/it/products" variant="brand">Vai alle Mystery Box</ButtonLink>
 
@@ -68,14 +72,18 @@ import ButtonLink from "@/app/components/mdx/ButtonLink";
 
 # Mystery boxes: what they really are (and why people love them)
 
-**Mystery boxes** are surprise boxes: you choose a format (weight/quality) and receive a curated mix from real lots.  
+**Mystery boxes** are surprise boxes: you choose a format (weight) and receive a curated mix from real lots.<br />
 With **KiloMystery**, the idea is simple: **mystery boxes by the kilo** (1–10 kg).
 
 <Callout title="TL;DR">
-- Choose **weight** + **tier**
+- Choose the **weight**
 - Pay via Shopify checkout
 - Get **tracked shipping**
 </Callout>
+
+## Formats: how the weights differ
+- **KiloMystery Box**: 1, 2, 3, 5 or 10 kg.
+- **Explorer Box**: 15 kg plus 1 kg free.
 
 <ButtonLink href="/en/products" variant="brand">Shop Mystery Boxes</ButtonLink>
 
@@ -89,11 +97,11 @@ import ButtonLink from "@/app/components/mdx/ButtonLink";
 
 # Mystery boxes: qué son (y por qué enganchan)
 
-Las **mystery boxes** son cajas sorpresa: eliges formato (peso/calidad) y recibes un mix seleccionado.  
+Las **mystery boxes** son cajas sorpresa: eliges formato (peso) y recibes un mix seleccionado.<br />
 En **KiloMystery** funciona así: **mystery box por kilo** (1–10 kg).
 
 <Callout title="Resumen">
-- Elige **peso** + **nivel**
+- Elige el **peso**
 - Pagas en Shopify
 - Envío con **tracking**
 </Callout>
@@ -110,11 +118,11 @@ import ButtonLink from "@/app/components/mdx/ButtonLink";
 
 # Mystery boxes : c’est quoi (et pourquoi ça plaît)
 
-Les **mystery boxes** sont des boîtes surprise : tu choisis un format (poids/qualité) et tu reçois un mix sélectionné.  
-Avec **KiloMystery** : **mystery box au kilo** (1–10 kg),.
+Les **mystery boxes** sont des boîtes surprise : tu choisis un format (poids) et tu reçois un mix sélectionné.<br />
+Avec **KiloMystery** : **mystery box au kilo** (1–10 kg).
 
 <Callout title="En bref">
-- Choisis **poids** + **niveau**
+- Choisis le **poids**
 - Paiement Shopify
 - Livraison avec **tracking**
 </Callout>
@@ -131,11 +139,11 @@ import ButtonLink from "@/app/components/mdx/ButtonLink";
 
 # Mystery Boxen: was sie sind (und warum sie so beliebt sind)
 
-**Mystery Boxen** sind Überraschungsboxen: du wählst Format (Gewicht/Qualität) und bekommst einen kuratierten Mix.  
+**Mystery Boxen** sind Überraschungsboxen: du wählst Format (Gewicht) und bekommst einen kuratierten Mix.<br />
 Bei **KiloMystery**: **Mystery Box pro Kilo** (1–10 kg).
 
 <Callout title="Kurz gesagt">
-- **Gewicht** + **Tier** wählen
+- **Gewicht** wählen
 - Shopify Checkout
 - Versand mit **Tracking**
 </Callout>

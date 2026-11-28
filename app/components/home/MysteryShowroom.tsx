@@ -25,7 +25,7 @@ async function fetchCatalog(): Promise<ShowroomVariant[]> {
   return data.variants;
 }
 
-export default function MysteryShowroom({ lang }: { lang: Lang }) {
+export default function MysteryShowroom({ lang, deferCatalog = false }: { lang: Lang; deferCatalog?: boolean }) {
   const t = SHOWROOM_COPY[lang];
   const reduce = useReducedMotion();
   const { addItem } = useCart();
@@ -38,6 +38,7 @@ export default function MysteryShowroom({ lang }: { lang: Lang }) {
   const [notice, setNotice] = useState('');
   const touch = useRef<{ x: number; y: number } | null>(null);
   const mounted = useRef(true);
+  const showroomRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const wheelGesture = useRef({ delta: 0, lastStep: 0 });
   const scrollStep = Number(opened);
@@ -88,6 +89,8 @@ export default function MysteryShowroom({ lang }: { lang: Lang }) {
   const kind = 'Premium' as const;
   useProductView(variant ? { id: `${kind}-${variant.kg}`, shopifyId: variant.id, title: variant.title,
     tier: kind, weightKg: variant.kg, pricePerKg: variant.price / variant.kg, qty: 1 } : undefined, true, stageRef);
+  const image = variant?.image ? new URL(variant.image.url) : undefined;
+  image?.searchParams.set("width", "240");
   const selectedQuantity = quantity;
   const money = (price: number) => new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR' }).format(price);
 
@@ -102,13 +105,31 @@ export default function MysteryShowroom({ lang }: { lang: Lang }) {
   }
   useEffect(() => {
     mounted.current = true;
-    void load();
-    const refresh = () => { void load(); };
+    const target = showroomRef.current;
+    let started = false;
+    const refresh = () => { if (started) void load(); };
+    const start = () => {
+      started = true;
+      refresh();
+    };
+    const observer = deferCatalog && target && typeof IntersectionObserver !== "undefined"
+      ? new IntersectionObserver(([entry], currentObserver) => {
+          if (!entry?.isIntersecting || started) return;
+          currentObserver.disconnect();
+          start();
+        }, { rootMargin: "400px" })
+      : null;
+    if (observer && target) observer.observe(target);
+    else start();
     window.addEventListener('focus', refresh);
-    return () => { mounted.current = false; window.removeEventListener('focus', refresh); };
+    return () => {
+      observer?.disconnect();
+      mounted.current = false;
+      window.removeEventListener('focus', refresh);
+    };
     // Loading is independent of the selected weight.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [deferCatalog]);
 
   function sceneKey(event: KeyboardEvent<HTMLDivElement>) {
     if (busy || !['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
@@ -135,7 +156,7 @@ export default function MysteryShowroom({ lang }: { lang: Lang }) {
     finally { setBusy(false); }
   }
 
-  return <MotionConfig reducedMotion="user"><section id="prodotti" className={styles.showroom} aria-labelledby="showroom-title">
+  return <MotionConfig reducedMotion="user"><section id="prodotti" ref={showroomRef} className={styles.showroom} aria-labelledby="showroom-title">
     <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>{t.collection} <span> / 01</span></p><h2 id="showroom-title">{t.select}</h2></div><p className={styles.micro}>{t.edition}</p></div>
     {WEIGHTS.flatMap(weight => ["", "standard-", "premium-"].map(prefix =>
       <span key={`${prefix}${weight}`} id={`buy-${prefix}${weight}`} className={styles.variantAnchor} aria-hidden="true" />
@@ -158,7 +179,7 @@ export default function MysteryShowroom({ lang }: { lang: Lang }) {
       <div className={styles.productPanel} aria-busy={busy}>
         <AnimatePresence mode="wait" initial={false}><motion.div key={kg} initial={{ opacity: 0, y: reduce ? 0 : 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduce ? 0 : -8 }} transition={{ duration: .18 }}>
           <p className={styles.panelKicker}>{t.detail}</p><h3>{BOX_NAME}</h3>
-          {variant?.image && <Image src={variant.image.url} alt={BOX_NAME} width={120} height={120}
+          {image && <Image src={image.href} alt={BOX_NAME} width={120} height={120}
             className={styles.catalogImage} unoptimized />}
           {lang === "it" && variant?.description && <details className={styles.catalogDescription}>
             <summary>Descrizione</summary><p>{variant.description}</p>
@@ -174,7 +195,7 @@ export default function MysteryShowroom({ lang }: { lang: Lang }) {
                   setKg(weight);
                   setNotice('');
                 }}
-                aria-label={`${weight} kg${!option?.available ? ` — ${t.sold}` : ''}`}>
+                aria-label={`${weight} kg${state === 'ready' && !option?.available ? ` — ${t.sold}` : ''}`}>
                 {weight}<small> kg</small>
               </button>;
             })}

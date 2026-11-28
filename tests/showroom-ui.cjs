@@ -18,7 +18,7 @@ async function until(check, message) { const end = Date.now() + 25000; while (Da
     await until(async () => { try { target = (await (await fetch('http://127.0.0.1:9334/json/list')).json()).find(p => p.type === 'page'); return !!target; } catch { return false; } }, 'Chrome unavailable');
     socket = new WebSocket(target.webSocketDebuggerUrl);
     await new Promise((r, j) => { socket.once('open', r); socket.once('error', j); });
-    let id = 0; const pending = new Map(); const errors = []; let catalogMode = 'live'; let fixture = []; let checkoutRequest;
+    let id = 0; const pending = new Map(); const errors = []; let catalogMode = 'live'; let fixture = []; let checkoutRequest; let variantCatalogRequests = 0;
     const send = (method, params = {}) => new Promise((resolve, reject) => { const seq = ++id; const timeout = setTimeout(() => { pending.delete(seq); reject(Error('CDP timeout: ' + method)); }, 30000); pending.set(seq, { resolve: value => { clearTimeout(timeout); resolve(value); }, reject: error => { clearTimeout(timeout); reject(error); } }); socket.send(JSON.stringify({ id: seq, method, params })); });
     socket.on('message', async raw => {
       const data = JSON.parse(raw);
@@ -26,6 +26,7 @@ async function until(check, message) { const end = Date.now() + 25000; while (Da
       if (data.method === 'Runtime.exceptionThrown') errors.push(data.params.exceptionDetails.text);
       if (data.method === 'Fetch.requestPaused') {
         const { requestId, request } = data.params;
+        if (new URL(request.url).pathname === '/api/showroom/catalog' && !new URL(request.url).search) variantCatalogRequests++;
         if (request.url.includes('/api/checkout/create')) { checkoutRequest = JSON.parse(request.postData); await send('Fetch.fulfillRequest', { requestId, responseCode: 200, body: Buffer.from(JSON.stringify({ url: `${origin}/checkout-test-intercepted` })).toString('base64'), responseHeaders: [{ name: 'Content-Type', value: 'application/json' }] }); }
         else if (request.url.includes('/api/order-by-sid?')) {
           assert.equal(new URL(request.url).searchParams.get('sid'), 'checkout-fixture');
@@ -69,7 +70,7 @@ async function until(check, message) { const end = Date.now() + 25000; while (Da
     assert.equal(await openState(), 'true', 'Trackpad inertia changed the open box');
     await shot('desktop-hero.png');
     await evaluate(`document.querySelector('#prodotti').scrollIntoView({block:'start'})`);
-    await until(() => evaluate(`Array.from(document.querySelectorAll('#prodotti img')).some(image => image.currentSrc.includes('Scatola_misteriosa_neon_Kilo.png') && image.naturalWidth > 0)`), 'Updated Shopify image did not load in the browser');
+    await until(() => evaluate(`Array.from(document.querySelectorAll('#prodotti img')).some(image => image.currentSrc.includes('Scatola_misteriosa_neon_Kilo.png') && new URL(image.currentSrc).searchParams.get('width') === '240' && image.naturalWidth > 0)`), 'Updated Shopify image did not load in the browser');
     await evaluate(`document.querySelector('#prodotti details summary').click()`);
     assert.ok(await evaluate(`document.querySelector('#prodotti details p').textContent.trim().length > 20`));
     await evaluate(`document.querySelector('#prodotti details summary').click()`);
@@ -244,6 +245,45 @@ async function until(check, message) { const end = Date.now() + 25000; while (Da
     }
     assert.deepEqual(errors, []);
     console.log('PASS legacy cart notice and persistence, Explorer-only extra, order confirmation, retired routes and five localized consumer policies.');
+    const seoRoutes = ['/it/pacchi-smarriti-amazon', '/it', '/it/pacchi-smarriti', '/en', '/it/pacchi-smarriti-poste', '/it/blog/mystery-box-guida'];
+    const amazon = seoRoutes[0];
+    const captureHeadings = () => evaluate(`Array.from(document.querySelectorAll('main h1, main h2')).map(heading => heading.textContent.trim())`);
+    const navigateSeo = async (path, query = '') => {
+      await send('Page.navigate', { url: origin + path + query });
+      await until(() => evaluate(`location.pathname === ${JSON.stringify(path)} && document.readyState === 'complete' && !!document.querySelector('main h1')`), `SEO page did not render: ${path}`);
+    };
+    await viewport(390, 844, true);
+    const requestsBeforeAmazon = variantCatalogRequests;
+    await navigateSeo(amazon, '?qa-mobile=1');
+    await pause(550);
+    assert.equal(variantCatalogRequests, requestsBeforeAmazon, 'Below-the-fold catalog requested on initial mobile render');
+    assert.ok(await evaluate(`Array.from(document.querySelectorAll('main header a')).every(link => link.getBoundingClientRect().height >= 44)`));
+    await evaluate(`document.querySelector('#prodotti').scrollIntoView({block:'start'})`);
+    await ready();
+    assert.ok(variantCatalogRequests > requestsBeforeAmazon, 'Catalog did not load when approaching the showroom');
+    const editorialFaq = `Array.from(document.querySelectorAll('main details summary')).filter(summary=>!summary.closest('#prodotti'))`;
+    assert.equal(await evaluate(`(${editorialFaq}).length`), 5);
+    assert.ok(await evaluate(`(${editorialFaq}).every(summary=>summary.getBoundingClientRect().height >= 44)`));
+    await evaluate(`(${editorialFaq})[0].click()`);
+    assert.ok(await evaluate(`(${editorialFaq})[0].parentElement.open`));
+    await shot('mobile-amazon-faq-and-catalog.png');
+
+    await viewport(1440, 1050, false);
+    const desktopHeadings = new Map();
+    for (const route of seoRoutes) {
+      await navigateSeo(route);
+      desktopHeadings.set(route, await captureHeadings());
+    }
+    for (const width of [320, 390, 768]) {
+      await viewport(width, 844, width < 768);
+      for (const route of seoRoutes) {
+        await navigateSeo(route);
+        assert.equal(await evaluate(`document.documentElement.scrollWidth <= innerWidth`), true, `Horizontal overflow: ${route} at ${width}px`);
+        assert.deepEqual(await captureHeadings(), desktopHeadings.get(route), `Editorial headings changed on ${route} at ${width}px`);
+      }
+    }
+    assert.deepEqual(errors, []);
+    console.log('PASS Amazon mobile first render without a catalog request, catalog on approach, 44 px controls, six strategic URLs with heading parity and no horizontal overflow at 320, 390 and 768 px.');
     console.log(`Screenshots: ${temp}`);
   } finally { socket?.close(); chrome.kill(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

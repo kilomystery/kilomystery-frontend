@@ -111,7 +111,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
     reviewsCard3Bullet3: "Quando sei pronto: vai ai prodotti e scegli i kg.",
 
     howTitle: "Come funziona KiloMistery",
-    howCard1Title: "Scegli peso e tipologia",
+    howCard1Title: "Scegli il peso",
     howCard1Subtitle: "KiloMystery Box da 1–10 kg.",
     howCard1Bullet1: "Prezzi chiari, niente sorprese sul checkout",
     howCard1Bullet2: "Etichetta con ID lotto",
@@ -138,7 +138,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
     faq1Q: "Cosa c'è nelle mystery box?",
     faq1A: "Contenuti misti e legali da stock: il bello è la sorpresa. Ogni box è sigillata e tracciata.",
     faq2Q: "Posso scegliere la categoria?",
-    faq2A: "No, ma puoi scegliere peso e tipologia . La selezione è curata per varietà e qualità.",
+    faq2A: "No, ma puoi scegliere il peso della box. La selezione è curata per varietà e qualità.",
     faq3Q: "Tempi di spedizione?",
     faq3A: "Di solito 24–72h. Ricevi il tracking appena il pacco parte.",
     faq4Q: "I prodotti sono nuovi o usati?",
@@ -199,7 +199,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
     reviewsCard3Bullet3: "Ready? Go to products and pick your kg.",
 
     howTitle: "How KiloMystery works",
-    howCard1Title: "Choose weight and type",
+    howCard1Title: "Choose the weight",
     howCard1Subtitle: "KiloMystery Box from 1–10 kg.",
     howCard1Bullet1: "Clear prices, no surprises at checkout",
     howCard1Bullet2: "Label with batch ID",
@@ -287,7 +287,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
     reviewsCard3Bullet3: "¿Listo? Ve a productos y elige los kg.",
 
     howTitle: "Cómo funciona KiloMystery",
-    howCard1Title: "Elige peso y tipo",
+    howCard1Title: "Elige el peso",
     howCard1Subtitle: "KiloMystery Box de 1 a 10 kg.",
     howCard1Bullet1: "Precios claros, sin sorpresas en el checkout",
     howCard1Bullet2: "Etiqueta con ID de lote",
@@ -375,7 +375,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
     reviewsCard3Bullet3: "Prêt ? Va aux produits et choisis les kg.",
 
     howTitle: "Comment fonctionne KiloMystery",
-    howCard1Title: "Choisir le poids et le type",
+    howCard1Title: "Choisir le poids",
     howCard1Subtitle: "KiloMystery Box de 1 à 10 kg.",
     howCard1Bullet1: "Prix clairs, aucune surprise au moment du paiement",
     howCard1Bullet2: "Étiquette avec ID de lot",
@@ -463,7 +463,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
     reviewsCard3Bullet3: "Bereit? Zu Produkten und kg wählen.",
 
     howTitle: "So funktioniert KiloMystery",
-    howCard1Title: "Gewicht und Typ wählen",
+    howCard1Title: "Gewicht wählen",
     howCard1Subtitle: "KiloMystery Box von 1–10 kg.",
     howCard1Bullet1: "Klare Preise, keine Überraschungen beim Checkout",
     howCard1Bullet2: "Etikett mit Posten-ID",

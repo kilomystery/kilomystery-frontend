@@ -131,7 +131,7 @@ const COPY: Record<
   it: {
     title: "Pacchi smarriti Amazon: resi non ritirati e acquisto online | KiloMystery",
     description:
-      "Cerchi pacchi smarriti Amazon o resi Amazon non ritirati? Scopri come funziona il mercato dei lotti e dove acquistare box sorpresa da 1 a 10 kg.",
+      "Cerchi pacchi smarriti Amazon o resi Amazon non ritirati? Scopri come funziona il mercato dei lotti e acquista box sorpresa da 1 a 10 kg.",
     h1: "Pacchi smarriti Amazon: cosa sono e come comprarli online",
     intro:
       "Molte persone cercano “pacchi smarriti Amazon” o “resi Amazon non ritirati” per capire dove finiscono i colli non consegnati o non reclamati. Qui trovi una spiegazione completa e un modo semplice per acquistare box sorpresa al kg.",
@@ -142,6 +142,7 @@ const COPY: Record<
     venditaIntro:
       "Su KiloMystery acquisti box sorpresa al kg (1–10 kg). Il contenuto è variabile: la trasparenza è nel processo (peso, sigillo, lotto), non nelle promesse.",
     venditaBullets: [
+      "Il contenuto della KiloMystery Box resta a sorpresa per tutte le pezzature.",
       "Formati 1, 2, 3, 5, 10 kg con prezzi chiari (€/kg).",
       "Peso netto con tolleranza ±3% e sigillo con ID lotto e data.",
       "Spedizione e tracking secondo policy (quando disponibili).",
@@ -222,6 +223,7 @@ const COPY: Record<
     venditaIntro:
       "On KiloMystery you buy kilo-based surprise boxes (1–10 kg). Contents vary: transparency is in the process (weight, seal, batch), not in unrealistic guarantees.",
     venditaBullets: [
+      "The KiloMystery Box contents are a surprise at every weight.",
       "1, 2, 3, 5, 10 kg options with clear pricing (€/kg).",
       "Net weight ±3% and a seal with batch ID and date.",
       "Shipping/tracking according to policy (when available).",
@@ -302,6 +304,7 @@ const COPY: Record<
     venditaIntro:
       "En KiloMystery compras cajas sorpresa por kilo (1–10 kg). El contenido es variable: transparencia en el proceso (peso, precinto, lote), no en promesas irreales.",
     venditaBullets: [
+      "El contenido de KiloMystery Box es sorpresa en todos los pesos.",
       "Formatos 1, 2, 3, 5, 10 kg con precios claros (€/kg).",
       "Peso neto ±3% y precinto con ID de lote y fecha.",
       "Envío/seguimiento según política (cuando esté disponible).",
@@ -382,6 +385,7 @@ const COPY: Record<
     venditaIntro:
       "Sur KiloMystery, tu achètes des box surprise au kilo (1–10 kg). Le contenu varie : transparence sur le process (poids, scellé, lot), pas sur des promesses irréalistes.",
     venditaBullets: [
+      "Le contenu de la KiloMystery Box reste une surprise quel que soit le poids.",
       "Formats 1, 2, 3, 5, 10 kg avec prix clairs (€/kg).",
       "Poids net ±3 % et scellé avec ID de lot et date.",
       "Livraison/tracking selon la policy (quand disponible).",
@@ -462,6 +466,7 @@ const COPY: Record<
     venditaIntro:
       "Bei KiloMystery kaufst du Kilo-Überraschungsboxen (1–10 kg). Inhalt ist variabel: Transparenz im Prozess (Gewicht, Siegel, Posten), nicht in unrealistischen Versprechen.",
     venditaBullets: [
+      "Der Inhalt der KiloMystery Box bleibt bei jedem Gewicht eine Überraschung.",
       "1, 2, 3, 5, 10 kg Formate mit klaren Preisen (inkl. €/kg).",
       "Nettogewicht ±3 % und Siegel mit Posten-ID und Datum.",
       "Versand/Tracking gemäß Policy (wenn verfügbar).",
@@ -622,7 +627,7 @@ export default function PacchiSmarritiAmazonPage({
           <p className="mt-4 text-xs text-white/55">{c.disclaimer}</p>
 
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link href={`/${lang}/products`} className="btn btn-brand px-6 py-3 font-bold">
+            <Link href={`/${lang}/products`} className="btn btn-brand min-h-11 px-6 py-3 font-bold">
               {lang === "it"
                 ? "Vai ai prodotti"
                 : lang === "en"
@@ -633,7 +638,7 @@ export default function PacchiSmarritiAmazonPage({
                 ? "Voir les produits"
                 : "Zu den Produkten"}
             </Link>
-            <Link href={`/${lang}/pacchi-smarriti`} className="btn btn-ghost px-6 py-3 font-bold">
+            <Link href={`/${lang}/pacchi-smarriti`} className="btn btn-ghost min-h-11 px-6 py-3 font-bold">
               {lang === "it"
                 ? "Guida pacchi smarriti"
                 : lang === "en"
@@ -747,9 +752,9 @@ export default function PacchiSmarritiAmazonPage({
 
           <div className="mt-5 space-y-3">
             {c.faqs.map((f, idx) => (
-              <details key={idx} className="rounded-2xl border border-white/10 bg-white/5 p-4">
-                <summary className="cursor-pointer font-bold">{f.q}</summary>
-                <p className="text-white/75 mt-2 leading-relaxed">{f.a}</p>
+              <details key={idx} className="rounded-2xl border border-white/10 bg-white/5">
+                <summary className="min-h-11 cursor-pointer px-4 py-3 font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">{f.q}</summary>
+                <p className="px-4 pb-4 text-white/75 leading-relaxed">{f.a}</p>
               </details>
             ))}
           </div>
