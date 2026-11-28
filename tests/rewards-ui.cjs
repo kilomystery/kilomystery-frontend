@@ -125,6 +125,7 @@ async function until(test, message) {
     await until(()=>evaluate(`document.body.textContent.includes("10 partecipazioni stimate")`),"Stima carrello assente");
     await evaluate(`[...document.querySelectorAll("button")].find(b=>b.textContent.trim()==="+").click()`);
     await until(()=>evaluate(`document.body.textContent.includes("30 partecipazioni stimate")`),"Stima quantità non aggiornata");
+    await until(()=>evaluate(`document.querySelector("main").textContent.includes("11 kg · 34 ticket stimati")`),"Vantaggio extra oltre 10 kg assente");
     assert.equal(await evaluate(`document.body.textContent.includes("dopo il pagamento e la verifica")`),true);
     await evaluate(`[...document.querySelectorAll("button")].find(b=>b.textContent.includes("Vai al checkout")).click()`);
     await until(()=>requests.length,"Checkout Shopify non avviato");
@@ -246,6 +247,7 @@ async function until(test, message) {
       await clickText("button","Configura i livelli Mega");
     assert.equal(await evaluate(`[...document.querySelectorAll("output")].some(output=>output.textContent==="30 giorni fissi")`),true);
     await until(()=>evaluate(`!!document.querySelector('input[aria-label="Aderente: Explorer · 15 kg + 1 kg omaggio"]') && document.body.textContent.includes("329,90")`),"Catalogo con prezzo e checkbox non disponibile");
+    await evaluate(`const mode=document.querySelector('select[name="ticketMode"]'); mode.value="aggregate_weight_v1"; mode.dispatchEvent(new Event("change",{bubbles:true}));`);
     const explorerCheckbox = 'input[aria-label="Aderente: Explorer · 15 kg + 1 kg omaggio"]';
     assert.equal(await evaluate(`document.querySelector(${JSON.stringify(explorerCheckbox)}).checked`),true);
     await evaluate(`document.querySelector(${JSON.stringify(explorerCheckbox)}).click()`);
@@ -256,6 +258,8 @@ async function until(test, message) {
     await evaluate(`document.querySelector(${JSON.stringify(explorerCheckbox)}).click()`);
     await clickText("button","Salva bozza");
     await until(()=>evaluate(`fetch("/api/rewards/admin").then(r=>r.json()).then(r=>r.selected.config.variants["52089141363026"]?.grams===15000)`),"Ripristino Explorer non salvato");
+    await clickText("details summary","Simulatore ticket");
+    assert.equal(await evaluate(`document.querySelector('output[aria-label="Ticket stimati nel simulatore"]').textContent`),"34 ticket");
     const savedDraft = await evaluate(`(async () => {
       const endpoint = "/api/rewards/admin";
       const base = (await (await fetch(endpoint)).json()).selected;

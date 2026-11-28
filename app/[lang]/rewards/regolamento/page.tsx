@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getPublicCampaign } from "@/app/lib/rewards/public";
+import { aggregateTicketScale, draftTicketRuleVersion } from "@/app/lib/rewards/aggregate-tickets";
 import { kg } from "@/app/lib/rewards/format";
 import { RewardsLink } from "@/app/components/rewards/RewardsLink";
 import styles from "@/app/components/rewards/campaign.module.css";
@@ -21,7 +22,10 @@ export default async function RulesPage({ params }: { params: { lang: string } }
     <p className={styles.demoLabel}>Bozza non approvata · non valida per partecipazioni reali</p>
     <h1>Condizioni commerciali di Mega Rewards</h1>
     <section><h2>1. Edizione e durata</h2><p>Ogni edizione dura 30 giorni di calendario, nell’orario di Roma. Le date di apertura e chiusura saranno indicate nel PDF definitivo. I livelli raggiunti non anticipano la chiusura e non sono previste proroghe o rinnovi automatici.</p></section>
-    <section><h2>2. Ordini e ticket</h2><p>Partecipano le Mystery Box aderenti acquistate online e pagate nella finestra. I ticket dipendono dal peso utile e dalla tabella dell’edizione. Si applica la fascia esatta del peso complessivo se prevista, altrimenti il conteggio per confezione. Se inserita tra le varianti aderenti, Explorer vale 50 ticket e il kg omaggio è escluso dal peso utile. Ordini di test, annullati, non pagati o precedenti all’apertura sono esclusi.</p>
+    <section><h2>2. Ordini e ticket</h2><p>Proposta {draftTicketRuleVersion}, da validare con il consulente e il perito. Partecipano le varianti aderenti acquistate online e pagate nella finestra. Il peso utile si somma per singolo ordine.</p>
+      <ul>{aggregateTicketScale.slice(1).map((tickets, index) => <li key={index}>{index + 1} kg · {tickets} ticket</li>)}</ul>
+      <p>Oltre 10 kg, si applica la formula 30 + (kg aderenti − 10) × 4. Per eventuali pesi frazionari, la proposta usa la fascia inferiore fino a 10 kg e arrotonda per difetto il numero dei ticket oltre 10 kg.</p>
+      <p>Explorer contribuisce con 15 kg. Il kg omaggio è escluso. L’extra da 1 kg contribuisce quando incluso tra le varianti approvate. Ordini di test, annullati, non pagati o precedenti all’apertura sono esclusi.</p>
       <RewardsLink className={styles.textLink} href={`${base}#selettore-ticket`}>Tabella dimostrativa delle partecipazioni</RewardsLink></section>
     <section><h2>3. Livelli del montepremi</h2><ul>{campaign.prizeLevels?.map(level => <li key={level.key}>
       {level.grams ? `${kg(level.grams)} kg` : "Premio base"} · {level.prize} · {level.winners} {level.winners === 1 ? "vincitore" : "vincitori"}

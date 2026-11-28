@@ -11,6 +11,7 @@ import { useProductView } from "@/app/lib/tracking/useProductView";
 import { edition, euro, kg } from "@/app/lib/rewards/format";
 import type { PublicCampaign } from "@/app/lib/rewards/public";
 import type { Reel } from "@/app/lib/rewards/editorial-media";
+import { aggregateTicketMode, aggregateTicketScale } from "@/app/lib/rewards/aggregate-tickets";
 import { estimate } from "@/app/lib/rewards/rules";
 import { AnimatedNumber, PrizeScene, RewardsTrackedDetails, useRewards } from "./PublicRewards";
 import styles from "./campaign.module.css";
@@ -201,9 +202,13 @@ function RewardsShopView({ campaign, lang, available }: { campaign: PublicCampai
           </div>
         </div>
         <RewardsTrackedDetails campaign={campaign}>
-          <p className={styles.storyCopy}>{campaign.ticketMode === "combined_weight" ? "Per ogni ordine si applica la fascia esatta del peso aderente, se prevista. Oltre le fasce previste si sommano i ticket delle confezioni. Explorer vale 50 ticket e il kg omaggio è escluso." : "I ticket si calcolano per singola confezione."}</p>
-          <ul className={styles.ticketList}>{choices.map(choice => <li key={choice.id}><span>{choice.label}</span>
-            <strong>{estimate(campaign, [{ variantId: choice.id, quantity: 1 }]).tickets} ticket</strong></li>)}</ul>
+          <p className={styles.storyCopy}>{campaign.ticketMode === aggregateTicketMode ?
+            "Si sommano i kg aderenti del singolo ordine. Oltre 10 kg si aggiungono 4 ticket per kg. Explorer conta 15 kg utili e l’extra conta 1 kg se aderente."
+            : campaign.ticketMode === "combined_weight" ? "Per ogni ordine si applica la fascia esatta del peso aderente, se prevista. Oltre le fasce previste si sommano i ticket delle confezioni. Explorer vale 50 ticket e il kg omaggio è escluso." : "I ticket si calcolano per singola confezione."}</p>
+          <ul className={styles.ticketList}>{campaign.ticketMode === aggregateTicketMode ?
+            aggregateTicketScale.slice(1).map((tickets, index) => <li key={index}><span>{index + 1} kg</span><strong>{tickets} ticket</strong></li>) :
+            choices.map(choice => <li key={choice.id}><span>{choice.label}</span>
+              <strong>{estimate(campaign, [{ variantId: choice.id, quantity: 1 }]).tickets} ticket</strong></li>)}</ul>
         </RewardsTrackedDetails>
       </Reveal>
     </section>
@@ -260,6 +265,10 @@ export function RewardsFAQ({ campaign, lang }: { campaign: PublicCampaign; lang:
     onClick={() => !campaign.demo && trackRewards("Rules", campaign.edition)}>Leggi il regolamento</a>;
   const entries: [string, ReactNode][] = [
     ["Come funziona KiloMystery Rewards?", "Le Mystery Box aderenti acquistate online contribuiscono all’obiettivo e possono assegnare ticket secondo le condizioni dell’edizione."],
+    ...(campaign.ticketMode === aggregateTicketMode ? [
+      ["Come si calcolano i ticket oltre 10 kg?", "Si parte da 30 ticket a 10 kg e se ne aggiungono 4 per ogni kg aderente oltre i 10. Due box da 5 kg e un extra aderente valgono 34 ticket."],
+      ["Come contano Explorer e l’extra?", "Explorer contribuisce con 15 kg, escluso il kg omaggio. L’extra contribuisce con 1 kg se tra le varianti approvate. Si calcola ogni ordine separatamente."],
+    ] as [string, ReactNode][] : []),
     ["Come ricevo i miei ticket?", "Le partecipazioni vengono associate agli acquisti idonei. Se previsto per l’edizione, riceverai i codici all’indirizzo email dell’ordine."],
     ["Quando si conclude la campagna?", campaign.prizeLevels ? "La raccolta termina dopo 30 giorni, anche se il livello massimo viene raggiunto prima."
       : `La raccolta termina al raggiungimento di ${kg(campaign.goal)} kg o alla data massima prevista dal regolamento.`],

@@ -20,6 +20,7 @@ Module._load = function(name,parent,main) {
 const catalog = require("../app/api/rewards/catalog/route.ts");
 const { DEMO_REWARDS_STOPS, REWARDS_DEMO_CAMPAIGN, demoPrizeImages } = require("../app/lib/rewards/demo-presentation.ts");
 const { defaultPrizeLevels, prizeProgress } = require("../app/lib/rewards/mega.ts");
+const { aggregateTickets } = require("../app/lib/rewards/aggregate-tickets.ts");
 const { estimate } = require("../app/lib/rewards/rules.ts");
 const { getRewardsReels } = require("../app/lib/rewards/editorial-media.ts");
 const { kg } = require("../app/lib/rewards/format.ts");
@@ -36,13 +37,38 @@ test("Demo and presentation fixtures are explicit and independent of official to
     [[["52045402669394",1],["52089042993490",1]],6000,13],
     [[["52045402669394",1],["",1]],6000,13],
     [[["52045402669394",1]],5000,10],
-    [[["52089141363026",1],["52089042993490",1]],16000,51],
-    [[["52045402669394",2],["52089042993490",1]],11000,21],
+    [[["52045402702162",1],["52089042993490",1]],11000,34],
+    [[["52089141363026",1],["52045402669394",1]],20000,70],
+    [[["52089141363026",2]],30000,110],
+    [[["52045402702162",5]],50000,190],
+    [[["52089141363026",1],["52089042993490",1]],16000,54],
+    [[["52045402669394",2],["52089042993490",1]],11000,34],
   ]) {
     const result=estimate(REWARDS_DEMO_CAMPAIGN,lines.map(([variantId,quantity])=>({variantId,quantity,sku:variantId?undefined:"UP-STD-1KG"})));
     assert.deepEqual([result.grams,result.tickets],[kg,tickets]);
   }
   assert.deepEqual(demoPrizeImages('["javascript:bad","https://assets.example/front.webp","https://assets.example/back.webp"]'),["https://assets.example/front.webp"]);
+});
+
+test("Aggregate tickets increase at every integer kg from 1 to 1000, independently of packaging", () => {
+  const one = "52045402571090", ten = "52045402702162";
+  const scale = [0,1,3,5,7,10,13,16,19,22,30];
+  let last = 0;
+  for (let weight=1; weight<=1000; weight++) {
+    const singles = estimate(REWARDS_DEMO_CAMPAIGN,[{variantId:one,quantity:weight}]);
+    const assorted = estimate(REWARDS_DEMO_CAMPAIGN,[{variantId:ten,quantity:Math.floor(weight/10)},{variantId:one,quantity:weight%10}]);
+    assert.equal(singles.grams,weight*1000);
+    assert.equal(singles.tickets,weight<=10?scale[weight]:30+(weight-10)*4);
+    assert.equal(assorted.tickets,singles.tickets);
+    assert.ok(singles.tickets>last, `Expected increase at ${weight} kg`);
+    last=singles.tickets;
+  }
+  assert.deepEqual([9999,10000,10001,10250].map(aggregateTickets),[22,30,30,31]);
+  const mixed=[{variantId:"52045402669394",quantity:2},{variantId:"52089042993490",quantity:1}];
+  assert.equal(estimate({...REWARDS_DEMO_CAMPAIGN,ticketMode:"combined_weight"},mixed).tickets,21);
+  const variants={...REWARDS_DEMO_CAMPAIGN.variants};
+  delete variants["52089042993490"];
+  assert.equal(estimate({...REWARDS_DEMO_CAMPAIGN,variants},mixed).tickets,30);
 });
 
 test("Mega selects one prize and counts all seven boundaries inclusively", () => {

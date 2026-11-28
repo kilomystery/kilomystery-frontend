@@ -5,6 +5,7 @@ import { digest, lookupKey, normalizeEmail } from "./crypto";
 import { audit } from "./ledger";
 import { campaignConfig, type Campaign } from "./rules";
 import { orderIdPattern } from "./shopify";
+import { aggregateTicketMode } from "./aggregate-tickets";
 import { participantIds, registryIntegrity } from "./registry";
 import { closeInRome, fromRomeInput } from "./timing";
 import { megaDuration, prizeProgress, publicPrizeLevel } from "./mega";
@@ -43,6 +44,12 @@ export async function runCommand(command: z.infer<typeof adminCommand>) {
           prizeGuarantee: "guaranteed" as const, goalGrams: levels.at(-1)!.grams, prize: levels[0].prize,
           winners: levels[0].winners, images: levels[0].image ? [levels[0].image] : [],
           thresholds: levels.slice(1).map(level => level.grams) } : command.config;
+        const before = campaign?.config;
+        if (before?.rules.sha256 && before.ticketMode !== config.ticketMode &&
+            (before.ticketMode === aggregateTicketMode || config.ticketMode === aggregateTicketMode) &&
+            (before.rules.sha256 === config.rules.sha256 || before.rules.version === config.rules.version)) {
+          deny("Per cambiare la formula sostituisci il PDF e assegna una nuova versione al regolamento.");
+        }
         let endsAt = command.endsAt;
         if (config.durationDays) {
           try { endsAt = command.opensAt ? closeInRome(command.opensAt, config.durationDays) : null; }
@@ -52,11 +59,10 @@ export async function runCommand(command: z.infer<typeof adminCommand>) {
         await db.query(`INSERT INTO rewards_campaigns (id,edition,config,opens_at,ends_at) VALUES ($1,$2,$3,$4,$5)
           ON CONFLICT (id) DO UPDATE SET edition=excluded.edition,config=excluded.config,opens_at=excluded.opens_at,
           ends_at=excluded.ends_at,updated_at=now()`, [id, command.edition, config, command.opensAt, endsAt]);
-        const before = campaign?.config;
         await audit(db, id, "save", "rewards-admin", {
           edition: command.edition, opensAt: command.opensAt, endsAt, previousOpensAt: campaign?.opens_at, previousEndsAt: campaign?.ends_at,
           changedFields: Object.keys(config).filter(key => JSON.stringify(before?.[key as keyof typeof config]) !== JSON.stringify(config[key as keyof typeof config])),
-          ruleVersion: config.rules.version, ruleDate: config.rules.date, ruleSha256: config.rules.sha256,
+          ticketMode: config.ticketMode, ruleVersion: config.rules.version, ruleDate: config.rules.date, ruleSha256: config.rules.sha256,
         });
         return id;
       }
@@ -137,7 +143,7 @@ export async function runCommand(command: z.infer<typeof adminCommand>) {
           'schema',CASE WHEN $3::jsonb IS NOT NULL THEN 3 WHEN $2::jsonb IS NULL THEN 1 ELSE 2 END,
           'reconciliation',$3::jsonb,
           'sourceEnvironment',(SELECT environment FROM rewards_environment WHERE singleton),
-          'campaign',jsonb_build_object('id',c.id,'edition',c.edition,'grams',c.grams,'rules',c.config->'rules')
+          'campaign',jsonb_build_object('id',c.id,'edition',c.edition,'grams',c.grams,'rules',c.config->'rules','ticketMode',c.config->>'ticketMode')
             || CASE WHEN $2::jsonb IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('finalPrize',$2::jsonb) END,
           'tickets',coalesce((SELECT jsonb_agg(jsonb_build_object('code',t.code,'orderId',t.shopify_id,
             'status',t.status,'assignedAt',t.assigned_at,'ruleVersion',t.rule_version) ORDER BY t.code)

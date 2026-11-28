@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { aggregateTicketMode, aggregateTickets } from "./aggregate-tickets";
 import { prizeKeys } from "./mega";
 
 const count = z.number().int().min(0).max(100_000_000);
@@ -28,7 +29,7 @@ export const campaignConfig = z.object({
     filingReference: label, filingDate: calendarDate, guaranteeReference: label, reviewReference: label, hostingReference: label, fiscalReference: label,
   }).partial().optional(),
   channels: z.array(z.string().regex(/^[a-z0-9_-]{1,80}$/)).min(1).max(20),
-  ticketMode: z.enum(["per_box", "combined_weight"]).nullable(),
+  ticketMode: z.enum(["per_box", "combined_weight", aggregateTicketMode]).nullable(),
   refundMode: z.enum(["refunded_quantity", "any_refund_revokes"]),
   overflow: z.enum(["include", "cap_weight", "prorate_tickets"]).nullable(),
   rules: z.object({ date: calendarDate.optional(), version: z.string().max(80), url: z.union([asset, z.literal("")]), sha256: z.string().regex(/^([a-f0-9]{64})?$/) }),
@@ -39,6 +40,9 @@ export const campaignConfig = z.object({
   explorer: z.object({ grams: count.min(1), bonusGrams: count, ticketKey: label }),
 }).superRefine((config, ctx) => {
   const usedSkus = new Set<string>();
+  if (config.ticketMode === aggregateTicketMode && config.refundMode !== "refunded_quantity") {
+    ctx.addIssue({ code: "custom", path: ["refundMode"], message: "La formula aggregata ricalcola il peso dalle quantità residue." });
+  }
   if (config.prizeLevels && config.prizeLevels.some((level, index, all) =>
     level.key !== prizeKeys[index] || (index === 0 ? level.grams !== 0 : level.grams <= all[index - 1].grams) ||
     (level.key === "tmax" && level.winners !== 1))) {
@@ -72,12 +76,14 @@ export function estimate(config: Pick<Config, "variants" | "ticketMode" | "ticke
     const variant = id ? config.variants[id] : bySku.get(line.sku ?? "");
     if (!variant || !Number.isSafeInteger(line.quantity) || line.quantity <= 0) return result;
     result.grams += variant.grams * line.quantity;
-    result.tickets += (config.ticketTable[variant.ticketKey] ?? 0) * line.quantity;
+    if (config.ticketMode !== aggregateTicketMode) result.tickets += (config.ticketTable[variant.ticketKey] ?? 0) * line.quantity;
     result.boxes.push({ label: variant.label, quantity: line.quantity });
     return result;
   }, { grams: 0, tickets: 0, boxes: [] as { label: string; quantity: number }[] });
 
-  if (config.ticketMode === "combined_weight") {
+  if (config.ticketMode === aggregateTicketMode) {
+    gramsAndTickets.tickets = aggregateTickets(gramsAndTickets.grams);
+  } else if (config.ticketMode === "combined_weight") {
     const weight = String(gramsAndTickets.grams);
     // Exact aggregate tiers take precedence. Unsupported totals use the box rates.
     gramsAndTickets.tickets = config.ticketTable[weight] ?? gramsAndTickets.tickets;

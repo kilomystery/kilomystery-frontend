@@ -25,6 +25,7 @@ Module._load = function(name, parent, main) {
 };
 const { database, transaction } = require("../app/lib/rewards/db.ts");
 const { campaignConfig, estimate, allocation } = require("../app/lib/rewards/rules.ts");
+const { aggregateTicketMode } = require("../app/lib/rewards/aggregate-tickets.ts");
 const { defaultPrizeLevels, prizeProgress } = require("../app/lib/rewards/mega.ts");
 const { syncOrder, advanceClock } = require("../app/lib/rewards/ledger.ts");
 const { participantIds } = require("../app/lib/rewards/registry.ts");
@@ -368,6 +369,8 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
         },compliance:{...draft.config.compliance,filingDate:dateField},
         prizeLevels:defaultPrizeLevels.map(level=>({...level,valueCents:100,costCents:100,image:assets.image.url}))};
         await runCommand({action:"save",id,edition:1,config:validConfig,opensAt,endsAt:null});
+        await assert.rejects(runCommand({action:"save",id,edition:1,config:{...validConfig,ticketMode:aggregateTicketMode},
+          opensAt,endsAt:null}),/nuova versione/);
         await assert.rejects(activate(),/impronta/);
         await runCommand({action:"save",id,edition:1,config:{...validConfig,rules:{...validConfig.rules,sha256:assets.pdf.sha256}},
           opensAt,endsAt:null});
@@ -401,7 +404,8 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
     await t.test("Box e extra aderente: aggregazione per ordine e revoca dopo rimborso", async () => {
       const extra = {label:"Extra 1 kg",sku:"UP-STD-1KG",grams:1000,ticketKey:"1000"};
       const extraId = "52089042993490";
-      await restart({config:{variants:{...config.variants,[extraId]:extra},ticketMode:"combined_weight"}});
+      await restart({config:{variants:{...config.variants,[extraId]:extra},ticketMode:aggregateTicketMode,
+        rules:{...config.rules,version:"fixture-11.1"}}});
       const active = async n => (await db.query(`SELECT count(*)::int AS n FROM rewards_tickets
         WHERE shopify_id=$1 AND status='provisional'`,[orderId(n)])).rows[0].n;
       await record(order(220,[...asLines(premium5kg),{variantId:"",sku:"UP-STD-1KG",quantity:1}]));
@@ -417,6 +421,15 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
       await record(order(222,asLines(premium2kg)));
       assert.equal((await ledger()).grams,7000);
       assert.deepEqual([await active(221),await active(222)],[10,3]);
+      await record(order(223,[...asLines(premium5kg,2),...asLines(extraId)]));
+      assert.equal(await active(223),34);
+      await record(order(223,asLines(premium5kg,2),{updatedAt:date(-43),netCents:8000}));
+      assert.equal(await active(223),30);
+      const {rows: [result]} = await db.query(`SELECT count(*)::int AS revoked,
+        count(*) FILTER (WHERE rule_version='fixture-11.1')::int AS versioned FROM rewards_tickets
+        WHERE shopify_id=$1 AND status='revoked'`,[orderId(223)]);
+      assert.deepEqual(result,{revoked:4,versioned:4});
+      await assert.rejects(runCommand({action:"save",id,edition:1,opensAt:null,endsAt:null,config}),/bloccata/);
     });
 
     await t.test("2.000 kg esatti, concorrenza e configurazione eccedenze", async () => {

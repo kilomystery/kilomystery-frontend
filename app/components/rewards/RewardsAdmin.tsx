@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { AdminOverview } from "@/app/lib/rewards/admin";
 import { filterCatalog, type RewardsCatalogVariant } from "@/app/lib/rewards/catalog";
 import type { Campaign, Config } from "@/app/lib/rewards/rules";
+import { aggregateTicketMode, aggregateTicketScale, aggregateTickets, draftTicketRuleVersion } from "@/app/lib/rewards/aggregate-tickets";
 import { day, edition, euro, kg, number, states, ticketStates } from "@/app/lib/rewards/format";
 import { campaignPace, closeInRome, daysBetweenRome, defaultDurationDays, fromRomeInput, romeInput } from "@/app/lib/rewards/timing";
 import { defaultPrizeLevels, megaDuration, megaTitle, prizeProgress, type PrizeLevel } from "@/app/lib/rewards/mega";
@@ -47,6 +48,7 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
     catch (error) { closing = error instanceof RangeError ? error.message : "Data non valida."; }
   }
   const c = config;
+  const aggregate = c.ticketMode === aggregateTicketMode;
   const configured = { ...campaign.config.variants, ...c.variants };
   const catalogIds = new Set(catalog.map(variant => variant.id));
   const choices = filterCatalog([...catalog, ...Object.entries(configured)
@@ -77,7 +79,7 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
     setDuration(defaultDurationDays);
     setConfig({ ...campaign.config, prizeLevels: defaultPrizeLevels, durationDays: megaDuration,
       adBudgetCents: 0, images: [], compliance: undefined, rules: { version: "", url: "", sha256: "" },
-      description: "", title: megaTitle, ticketMode: null, reviewHours: null });
+      description: "", title: megaTitle, ticketMode: aggregateTicketMode, refundMode: "refunded_quantity", reviewHours: null });
   }
   function updateLevel(key: PrizeLevel["key"], changes: Partial<PrizeLevel>) {
     setConfig(old => ({ ...old, prizeLevels: old.prizeLevels?.map(level => level.key === key ? { ...level, ...changes } : level) }));
@@ -129,8 +131,8 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
         prizeGuarantee: levels ? "guaranteed" : (text(f, "prizeGuarantee") || undefined) as Config["prizeGuarantee"],
         channels: text(f, "channels").split(",").map(value => value.trim()).filter(Boolean),
         thresholds: levels ? levels.slice(1).map(level => level.grams) : text(f, "thresholds").split(",").filter(value => value.trim()).map(value => grams(Number(value))),
-        refundMode: text(f, "refundMode") as Config["refundMode"],
-        ticketMode: text(f, "ticketMode") as Config["ticketMode"] || null,
+        refundMode: aggregate ? "refunded_quantity" : text(f, "refundMode") as Config["refundMode"],
+        ticketMode: c.ticketMode,
         overflow: levels ? "include" : text(f, "overflow") as Config["overflow"] || null,
         rules: { ...c.rules, version: text(f, "version"), date: text(f, "ruleDate") || undefined },
         compliance: levels ? {
@@ -139,7 +141,7 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
           hostingReference: text(f, "hostingReference") || undefined, fiscalReference: text(f, "fiscalReference") || undefined,
         } : c.compliance,
         variants: c.variants,
-        ticketTable: Object.fromEntries(Object.keys(c.ticketTable).map(key => [key, Number(f.get(`ticket:${key}`))])),
+        ticketTable: aggregate ? c.ticketTable : Object.fromEntries(Object.keys(c.ticketTable).map(key => [key, Number(f.get(`ticket:${key}`))])),
       };
       void act({ action: "save", id: fresh ? undefined : campaign.id, edition: Number(f.get("edition")), config: conf,
         opensAt: opening ? fromRomeInput(opening).toISOString() : null, endsAt: null });
@@ -174,13 +176,14 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
         <label>Ore di verifica<input name="review" type="number" min="1" defaultValue={c.reviewHours ?? ""} /></label>
         <label>Canali Shopify separati da virgola<input name="channels" defaultValue={c.channels.join(", ")} required /></label>
         {!levels && <label>Soglie email in kg<input name="thresholds" defaultValue={c.thresholds.map(value => value / 1000).join(", ")} /></label>}
-        <label>Attribuzione ticket<select name="ticketMode" defaultValue={c.ticketMode ?? ""}>
-          <option value="">Seleziona</option><option value="per_box">Per confezione</option><option value="combined_weight">Fascia peso esatta, altrimenti per confezione</option>
+        <label>Attribuzione ticket<select name="ticketMode" value={c.ticketMode ?? ""} onChange={event => setConfig(old => ({ ...old, ticketMode: (event.target.value || null) as Config["ticketMode"] }))}>
+          <option value="">Seleziona</option><option value={aggregateTicketMode}>Peso totale per ordine, +4 ticket/kg oltre 10 kg</option>
+          <option value="per_box">Per confezione · storico</option><option value="combined_weight">Fascia esatta con fallback · storico</option>
         </select></label>
         {!levels && <label>Ultimo ordine oltre obiettivo<select name="overflow" defaultValue={c.overflow ?? ""}>
           <option value="">Seleziona</option><option value="include">Tutti i kg e i ticket</option><option value="cap_weight">Limita i kg, mantieni i ticket</option><option value="prorate_tickets">Limita i kg, riproporziona i ticket per difetto</option>
         </select></label>}
-        <label>Trattamento rimborsi<select name="refundMode" defaultValue={c.refundMode}>
+        <label>Trattamento rimborsi<select name="refundMode" key={String(aggregate)} defaultValue={aggregate ? "refunded_quantity" : c.refundMode} disabled={aggregate}>
           <option value="refunded_quantity">Ricalcola per quantità residue</option><option value="any_refund_revokes">Revoca ordine a ogni rimborso</option>
         </select></label>
         <label>Versione regolamento<input name="version" defaultValue={c.rules.version} /></label>
@@ -240,10 +243,10 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
           const setting = configured[variant.id];
           const weight = setting?.grams ?? variant.grams;
           const tier = setting?.ticketKey ?? (variant.explorer ? "explorer" : String(weight));
-          const tickets = c.ticketTable[tier];
+          const tickets = aggregate && weight ? aggregateTickets(weight) : c.ticketTable[tier];
           return [
             <input key={variant.id} type="checkbox" aria-label={`Aderente: ${variant.title}`} checked={Object.hasOwn(c.variants, variant.id)}
-              disabled={!setting && (!weight || !tickets)} onChange={event => changeVariant(variant, event.target.checked)} />,
+              disabled={!setting && (!weight || !Object.hasOwn(c.ticketTable, tier))} onChange={event => changeVariant(variant, event.target.checked)} />,
             <span key={variant.id}>{variant.title}<small className={styles.variantId}>{variant.id}</small></span>,
             variant.sku || "—", weight ? `${kg(weight)} kg` : "—", variant.price.amount
               ? new Intl.NumberFormat("it-IT", { style: "currency", currency: variant.price.currencyCode }).format(Number(variant.price.amount))
@@ -253,13 +256,25 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
       </fieldset>
       <fieldset className={styles.variantChooser}>
         <legend>Fasce ticket</legend>
-        <div className={styles.grid}>{Object.entries(c.ticketTable).map(([key, value]) => <label key={key}>
+        {aggregate ? <>
+          <p>Scala proposta {draftTicketRuleVersion}. Oltre 10 kg si aggiungono 4 ticket per kg. Associa il PDF definitivo alla formula con la versione del regolamento.</p>
+          <Table labels={["Kg aderenti", "Ticket per ordine"]} rows={aggregateTicketScale.slice(1).map((tickets, index) => [index + 1, tickets])} />
+        </> : <div className={styles.grid}>{Object.entries(c.ticketTable).map(([key, value]) => <label key={key}>
           {key === "explorer" ? "Explorer" : `${kg(Number(key))} kg`}
           <input name={`ticket:${key}`} type="number" min="1" max="1000" defaultValue={value} required />
-        </label>)}</div>
+        </label>)}</div>}
       </fieldset>
       <div><button className={styles.cta} disabled={uploading}>Salva bozza</button></div>
     </form>}
+  </div>;
+}
+
+function TicketSimulator({ version }: { version: string }) {
+  const [weight, setWeight] = useState("11");
+  return <div className={styles.form}>
+    <p>{version ? `Versione ${version}.` : "Proposta da associare al regolamento."} Inserisci il peso aderente di un singolo ordine.</p>
+    <label>Kg aderenti dell’ordine<input type="number" min="0" step=".001" value={weight} onChange={event => setWeight(event.target.value)} /></label>
+    <output aria-live="polite" aria-label="Ticket stimati nel simulatore">{aggregateTickets(grams(Number(weight)))} ticket</output>
   </div>;
 }
 
@@ -489,6 +504,7 @@ export function RewardsAdmin() {
       <Table labels={["Codice","Ruolo","Verbale","Accettato","Consegnato"]} rows={data.results.map(row => [row.code,row.role === "winner" ? "Vincitore" : row.role === "withdrawn" ? "Rinuncia" : "Riserva",row.official_ref,row.accepted_at ? day(row.accepted_at) : "—",row.delivered_at ? day(row.delivered_at) : "—"])} />
     </Details>
     <Details title="Audit log"><Table labels={["Data","Azione","Origine","Dettaglio"]} rows={data.audit.map(row => [day(row.at),row.action,row.actor,<code key="detail">{JSON.stringify(row.detail)}</code>])} /></Details>
+    {campaign.config.ticketMode === aggregateTicketMode && <Details title="Simulatore ticket"><TicketSimulator version={campaign.config.rules.version} /></Details>}
     <Details title="Simulatore economico"><Simulator key={id} campaign={campaign} /></Details>
     <Details title="Generatore grafiche social e Ads"><RewardsGraphics campaign={campaign} /></Details>
   </div>;

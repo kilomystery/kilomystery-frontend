@@ -1,12 +1,11 @@
 import { BOX_NAME, EXTRA_KG_ID, EXTRA_KG_SKU, SHOPIFY_VARIANTS } from "@/app/config/shopifyProducts";
 import type { PublicCampaign } from "./public";
+import { aggregateTicketMode, aggregateTicketScale, aggregateTickets, draftTicketRuleVersion } from "./aggregate-tickets";
 import { defaultDurationDays } from "./timing";
 import { defaultPrizeLevels, megaTitle, publicPrizeLevel } from "./mega";
 
-const ticketTable = {
-  "1000": 1, "2000": 3, "3000": 5, "4000": 7, "5000": 10,
-  "6000": 13, "7000": 16, "8000": 19, "9000": 22, "10000": 30, explorer: 50,
-};
+const ticketTable = { ...Object.fromEntries(aggregateTicketScale.slice(1).map((tickets, index) => [(index + 1) * 1000, tickets])),
+  explorer: aggregateTickets(15_000) };
 
 const variants: PublicCampaign["variants"] = Object.fromEntries(
   Object.entries(SHOPIFY_VARIANTS.premium).map(([weight, id]) => [id, {
@@ -23,7 +22,7 @@ export const REWARDS_DEMO_CAMPAIGN: PublicCampaign = {
   prize: defaultPrizeLevels[0].prize, winners: 1, images: [defaultPrizeLevels[0].image], goal: 10_000_000,
   prizeLevels: defaultPrizeLevels.map(publicPrizeLevel),
   grams: 0, remaining: 10_000_000, percent: 0, updated: "", starts: null, ends: null, durationDays: defaultDurationDays,
-  rules: { version: "", url: "" }, ticketMode: "combined_weight",
+  rules: { version: draftTicketRuleVersion, url: "" }, ticketMode: aggregateTicketMode,
   variants, ticketTable, ticketAccess: false, demo: true, simulation: true,
 };
 
