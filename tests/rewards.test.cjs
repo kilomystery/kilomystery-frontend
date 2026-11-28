@@ -87,6 +87,7 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
   });
   const originalFetch = global.fetch;
   let config;
+  let poolEnded = false;
   const ledger = () => db.query("SELECT grams,state FROM rewards_campaigns WHERE id=$1",[id]).then(r=>r.rows[0]);
   let count = 0;
   function record(o) {
@@ -236,6 +237,7 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
       let shouldFail=true;
       const emails=[];
       let reads=0;
+      let shopifyUnavailable=true;
       global.fetch=async (url,options) => {
         if (url==="https://api.resend.com/emails") {
           emails.push([options.headers["Idempotency-Key"],options.body]);
@@ -246,6 +248,7 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
         if (query.includes("RewardsReconcile")) return Response.json({data:{orders:{nodes:[],pageInfo:{hasNextPage:false,endCursor:null}}}});
         assert.equal(variables.id,orderId(501));
         reads++;
+        if (shopifyUnavailable) return new Response(null,{status:503});
         const money=amount=>({shopMoney:{amount,currencyCode:"EUR"}});
         return Response.json({data:{order:{
           id:orderId(501),name:"#501",createdAt:date(-45).toISOString(),updatedAt:date(-44).toISOString(),
@@ -257,12 +260,17 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
       };
       assert.equal((await webhook.POST(rawRequest(501,"paid-order"))).status,202);
       await runWorker();
+      assert.equal((await ledger()).grams,0);
+      assert.equal((await db.query("SELECT attempts FROM rewards_events WHERE last_error IS NOT NULL")).rows[0].attempts,1);
+      shopifyUnavailable=false;
+      await db.query("UPDATE rewards_events SET retry_at=now() WHERE last_error IS NOT NULL");
+      await runWorker();
       assert.equal((await ledger()).grams,5000);
       assert.equal(emails.length,1);
       await db.query("UPDATE rewards_outbox SET retry_at=now() WHERE last_error IS NOT NULL");
       shouldFail=false;
       await runWorker();
-      assert.equal(reads,1);
+      assert.equal(reads,2);
       assert.equal(emails.length,2);
       assert.deepEqual(emails[0],emails[1]);
       assert.match(JSON.parse(emails[1][1]).html,/KM-[A-F0-9]{32}/);
@@ -305,9 +313,18 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
       assert.equal((await ledger()).state,"scheduled");
       await assert.rejects(runCommand({action:"save",id,edition:1,config:configured,opensAt:date(90),endsAt:date(120)}));
     });
+    await t.test("Database indisponibile: webhook da riprovare e contatore senza valori inventati",async () => {
+      await database().end();
+      poolEnded = true;
+      assert.equal((await webhook.POST(rawRequest(601,"database-failure"))).status,503);
+      const publicResponse=await campaign.GET();
+      assert.equal(publicResponse.status,503);
+      assert.equal(publicResponse.headers.get("cache-control"),"no-store");
+      assert.equal((await publicResponse.json()).campaign,undefined);
+    });
   } finally {
     global.fetch=originalFetch;
-    await database().end();
+    if (!poolEnded) await database().end();
     if (server) await server.stop();
     await db.close();
     if (temp) rmdirSync(temp);

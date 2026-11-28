@@ -166,4 +166,5 @@ Costi ricorrenti da verificare con i fornitori in base a traffico e volume email
 - `tests/rewards-tracking.test.cjs`
 - `tests/rewards-ui.cjs`
 - `tests/rewards.test.cjs`
+- `tests/showroom-ui.cjs`
 - `types/tracking.d.ts`

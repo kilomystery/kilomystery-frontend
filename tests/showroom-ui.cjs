@@ -145,13 +145,13 @@ async function until(check, message) { const end = Date.now() + 25000; while (Da
       if (['products', 'about', 'faq', 'contact', 'policy/shipping'].includes(route)) await shot(`mobile-${route.replace('/', '-')}.png`);
     }
     await send('Page.navigate', { url: `${origin}/it/about` });
-    await until(() => evaluate(`!!document.querySelector('[data-storefront-page="about"]')`), 'About not ready');
+    await until(() => evaluate(`document.readyState === "complete" && !!document.querySelector('[data-storefront-page="about"]')`), 'About not ready');
     await evaluate(`document.querySelector('header button[aria-controls="site-explore"]').click()`);
-    assert.equal(await evaluate(`!!document.querySelector('#site-explore a[href="/it/products"]')`), true);
+    await until(() => evaluate(`!!document.querySelector('#site-explore a[href="/it/products"]')`), 'Explore menu did not open');
     await send('Input.dispatchKeyEvent', { type:'keyDown', key:'Escape', code:'Escape', windowsVirtualKeyCode:27 });
     await until(() => evaluate(`!document.querySelector('#site-explore')`), 'Escape did not close menu');
     await evaluate(`document.querySelector('header button[aria-label="Language"]').click()`);
-    assert.equal(await evaluate(`!!document.querySelector('#site-languages a[href="/en/about"]')`), true);
+    await until(() => evaluate(`!!document.querySelector('#site-languages a[href="/en/about"]')`), 'Language menu did not open');
     console.log('PASS shared premium design on 19 public routes; mobile menu, Escape and route-preserving language links.');
     await viewport(1440, 1050, false);
     for (const route of ['products', 'about', 'cart', 'events', 'blog', 'contact', 'policy/shipping']) {
