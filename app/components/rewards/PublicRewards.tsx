@@ -253,8 +253,8 @@ export function RewardsPanel({ lang, landing = false, initial, failed = false }:
         {campaign.demo && <p className={styles.demoLabel}>{campaign.simulation ? "Simulazione · Condizioni dimostrative" : "Preview riservata · Collaudo"}</p>}
         <Heading id={headingId}>{source.state === "active"
           ? landing
-            ? <>{duration} giorni. {kg(campaign.goal)} kg. <em>{campaign.winners === 1 ? "Un vincitore." : `${campaign.winners} vincitori.`}</em></>
-            : <>{kg(campaign.goal)} kg. {duration} giorni. <em>{/\biPhone\b/i.test(campaign.prize) ? "Un iPhone in palio." : "Un premio in palio."}</em></>
+            ? <><span>{duration} giorni.</span>{" "}<span>{kg(campaign.goal)} kg.</span>{" "}<em>{campaign.winners === 1 ? "Un vincitore." : `${campaign.winners} vincitori.`}</em></>
+            : <><span>{kg(campaign.goal)} kg.</span>{" "}<span>{duration} giorni.</span>{" "}<em>{/\biPhone\b/i.test(campaign.prize) ? "Un iPhone in palio." : "Un premio in palio."}</em></>
           : "KiloMystery Rewards"}</Heading>
         <p className={styles.prizeTitle}>{source.state === "active" ? "In palio" : "Premio dell’edizione"} <strong>{campaign.prize}</strong></p>
       </div>

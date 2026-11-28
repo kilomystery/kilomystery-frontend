@@ -33,6 +33,8 @@
 .eyebrow span { color:#9875ad; }
 .demoLabel { color:#e4d3f7; font-size:.71rem; font-weight:650; margin-top:.3rem; }
 .promoHeading h1,.promoHeading h2 { margin:.5rem 0 .55rem; font-size:clamp(1.94rem,7vw,4.1rem); line-height:1; font-weight:850; letter-spacing:-.052em; text-wrap:balance; }
+.promoHeading h1 > span,.promoHeading h2 > span { white-space:nowrap; }
+@media (min-width:1100px) { .landingHero .promoHeading h1 { font-size:clamp(3.05rem,4.1vw,3.7rem); } }
 .promoHeading em { display:block; font-family:Georgia,serif; font-weight:400; letter-spacing:-.047em; color:#e5caef; }
 .prizeTitle { color:#e1d6ea; font-size:.9rem; line-height:1.28; }
 .prizeTitle strong { display:inline-block; color:#fff; margin-left:.18rem; font-size:clamp(1.02rem,3vw,1.45rem); font-weight:850; }
@@ -219,7 +221,7 @@
 }
 
 .scene[data-motion-paused=true] .stageFloat { animation:none; }
-.stageFloat img[src*="prize-concept"] { border-radius:1rem; mask-image:radial-gradient(ellipse at center,#000 53%,#000b 74%,transparent 100%); }
+.stageFloat img[src*="prize-concept"] { border-radius:1rem; mask-image:radial-gradient(ellipse 66% 68% at center,#000 54%,#000b 73%,transparent 100%); }
 .resources { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); gap:.8rem; }
 .resource { display:grid; align-content:start; gap:.45rem; padding:1rem; border:1px solid var(--rw-line,#3c304b); border-radius:.65rem; }
 .resource h2 { color:#fff; font-size:1.12rem; font-weight:800; }
