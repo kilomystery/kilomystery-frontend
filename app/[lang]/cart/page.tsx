@@ -1,7 +1,7 @@
 "use client";
 
 import { checkoutAttributionQuery } from "@/app/lib/attribution";
-import { RewardsEstimate } from "@/app/components/rewards/PublicRewards";
+import { RewardsAnnouncement, RewardsEstimate, useRewards } from "@/app/components/rewards/PublicRewards";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Header from "@/app/components/Header";
 import Footer from "@/app/components/Footer";
@@ -354,15 +354,19 @@ export default function CartPage({ params }: { params: { lang: string } }) {
   }
 
   const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const checkoutInFlight = useRef(false);
+  const { campaign: rewardsCampaign } = useRewards();
+  const demoCheckoutUnavailable = rewardsCampaign?.demoCheckoutUnavailable === true;
 
   async function goToCheckout() {
-    if (!items?.length || checkoutLoading) return;
+    if (!items?.length || checkoutInFlight.current || demoCheckoutUnavailable) return;
 
     if (!hasMainProduct) {
       alert(t.upsellOnlyError);
       return;
     }
 
+    checkoutInFlight.current = true;
     setCheckoutLoading(true);
 
     trackInitiateCheckout(items as any, {
@@ -422,15 +426,18 @@ export default function CartPage({ params }: { params: { lang: string } }) {
       console.error("Checkout create failed", data);
       alert("Errore avvio checkout");
       setCheckoutLoading(false);
+      checkoutInFlight.current = false;
     } catch (e) {
       console.error("Checkout error", e);
       alert("Errore avvio checkout");
       setCheckoutLoading(false);
+      checkoutInFlight.current = false;
     }
   }
 
   return (
     <>
+      <RewardsAnnouncement lang={lang} />
       <Header lang={lang} />
 
       <main className="container py-10 space-y-8">
@@ -440,7 +447,7 @@ export default function CartPage({ params }: { params: { lang: string } }) {
           <p className="text-white/70">{t.empty}</p>
         ) : (
           <>
-            <RewardsEstimate lang={lang} lines={mainItems.map(item => ({ variantId: item.shopifyId || "", quantity: item.qty }))} />
+            <RewardsEstimate cart lang={lang} lines={items.map(item => ({ variantId: item.shopifyId, quantity: item.qty }))} />
             {!hasMainProduct && items.length > 0 && (
               <section className="rounded-2xl border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm text-red-100">
                 {t.upsellOnlyError}
@@ -628,6 +635,7 @@ export default function CartPage({ params }: { params: { lang: string } }) {
               </div>
             </div>
 
+            {demoCheckoutUnavailable && <p className="text-sm text-white/75" role="status">Carrello dimostrativo. Il pagamento è disattivato in questa Preview.</p>}
             <button
               className={[
                 "btn px-6 py-3",
@@ -636,7 +644,7 @@ export default function CartPage({ params }: { params: { lang: string } }) {
                   : "bg-white/10 text-white/40 cursor-not-allowed border border-white/10 rounded-xl",
               ].join(" ")}
               onClick={goToCheckout}
-              disabled={checkoutLoading || !hasMainProduct}
+              disabled={checkoutLoading || !hasMainProduct || demoCheckoutUnavailable}
             >
               {checkoutLoading ? "Redirect…" : t.goCheckout}
             </button>

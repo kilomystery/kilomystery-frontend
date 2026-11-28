@@ -1,6 +1,7 @@
 import 'server-only';
 import { SHOPIFY_VARIANTS, type Tier, type Kg } from '@/app/config/shopifyProducts';
-import { isSandbox, onlinePreview } from './rewards/environment';
+import { isDemo, isSandbox, onlinePreview } from './rewards/environment';
+import { demoCatalog } from './rewards/catalog';
 import type { ShowroomVariant } from '@/app/components/home/types';
 
 type VariantNode = {
@@ -14,6 +15,11 @@ type VariantNode = {
 // Only expose the configured Mystery Box variants; never expose the access token.
 export async function getShowroomCatalog(): Promise<ShowroomVariant[]> {
   const sandbox = isSandbox();
+  if (onlinePreview() && isDemo()) return demoCatalog.flatMap(item => {
+    if (item.explorer || !item.grams) return [];
+    return [{ tier: item.sku?.startsWith("PRM-") ? "premium" : "standard", kg: item.grams / 1000 as Kg, id: item.id,
+      title: item.title, description: "Prezzo e disponibilità dimostrativi.", price: Number(item.price.amount), currency: "EUR", available: true }];
+  });
   if (onlinePreview() && !sandbox) return [];
   const domain = process.env.SHOPIFY_STORE_DOMAIN;
   const token = process.env.SHOPIFY_STOREFRONT_TOKEN;

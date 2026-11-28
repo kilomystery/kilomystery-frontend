@@ -64,17 +64,16 @@ async function until(test, message) {
     const viewport=(width,height,mobile)=>call("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile});
     const reduced=value=>call("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value}]});
     const clickText=(selector,text)=>evaluate(`[...document.querySelectorAll(${JSON.stringify(selector)})].find(node=>node.textContent.trim()===${JSON.stringify(text)}).click()`);
-    async function screenshot(name, width, homepage) {
+    async function screenshot(name, width, endSelector) {
       const dir=process.env.REWARDS_SCREENSHOTS_DIR;
       if (!dir) return;
       mkdirSync(dir,{recursive:true});
       await evaluate(`(async()=>{
         for (const img of document.querySelectorAll('main img, #rewards img')) img.loading='eager';
         await Promise.race([Promise.all([...document.images].map(img=>img.decode().catch(()=>{}))),new Promise(resolve=>setTimeout(resolve,4500))]);
-        window.scrollTo(0,0);
+        window.scrollTo({top:0,left:0,behavior:"instant"});
       })()`);
-      const height=await evaluate(homepage ? `Math.ceil(document.querySelector('#rewards').getBoundingClientRect().bottom)` :
-        `Math.ceil(document.querySelector('main').getBoundingClientRect().bottom)`);
+      const height=await evaluate(`Math.ceil(document.querySelector(${JSON.stringify(endSelector)}).getBoundingClientRect().bottom)+2`);
       const {data}=await call("Page.captureScreenshot",{format:"jpeg",quality:89,captureBeyondViewport:true,fromSurface:true,clip:{x:0,y:0,width,height,scale:1}});
       writeFileSync(path.join(dir,name),Buffer.from(data,"base64"));
     }
@@ -88,19 +87,26 @@ async function until(test, message) {
       document.cookie="km_cookie_consent=reject; Path=/";
     `});
     await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
-    await navigate("/it");
+    await navigate("/it?utm_source=meta&utm_campaign=demo-rewards&fbclid=ignored");
     await until(()=>evaluate(`!!document.querySelector("#home-rewards-title") && !!document.querySelector('#prodotti button[aria-label="1 kg, 1 ticket"]')`),"Rewards non visibile in homepage");
     assert.equal(await evaluate(`document.querySelectorAll("h1").length`),1);
+    assert.match(await evaluate(`document.querySelector("#home-rewards-title").textContent`),/2\.000 kg\. 30 giorni\. Un iPhone in palio/i);
+    await until(()=>evaluate(`[...document.querySelectorAll('a')].some(a=>a.href.includes('/it/rewards?utm_source=meta&utm_campaign=demo-rewards')&&
+      a.textContent.includes("0 / 2.000 kg")&&!a.href.includes("fbclid"))`),"Barra Rewards e UTM assenti");
     assert.equal(await evaluate(`document.documentElement.scrollWidth <= innerWidth`),true);
     assert.equal(await evaluate(`getComputedStyle(document.querySelector('[role="progressbar"] span')).transitionDuration`),"0s");
     await evaluate(`document.querySelector('#prodotti button[aria-label="5 kg, 10 ticket"]').click()`);
     await until(()=>evaluate(`document.querySelector("#prodotti").textContent.includes("10 partecipazioni stimate")`),"Stima variante non aggiornata");
+    await evaluate(`document.querySelector('#prodotti button[aria-label="Aumenta quantità"]').click()`);
+    await until(()=>evaluate(`document.querySelector("#prodotti").textContent.includes("30 partecipazioni stimate")`),"Stima quantità nella scheda non aggiornata");
+    await evaluate(`document.querySelector('#prodotti button[aria-label="Diminuisci quantità"]').click()`);
     await evaluate(`[...document.querySelectorAll("#prodotti button")].find(b=>b.textContent.includes("Aggiungi al carrello")).click()`);
     await until(()=>evaluate(`document.querySelector("#prodotti").textContent.includes("Aggiunta al carrello")`),"Carrello non aggiornato");
     await navigate("/it/cart");
     await until(()=>evaluate(`document.body.textContent.includes("10 partecipazioni stimate")`),"Stima carrello assente");
     await evaluate(`[...document.querySelectorAll("button")].find(b=>b.textContent.trim()==="+").click()`);
-    await until(()=>evaluate(`document.body.textContent.includes("20 partecipazioni stimate")`),"Stima quantità non aggiornata");
+    await until(()=>evaluate(`document.body.textContent.includes("30 partecipazioni stimate")`),"Stima quantità non aggiornata");
+    assert.equal(await evaluate(`document.body.textContent.includes("dopo il pagamento e la verifica")`),true);
     await evaluate(`[...document.querySelectorAll("button")].find(b=>b.textContent.includes("Vai al checkout")).click()`);
     await until(()=>requests.length,"Checkout Shopify non avviato");
     assert.equal(requests[0].items[0].shopifyId,"52045370458450");
@@ -109,12 +115,16 @@ async function until(test, message) {
     await until(()=>evaluate(`document.querySelector("#rewards-title")?.closest("section")?.textContent.includes("iPhone 18 Pro")`),"Checkout dimostrativo non terminato");
     assert.equal(await evaluate(`document.querySelectorAll("video").length`),0);
     await until(()=>evaluate(`document.querySelector("#selettore-ticket")?.textContent.includes("Prezzo di collaudo")`),"Prezzo della fixture non disponibile");
-    for (const width of [360,390,430,768,1440]) {
+    for (const width of [320,390,768,1440]) {
       await viewport(width,width < 768 ? 844 : 1000,width < 768);
       assert.equal(await evaluate(`document.documentElement.scrollWidth <= innerWidth`),true,`Overflow a ${width}px`);
     }
     await viewport(390,844,true);
     assert.equal(await evaluate(`document.querySelector('a[href="#mystery-box"]').getBoundingClientRect().bottom < innerHeight`),true);
+    await evaluate(`document.getElementById("faq-rewards").scrollIntoView()`);
+    await until(()=>evaluate(`!!document.querySelector('[class*="mobilePurchase"]') && document.querySelector('[class*="mobilePurchase"]').getBoundingClientRect().bottom <= innerHeight`),"CTA persistente non visibile");
+    await evaluate(`document.querySelector('[class*="mobilePurchase"]').click()`);
+    await until(()=>evaluate(`location.hash === "#selettore-ticket" && !document.querySelector('[class*="mobilePurchase"]')`),"La CTA mobile non lascia spazio al selettore");
     await clickText('fieldset button[aria-pressed]',"1.387 kg");
     await until(()=>evaluate(`document.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')==="69.35"`),"Avanzamento 69,35% assente");
     assert.equal(await evaluate(`document.querySelector('[role="progressbar"]').getAttribute('aria-valuetext')`),"1.387 kg su 2.000 kg");
@@ -156,20 +166,30 @@ async function until(test, message) {
     assert.notEqual(await evaluate(`getComputedStyle(document.querySelector('[role="progressbar"] span')).transitionDuration`),"0s");
     assert.match(await evaluate(`getComputedStyle(document.querySelector('[class*="stageFloat"]')).animationDuration`),/6s/);
     if (process.env.REWARDS_SCREENSHOTS_DIR) {
-      await evaluate('localStorage.removeItem("km-cart-v1")');
-      for (const [width,height,mobile,label] of [[1440,1000,false,"desktop"],[390,844,true,"mobile"]]) {
+      await evaluate(`localStorage.setItem("km-cart-v1",JSON.stringify([
+        {id:"Standard-5",title:"Standard 5 kg · Demo",tier:"Standard",shopifyId:"52045370458450",weightKg:5,pricePerKg:12,qty:2},
+        {id:"Explorer-16",title:"Explorer 15+1 kg · Demo",tier:"Premium",shopifyId:"52089141363026",weightKg:16,pricePerKg:20.62,qty:1}
+      ]))`);
+      for (const [width,height,mobile] of [[320,760,true],[390,844,true],[768,1024,false],[1440,1000,false]]) {
         await viewport(width,height,mobile);
         await reduced("reduce");
-        for (const [route,pageName,home] of [["/it","homepage",true],["/it/rewards","landing",false]]) {
+        for (const [route,pageName,ready,end,hasSimulation] of [
+          ["/it","homepage","#home-rewards-title","#rewards",true],
+          ["/it/rewards","landing","#rewards-title","main",true],
+          ["/it/products","prodotti","#explorer-box","main",false],
+          ["/it/cart","carrello","aside[aria-label='Partecipazioni stimate']","main",false],
+        ]) {
           await navigate(route);
           await until(()=>evaluate(`location.pathname === ${JSON.stringify(route)} &&
-            document.querySelector(${JSON.stringify(home ? "#home-rewards-title" : "#rewards-title")}) &&
-            document.querySelector('[role=progressbar]') &&
-            (${home} || document.querySelector("#selettore-ticket")?.textContent.includes("Prezzo di collaudo")) &&
-            [...document.querySelectorAll("fieldset button")].some(button=>button.textContent.trim()==="1.387 kg")`),"Anteprima screenshot non pronta");
-          await clickText('fieldset button[aria-pressed]',"1.387 kg");
-          await until(()=>evaluate(`document.querySelector('[role=progressbar]').getAttribute("aria-valuenow")==="69.35"`),"Contatore screenshot non pronto");
-          await screenshot(`${pageName}-${label}.jpg`,width,home);
+            !!document.querySelector(${JSON.stringify(ready)})`),`Anteprima screenshot non pronta: ${pageName} ${width}px`);
+          if (hasSimulation) {
+            await until(()=>evaluate(`[...document.querySelectorAll("fieldset button")].some(button=>button.textContent.trim()==="1.387 kg")`),"Simulazione non pronta");
+            await clickText('fieldset button[aria-pressed]',"1.387 kg");
+            await until(()=>evaluate(`document.querySelector('[role=progressbar]').getAttribute("aria-valuenow")==="69.35"`),"Contatore screenshot non pronto");
+          }
+          if(pageName==="prodotti") await until(()=>evaluate(`document.querySelector("#prodotti [data-testid=showroom-price]")?.textContent.includes("€")`),"Catalogo non pronto");
+          assert.equal(await evaluate(`document.documentElement.scrollWidth <= innerWidth`),true,`Overflow ${pageName} ${width}px`);
+          await screenshot(`${pageName}-${width}.jpg`,width,end);
         }
       }
     }
@@ -217,9 +237,13 @@ async function until(test, message) {
       const asset = await (await fetch(endpoint, {method:"POST", body:form})).json();
       return fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({action:"save",id:base.id,edition:base.edition,opensAt:null,endsAt:null,
-          config:{...base.config,images:[asset.url]}})}).then(r=>r.status);
+          config:{...base.config,images:[asset.url],showDemoPrize:true}})}).then(r=>r.status);
     })()`);
     assert.equal(savedDraft,200);
+    const demoView = (await (await fetch(origin+"/api/rewards/campaign")).json()).campaign;
+    assert.match(demoView.images[0],/^\/api\/rewards\/assets\/.*\.png$/);
+    assert.equal(demoView.grams,0);
+    assert.equal((await fetch(origin+demoView.images[0])).status,200);
     await navigate("/it/rewards/admin");
     await until(()=>evaluate(`!!document.querySelector('canvas[aria-label="Anteprima della grafica social"]:not([hidden])')`),"Anteprima PNG non disponibile");
     assert.equal(await evaluate(`document.querySelector('canvas[aria-label="Anteprima della grafica social"]').width`),1080);

@@ -1,5 +1,6 @@
 import { getPublicCampaign } from "@/app/lib/rewards/public";
 import { localDemo } from "@/app/lib/rewards/environment";
+import { demoCatalog } from "@/app/lib/rewards/catalog";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +9,10 @@ export async function GET() {
   try {
     const campaign = await getPublicCampaign();
     if (!campaign || campaign.state !== "active") return Response.json({ variants: [] }, { headers });
-    if (campaign.simulation && !localDemo()) return Response.json({ variants: [] }, { headers });
+    if (campaign.simulation && !localDemo()) return Response.json({ simulation: true,
+      variants: demoCatalog.filter(row => Object.hasOwn(campaign.variants, row.id))
+        .map(row => ({ id: row.id, price: Number(row.price.amount), available: true })),
+    }, { headers });
     const domain = process.env.SHOPIFY_STORE_DOMAIN;
     const token = process.env.SHOPIFY_STOREFRONT_TOKEN;
     const ids = Object.keys(campaign.variants).filter(id => /^\d{1,20}$/.test(id));

@@ -1,6 +1,7 @@
 import { database, flag, isDemo, isLive } from "./db";
-import { demoPrizeImages, REWARDS_DEMO_CAMPAIGN } from "./demo-presentation";
-import { isSandbox } from "./environment";
+import { REWARDS_DEMO_CAMPAIGN } from "./demo-presentation";
+import { demoPrizeMedia } from "./demo-prize";
+import { isSandbox, onlinePreview } from "./environment";
 import type { Campaign, Config, State } from "./rules";
 
 export type PublicCampaign = {
@@ -10,7 +11,7 @@ export type PublicCampaign = {
   durationDays?: number;
   prizeGuaranteed?: boolean;
   ticketMode: Config["ticketMode"]; variants: Config["variants"]; ticketTable: Config["ticketTable"];
-  ticketAccess: boolean; demo: boolean; simulation?: boolean;
+  ticketAccess: boolean; demo: boolean; simulation?: boolean; demoCheckoutUnavailable?: boolean;
 };
 export type History = { edition: number; prize: string; awarded: string; winnerNames: string[] };
 export const publicAvailable = () => isDemo() || isLive() && flag("PUBLISH");
@@ -37,7 +38,7 @@ export function publicView(row: Campaign, options: { counter: boolean; tickets: 
 }
 
 export async function getPublicCampaign() {
-  if (isDemo()) return { ...REWARDS_DEMO_CAMPAIGN, images: demoPrizeImages(process.env.REWARDS_PREVIEW_PRIZE_IMAGES) };
+  if (isDemo()) return { ...REWARDS_DEMO_CAMPAIGN, images: await demoPrizeMedia(), demoCheckoutUnavailable: onlinePreview() };
   if (!publicAvailable()) return null;
   const { rows: [row] } = await database().query<Campaign>(`SELECT * FROM rewards_campaigns
     WHERE authorized_at IS NOT NULL AND state NOT IN ('draft','archived')

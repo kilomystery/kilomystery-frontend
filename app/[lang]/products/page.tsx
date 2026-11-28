@@ -3,8 +3,10 @@
 
 /* eslint-disable react/no-unescaped-entities */
 
-import { RewardsEstimate } from "@/app/components/rewards/PublicRewards";
-import { useEffect, useMemo, useRef } from "react";
+import { RewardsAnnouncement, RewardsEstimate, useRewards } from "@/app/components/rewards/PublicRewards";
+import { RewardsQuantity } from "@/app/components/rewards/RewardsQuantity";
+import { useProductView } from "@/app/lib/tracking/useProductView";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Header from "../../components/Header";
 import Footer from "../../components/Footer";
@@ -397,25 +399,24 @@ const EXPLORER_COMPARE_PER_KG = +(EXPLORER_COMPARE_TOTAL / EXPLORER_TOTAL_KG).to
 
 function ExplorerCard({ lang, t }: { lang: Lang; t: CopyPerLang }) {
   const { addItem } = useCart();
+  const { campaign, error } = useRewards();
+  const [quantity, setQuantity] = useState(1);
+  const view = useRef<HTMLElement>(null);
+  const rewards = !error && campaign?.state === "active" && !!campaign.ticketMode;
+  const qty = rewards ? quantity : 1;
+  const cartItem: KMCartItem = {
+    id: "Explorer-16", shopifyId: EXPLORER_SHOPIFY_ID, title: t.explorerTitle, tier: "Premium", weightKg: EXPLORER_TOTAL_KG,
+    pricePerKg: EXPLORER_PRICE_PER_KG, qty, image: "/videos/packs/ExplorerBox.jpg",
+  };
+  useProductView(cartItem, !campaign?.demo, view);
 
   function handleAdd() {
-    const cartItem: KMCartItem = {
-      id: "Explorer-16",
-      shopifyId: EXPLORER_SHOPIFY_ID,
-      title: t.explorerTitle,
-      tier: "Premium",
-      weightKg: EXPLORER_TOTAL_KG,
-      pricePerKg: EXPLORER_PRICE_PER_KG,
-      qty: 1,
-      image: "/videos/packs/ExplorerBox.jpg",
-    };
-
-    addItem(cartItem as any);
-    trackAddToCart(cartItem, 1);
+    addItem(cartItem);
+    if (!campaign?.demo) trackAddToCart(cartItem, qty);
   }
 
   return (
-    <section id="explorer-box" className="space-y-4">
+    <section id="explorer-box" className="space-y-4" ref={view}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-2xl md:text-3xl font-extrabold flex items-center gap-2">
           <span className="text-amber-300">🚀</span>
@@ -487,7 +488,7 @@ function ExplorerCard({ lang, t }: { lang: Lang; t: CopyPerLang }) {
                 </li>
               </ul>
 
-              <div className="flex items-end justify-between gap-3">
+              <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
                   <div className="text-xs uppercase tracking-[.16em] text-white/60">
                     {lang === "it"
@@ -502,14 +503,14 @@ function ExplorerCard({ lang, t }: { lang: Lang; t: CopyPerLang }) {
                   </div>
 
                   <div className="text-sm line-through text-white/45">
-                    {EXPLORER_COMPARE_TOTAL.toLocaleString("it-IT", {
+                    {(EXPLORER_COMPARE_TOTAL * qty).toLocaleString("it-IT", {
                       style: "currency",
                       currency: "EUR",
                     })}
                   </div>
 
                   <div className="text-3xl font-extrabold">
-                    {EXPLORER_PRICE_TOTAL.toLocaleString("it-IT", {
+                    {(EXPLORER_PRICE_TOTAL * qty).toLocaleString("it-IT", {
                       style: "currency",
                       currency: "EUR",
                     })}
@@ -526,8 +527,9 @@ function ExplorerCard({ lang, t }: { lang: Lang; t: CopyPerLang }) {
                 <button type="button" onClick={handleAdd} className="btn btn-brand px-6 py-3">
                   {t.explorerCta}
                 </button>
-                <RewardsEstimate lang={lang} lines={[{ variantId: EXPLORER_SHOPIFY_ID, quantity: 1 }]} />
               </div>
+              {rewards && <RewardsQuantity value={quantity} onChange={setQuantity} />}
+              <RewardsEstimate lang={lang} lines={[{ variantId: EXPLORER_SHOPIFY_ID, quantity: qty }]} />
             </div>
           </div>
         </div>
@@ -702,6 +704,7 @@ export default function ProductsPage({ params }: { params: { lang: string } }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd) }} />
 
+      <RewardsAnnouncement lang={lang} />
       <Header lang={lang} />
 
       <main className="container py-10 mb-16 space-y-10">

@@ -3,6 +3,20 @@ const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_id", "utm_ter
 
 export type AttributionData = Partial<Record<(typeof UTM_KEYS)[number] | "referrer" | "landing_page", string>>;
 
+export function withNavigationUtms(href: string, search: string) {
+  if (!href.startsWith("/") || href.startsWith("//") || href.includes("\\")) return href;
+  const [path, fragment] = href.split("#", 2);
+  const [pathname, query] = path.split("?", 2);
+  const current = new URLSearchParams(search);
+  const target = new URLSearchParams(query);
+  let changed = false;
+  for (const key of UTM_KEYS) {
+    const value = current.get(key);
+    if (value && !target.has(key)) { target.set(key, value); changed = true; }
+  }
+  return changed ? `${pathname}?${target}${fragment === undefined ? "" : `#${fragment}`}` : href;
+}
+
 export function initAttributionStorage() {
   if (typeof window === "undefined" || window.__kmConsentChoice !== "accept") return;
   try {

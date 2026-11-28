@@ -17,6 +17,7 @@ export const campaignConfig = z.object({
   durationDays: z.number().int().min(1).max(366).optional(),
   prizeGuarantee: z.enum(["guaranteed", "according_to_rules"]).optional(),
   adBudgetCents: count.optional(),
+  showDemoPrize: z.boolean().optional(),
   channels: z.array(z.string().regex(/^[a-z0-9_-]{1,80}$/)).min(1).max(20),
   ticketMode: z.enum(["per_box", "combined_weight"]).nullable(),
   refundMode: z.enum(["refunded_quantity", "any_refund_revokes"]),

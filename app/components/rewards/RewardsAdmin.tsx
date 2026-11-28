@@ -113,6 +113,7 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
         prizeValueCents: eur(Number(f.get("value"))), prizeCostCents: eur(Number(f.get("cost"))),
         goalGrams: grams(Number(f.get("goal"))), winners: Number(f.get("winners")), reviewHours: Number(f.get("review")) || null,
         durationDays: duration, adBudgetCents: eur(Number(f.get("adBudget"))),
+        showDemoPrize: f.has("showDemoPrize"),
         prizeGuarantee: (text(f, "prizeGuarantee") || undefined) as Config["prizeGuarantee"],
         channels: text(f, "channels").split(",").map(value => value.trim()).filter(Boolean),
         thresholds: text(f, "thresholds").split(",").filter(value => value.trim()).map(value => grams(Number(value))),
@@ -169,6 +170,8 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
         <label>Immagine premio<input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading} onChange={e => void upload(e.target.files?.[0])} /></label>
         <label>PDF ufficiale approvato<input type="file" accept="application/pdf" disabled={uploading} onChange={e => void upload(e.target.files?.[0])} /></label>
       </div>
+      <label className={styles.check}><input name="showDemoPrize" type="checkbox" defaultChecked={!fresh && c.showDemoPrize} />
+        Mostra le immagini caricate della #001 nella demo protetta.</label>
       {!!c.images.length && <ul>{c.images.map((image, i) => <li key={image}>
         <a className={styles.link} href={image}>Immagine {i + 1}</a>{" · "}
         <button type="button" className={styles.link} onClick={() => setConfig(old => ({ ...old, images: old.images.filter(item => item !== image) }))}>Rimuovi</button>

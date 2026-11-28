@@ -21,7 +21,7 @@ export const REWARDS_DEMO_CAMPAIGN: PublicCampaign = {
   edition: 1, state: "active", title: "KiloMystery Rewards", description: "",
   prize: "iPhone 18 Pro", winners: 1, images: [], goal: defaultGoalGrams,
   grams: 0, remaining: defaultGoalGrams, percent: 0, updated: "", starts: null, ends: null, durationDays: defaultDurationDays,
-  rules: { version: "", url: "" }, ticketMode: "per_box",
+  rules: { version: "", url: "" }, ticketMode: "combined_weight",
   variants, ticketTable, ticketAccess: false, demo: true, simulation: true,
 };
 

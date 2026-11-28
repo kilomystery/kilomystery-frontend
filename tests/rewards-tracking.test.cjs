@@ -15,12 +15,39 @@ require.extensions[".ts"] = (module, filename) => module._compile(ts.transpileMo
 
 Object.assign(process.env,{
   SHOPIFY_STORE_DOMAIN:"tracking-fixture.myshopify.com",SHOPIFY_STOREFRONT_TOKEN:"fixture",
-  SHOPIFY_ADMIN_ACCESS_TOKEN:"fixture-admin",META_PIXEL_ID:"123",META_CAPI_ACCESS_TOKEN:"fixture-meta",META_PURCHASE_OWNER:"paired",
+  SHOPIFY_ADMIN_ACCESS_TOKEN:"fixture-admin",META_PIXEL_ID:"123",NEXT_PUBLIC_META_PIXEL_ID:"123",META_CAPI_ACCESS_TOKEN:"fixture-meta",META_PURCHASE_OWNER:"paired",
 });
 const checkout=require("../app/api/checkout/create/route.ts");
 const orderLookup=require("../app/api/order-by-sid/route.ts");
 const { sendMetaPurchase }=require("../app/lib/meta-capi.ts");
 const { queueMetaEvent, flushMetaQueue }=require("../app/lib/tracking/loaders.ts");
+const { trackViewContent, trackAddToCart, trackInitiateCheckout }=require("../app/lib/tracking/index.ts");
+const { withNavigationUtms }=require("../app/lib/attribution.ts");
+
+test("Le CTA Rewards conservano solo gli UTM previsti sui percorsi interni", () => {
+  const search="?utm_source=meta&utm_campaign=novembre&fbclid=ignored&email=ignored";
+  assert.equal(withNavigationUtms("/it/products?sort=price#explorer-box",search),
+    "/it/products?sort=price&utm_source=meta&utm_campaign=novembre#explorer-box");
+  assert.equal(withNavigationUtms("/it/cart?utm_source=direct",search),
+    "/it/cart?utm_source=direct&utm_campaign=novembre");
+  assert.equal(withNavigationUtms("#prodotti",search),"#prodotti");
+  assert.equal(withNavigationUtms("https://example.test/products",search),"https://example.test/products");
+});
+
+test("ViewContent, AddToCart e InitiateCheckout usano Pixel solo con consenso", () => {
+  const calls=[];
+  const item={id:"Standard-5",shopifyId:"52045370458450",title:"Standard 5 kg",price:110,qty:2};
+  global.window={__kmConsentChoice:"reject",fbq:(...args)=>calls.push(args)};
+  try {
+    trackViewContent(item);trackAddToCart(item,2);trackInitiateCheckout([item]);
+    assert.equal(calls.length,0);
+    window.__kmConsentChoice="accept";
+    trackViewContent(item);trackAddToCart(item,2);trackInitiateCheckout([item]);
+    assert.deepEqual(calls.map(([,name])=>name),["ViewContent","AddToCart","InitiateCheckout"]);
+    assert.equal(calls[1][2].contents[0].quantity,2);
+    assert.equal(calls[2][2].value,220);
+  } finally { delete global.window; }
+});
 
 test("Shopify checkout keeps allowed UTM and Meta shares a paid-only event identifier",async () => {
   const originalFetch=global.fetch;

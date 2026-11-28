@@ -5,12 +5,15 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useCart } from "@/app/components/cart/CartProvider";
 import { trackAddToCart, trackRewards } from "@/app/lib/tracking";
+import { useProductView } from "@/app/lib/tracking/useProductView";
 import { edition, euro, kg } from "@/app/lib/rewards/format";
 import type { PublicCampaign } from "@/app/lib/rewards/public";
 import type { Reel } from "@/app/lib/rewards/editorial-media";
 import { estimate } from "@/app/lib/rewards/rules";
 import { AnimatedNumber, PrizeScene, RewardsTrackedDetails, useRewards } from "./PublicRewards";
 import styles from "./campaign.module.css";
+import { RewardsLink } from "./RewardsLink";
+import { RewardsQuantity } from "./RewardsQuantity";
 
 export function Reveal({ children }: { children: ReactNode }) {
   const element = useRef<HTMLDivElement>(null);
@@ -73,6 +76,13 @@ function boxImage(choice: Choice) {
   return `/videos/packs/${choice.tier === "Premium" ? "prm" : "std"}-${weight}.jpg`;
 }
 
+function cartItem(choice: Choice, price: number, quantity: number) {
+  const tier = choice.tier === "Explorer" ? "Premium" : choice.tier;
+  const weightKg = (choice.grams + choice.bonus) / 1000;
+  return { id: choice.tier === "Explorer" ? "Explorer-16" : `${tier}-${weightKg}`, title: choice.label,
+    tier, weightKg, pricePerKg: price / weightKg, qty: quantity, shopifyId: choice.id, image: boxImage(choice) };
+}
+
 async function getPrices(signal?: AbortSignal): Promise<Prices> {
   const response = await fetch("/api/rewards/catalog", { cache: "no-store", signal });
   if (!response.ok) throw new Error();
@@ -91,12 +101,14 @@ function RewardsShopView({ campaign, lang, available }: { campaign: PublicCampai
   const choices = campaignChoices(campaign);
   const weights = [...new Set(choices.map(row => row.grams))];
   const [selectedId, selectId] = useState("");
+  const [quantity, setQuantity] = useState(1);
   const [prices, setPrices] = useState<Prices>();
   const [catalogError, setCatalogError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [added, setAdded] = useState(false);
   const purchaseLocked = useRef(false);
+  const view = useRef<HTMLElement>(null);
   const editionKey = `${campaign.edition}:${Object.keys(campaign.variants).sort().join(",")}`;
 
   useEffect(() => {
@@ -110,11 +122,12 @@ function RewardsShopView({ campaign, lang, available }: { campaign: PublicCampai
     return () => { request.abort(); clearTimeout(timeout); };
   }, [editionKey]);
 
-  if (!choices.length) return null;
   const selected = choices.find(choice => choice.id === selectedId) ?? choices[0];
+  const price = prices?.variants.find(row => row.id === selected?.id);
+  useProductView(selected && price ? cartItem(selected, price.price, 1) : undefined, !campaign.demo && available, view);
+  if (!selected) return null;
   const options = choices.filter(choice => choice.grams === selected.grams);
-  const tickets = estimate(campaign, [{ variantId: selected.id, quantity: 1 }]).tickets;
-  const price = prices?.variants.find(row => row.id === selected.id);
+  const tickets = estimate(campaign, [{ variantId: selected.id, quantity }]).tickets;
   const showroomWeights = [1, 2, 3, 5, 10];
   const fallbackUrl = selected.tier === "Explorer" ? `/${lang}/products#explorer-box` :
     showroomWeights.includes(selected.grams / 1000) ? `/${lang}#buy-${selected.tier.toLowerCase()}-${selected.grams / 1000}` : `/${lang}#prodotti`;
@@ -140,12 +153,9 @@ function RewardsShopView({ campaign, lang, available }: { campaign: PublicCampai
         setNotice("Prezzo o disponibilità aggiornati. Verifica la variante e riprova.");
         return;
       }
-      const tier = selected.tier === "Explorer" ? "Premium" : selected.tier;
-      const weightKg = (selected.grams + selected.bonus) / 1000;
-      const item = { id: selected.tier === "Explorer" ? "Explorer-16" : `${tier}-${weightKg}`, title: selected.label,
-        tier, weightKg, pricePerKg: fresh.price / weightKg, qty: 1, shopifyId: selected.id, image: boxImage(selected) } as const;
+      const item = cartItem(selected, fresh.price, quantity);
       addItem(item);
-      if (!campaign.demo) trackAddToCart(item, 1);
+      if (!campaign.demo) trackAddToCart(item, quantity);
       setAdded(true);
       setNotice("Mystery Box aggiunta al carrello.");
     } catch { setNotice("Prezzo e disponibilità non verificabili. Riprova."); }
@@ -153,7 +163,7 @@ function RewardsShopView({ campaign, lang, available }: { campaign: PublicCampai
   }
 
   return <>
-    <section className={`${styles.storySection} ${styles.selectorSection}`} id="selettore-ticket" aria-labelledby="selector-title">
+    <section className={`${styles.storySection} ${styles.selectorSection}`} id="selettore-ticket" aria-labelledby="selector-title" ref={view}>
       <Reveal>
         <div className={styles.sectionHeading}><h2 id="selector-title">Più kg. <em>Più ticket.</em></h2><p>Scopri quante partecipazioni ricevi con la tua Mystery Box.</p></div>
         <div className={styles.selector}>
@@ -174,24 +184,25 @@ function RewardsShopView({ campaign, lang, available }: { campaign: PublicCampai
               </button>)}
             </fieldset>}
             <p className={styles.selectionName}>{selected.label}</p>
-            {price ? <p className={styles.priceLine}><strong>{euro(Math.round(price.price * 100))}</strong> <span>{priceLabel}</span>
+            {price ? <p className={styles.priceLine}><strong>{euro(Math.round(price.price * quantity * 100))}</strong> <span>{priceLabel}</span>
               {!price.available && <span> · Esaurita</span>}</p>
               : <p className={styles.priceLine}>{catalogError ? "Prezzi Shopify temporaneamente non disponibili."
                 : prices ? campaign.simulation ? "Prezzo Shopify non disponibile nella demo online." : "Prezzo Shopify non disponibile per questa variante."
                   : "Verifica del prezzo Shopify…"}</p>}
+            <RewardsQuantity value={quantity} onChange={setQuantity} disabled={busy} />
             <div className={styles.promoActions}>
               {price?.available ? <button type="button" disabled={disabled} className={styles.button} onClick={() => void add()}>
                 {busy ? "Verifica in corso…" : "Aggiungi al carrello"} <span aria-hidden="true">↗</span>
-              </button> : <Link className={styles.button} href={fallbackUrl}>
-                Esplora {selected.tier === "Explorer" ? "Explorer" : `le box ${selected.tier}`} <span aria-hidden="true">↗</span></Link>}
-              {added && <Link className={styles.textLink} href={`/${lang}/cart`}>Vai al carrello</Link>}
+              </button> : <RewardsLink className={styles.button} href={fallbackUrl}>
+                Esplora {selected.tier === "Explorer" ? "Explorer" : `le box ${selected.tier}`} <span aria-hidden="true">↗</span></RewardsLink>}
+              {added && <RewardsLink className={styles.textLink} href={`/${lang}/cart`}>Vai al carrello</RewardsLink>}
             </div>
             {!!notice && <p className={styles.notice} role="status">{notice}</p>}
           </div>
           <div className={styles.selectorResult}>
             <div key={selected.id} className={styles.ticketEntrance}><TicketArt /></div>
             <p aria-live="polite"><strong><AnimatedNumber value={tickets} /></strong><span>{tickets === 1 ? "ticket digitale" : "ticket digitali"}</span></p>
-            <small>Stima per una confezione idonea.</small>
+            <small>Stima per {quantity === 1 ? "una confezione idonea" : `${quantity} confezioni idonee`}.</small>
           </div>
         </div>
         <RewardsTrackedDetails campaign={campaign}>

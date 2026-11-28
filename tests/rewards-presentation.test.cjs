@@ -29,6 +29,7 @@ test("Demo and presentation fixtures are explicit and independent of official to
   assert.equal(REWARDS_DEMO_CAMPAIGN.simulation,true);
   assert.deepEqual(DEMO_REWARDS_STOPS.map(kg),["0","500","1.000","1.387","1.500","1.800","1.900","2.000"]);
   assert.equal(estimate(REWARDS_DEMO_CAMPAIGN,[{variantId:"52089141363026",quantity:1}]).tickets,50);
+  assert.equal(estimate(REWARDS_DEMO_CAMPAIGN,[{variantId:"52045370458450",quantity:2}]).tickets,30);
   assert.deepEqual(demoPrizeImages('["javascript:bad","https://assets.example/front.webp","https://assets.example/back.webp"]'),["https://assets.example/front.webp"]);
 });
 
@@ -60,7 +61,8 @@ test("Rewards catalog only returns configured EUR variants and avoids Shopify in
     });
     await t.test("Protected demo does not query the production shop",async()=>{
       activeCampaign={...base,simulation:true};
-      assert.deepEqual(await (await catalog.GET()).json(),{variants:[]});
+      const demo=await (await catalog.GET()).json();
+      assert.deepEqual(demo,{variants:[{id,price:25.9,available:true}],simulation:true});
       assert.equal(count,0);
       localDemo=true;
       assert.equal((await (await catalog.GET()).json()).simulation,true);

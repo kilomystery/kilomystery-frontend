@@ -7,6 +7,14 @@
 .announcement { display:flex; align-items:center; justify-content:center; gap:.7rem; min-height:38px; padding:.44rem .7rem; color:#191423; background:linear-gradient(100deg,#bfb0eb,#ded4f4 55%,#c5b4ea); font-size:clamp(.68rem,2vw,.79rem); line-height:1.2; font-weight:720; text-align:center; }
 .announcement:hover { background:#e2d8f4; }
 .announcement strong { font-weight:900; }
+.announcementCopy { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.12rem .58rem; }
+.announcementCopy small { font-size:.58rem; text-transform:uppercase; letter-spacing:.05em; }
+.announcementProgress { font-variant-numeric:tabular-nums; }
+.announcementProgress > span { color:#705382; }
+@media (max-width:360px) {
+  .announcementCopy { gap:.1rem .38rem; }
+  .announcementCopy strong { flex-basis:100%; }
+}
 .announcement small,.heroNote small { font-size:inherit; opacity:.82; }
 .announcementArrow { animation:nudge 4.8s ease-in-out infinite; }
 .phoneIcon { display:inline-block; flex:none; width:.68rem; height:1rem; border:1.5px solid currentColor; border-radius:.18rem; position:relative; }
@@ -211,6 +219,23 @@
 }
 
 .scene[data-motion-paused=true] .stageFloat { animation:none; }
+.stageFloat img[src*="prize-concept"] { border-radius:1rem; mask-image:radial-gradient(ellipse at center,#000 53%,#000b 74%,transparent 100%); }
+.resources { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); gap:.8rem; }
+.resource { display:grid; align-content:start; gap:.45rem; padding:1rem; border:1px solid var(--rw-line,#3c304b); border-radius:.65rem; }
+.resource h2 { color:#fff; font-size:1.12rem; font-weight:800; }
+.resource p { color:#cec0d8; }
+.quantity { display:flex; align-items:center; gap:.32rem; margin:.3rem 0; }
+.quantity legend { color:#daccdf; font-size:.76rem; font-weight:750; margin-bottom:.22rem; }
+.quantity button { min-width:44px; min-height:44px; border:1px solid #624774; border-radius:.5rem; color:#deff9b; background:#22172f; }
+.quantity button:disabled { opacity:.38; }
+.quantity output { min-width:2.15rem; text-align:center; font-variant-numeric:tabular-nums; }
+.mobilePurchase { display:none; }
+@media (max-width:739px) {
+  .landing { padding-bottom:calc(4rem + env(safe-area-inset-bottom)); }
+  .mobilePurchase { position:fixed; z-index:30; right:max(.7rem,env(safe-area-inset-right)); bottom:calc(.55rem + env(safe-area-inset-bottom));
+    display:flex; align-items:center; gap:.55rem; min-height:44px; padding:.45rem .77rem; border-radius:2rem;
+    background:#d2fa63; color:#161c0c; box-shadow:0 5px 30px #130a1ec9; font-size:.79rem; font-weight:850; }
+}
 .pauseMotion { display:grid; place-items:center; width:26px; height:26px; border:1px solid #aa80bf78; color:#ebd5f3; background:#181020e6; border-radius:50%; font-size:.57rem; }
 @media (prefers-reduced-motion:reduce) { .pauseMotion { display:none; } }
 .landingHero .promoHeading h1,.homePromo .promoHeading h2 { text-transform:uppercase; }
