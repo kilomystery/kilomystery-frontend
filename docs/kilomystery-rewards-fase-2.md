@@ -99,6 +99,22 @@
 
 Per l'ambiente locale usare `REWARDS_PREVIEW_PORT=3103 npm run rewards:preview`. Il database di quella demo è volatile e isolato, ed è migrato e controllato all'avvio.
 
+## Neon per il collaudo Rewards
+
+Usare il branch Neon `rewards-preview` nel progetto Frankfurt `morning-mouse-28359467`, organizzazione `org-small-cell-92559349`. Eseguire dal branch Git `feature/kilomystery-rewards`.
+
+```sh
+neon link --org-id org-small-cell-92559349 --project-id morning-mouse-28359467 \
+  --branch rewards-preview --no-env-pull --no-config -y
+```
+
+Usare il database `rewards_preview`. La sessione operativa usa `REWARDS_MIGRATION_URL` con connessione diretta e `sslmode=verify-full`, `REWARDS_DB_ENV=preview` e `REWARDS_DB_SHOP` vuota. Iniettare l'URL diretto e l'eventuale password iniziale del ruolo dal gestore dei segreti, tenendoli fuori dal repository e da Vercel.
+
+1. Eseguire `node scripts/rewards-migrate.cjs`.
+2. Eseguire `node scripts/rewards-preview-role.cjs`. Per creare `rewards_preview_runtime` fornire una password nuova di 32 byte in esadecimale tramite `REWARDS_RUNTIME_PASSWORD`. Le esecuzioni successive verificano i privilegi e conservano la password del ruolo.
+3. Verificare la connessione pooled del ruolo runtime con `REWARDS_PREVIEW_DATABASE_URL` e `sslmode=verify-full`. Eseguire `env -u REWARDS_MIGRATION_URL node scripts/rewards-db-check.cjs` per controllare il database dal ruolo usato dall'applicazione.
+4. Nelle impostazioni Vercel aggiungere i valori mancanti selezionando solo **Preview** e il branch Git `feature/kilomystery-rewards`. In modalità demo usare `REWARDS_DEMO=true` e `REWARDS_ENABLED=false`, con `REWARDS_ADMIN=true`, l'impronta della password amministrativa e la chiave dati dedicata alla preview. Dopo il salvataggio eseguire il redeploy della Preview.
+
 ## Sequenza di collaudo reale
 
 1. Su Shopify dev creare la variante **Standard 1 kg / STD-1KG** a un prezzo di prova in EUR. In **Settings → Payments** attivare il gateway di test soltanto sullo shop dev. Confermare col comando `rewards:shopify -- check` che `partnerDevelopment=true` e che l'email è leggibile dopo la creazione del primo ordine di prova.

@@ -29,3 +29,6 @@ pnpm-debug.log*
 # --- Unboxing videos: never commit originals or temp encodes ---
 public/videos/unboxing/*.ORIG.mp4
 public/videos/unboxing/encoded/
+
+# Local Neon project context
+.neon
