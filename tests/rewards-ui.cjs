@@ -285,7 +285,7 @@ async function until(test, message) {
       for (const width of [390,1440]) {
         await viewport(width,width === 390 ? 844 : 1000,width === 390);
         await evaluate(`[...document.querySelectorAll("details")].find(node=>node.querySelector("summary").textContent==="Configurazione e pubblicazione").open=true`);
-        const form = 'fieldset[class*="variantChooser"]';
+        const form = 'fieldset[class*="variantChooser"]:has(> legend + p)';
         await until(()=>evaluate(`document.querySelector('${form}')?.textContent.includes("Montepremi progressivo")`),"Livelli admin non visibili");
         await screenshot(`dashboard-${width}.jpg`,width,form);
       }
