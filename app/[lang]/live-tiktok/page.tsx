@@ -2,7 +2,7 @@
 "use client";
 
 import Header from "@/app/components/Header";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, use } from "react";
 import Footer from "@/app/components/Footer";
 import { Lang, normalizeLang } from "@/i18n/lang";
 
@@ -672,7 +672,8 @@ function canSubmit(f: FormState) {
   );
 }
 
-export default function LiveTikTokPage({ params }: { params: { lang: string } }) {
+export default function LiveTikTokPage(props: { params: Promise<{ lang: string }> }) {
+  const params = use(props.params);
   const lang: Lang = normalizeLang(params?.lang);
   const t = COPY[lang] ?? COPY.it;
 

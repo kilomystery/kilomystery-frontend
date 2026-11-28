@@ -4,7 +4,7 @@ import { RetiredCartNotice } from "@/app/components/cart/RetiredCartNotice";
 import Image from "next/image";
 import Header from "@/app/components/Header";
 import { ExtraKg, cartItemTitle } from "@/app/components/cart/ExtraKg";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, use } from "react";
 import Footer from "@/app/components/Footer";
 import { useCart } from "@/app/components/cart/CartProvider";
 import { normalizeLang, Lang } from "@/i18n/lang";
@@ -109,7 +109,8 @@ function getCookie(name: string) {
   return match ? decodeURIComponent(match.split("=")[1] || "") : "";
 }
 
-export default function CartPage({ params }: { params: { lang: string } }) {
+export default function CartPage(props: { params: Promise<{ lang: string }> }) {
+  const params = use(props.params);
   const lang: Lang = normalizeLang(params?.lang);
   const { items, setQty, removeItem, subtotal, clearUpsellsIfNoMain } =
     useCart();

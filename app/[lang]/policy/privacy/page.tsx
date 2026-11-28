@@ -5,7 +5,7 @@ import Footer from "@/app/components/Footer";
 import { Lang, normalizeLang } from "@/i18n/lang";
 import Image from "next/image";
 
-export async function generateMetadata({ params }: { params: Promise<{ lang: string }> | { lang: string } }) {
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   const lang = normalizeLang((await params).lang);
   return {
     title: "Privacy",

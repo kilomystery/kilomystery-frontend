@@ -145,12 +145,14 @@ const COMPANY_DETAILS = {
   },
 } satisfies Record<Lang, Record<string, string>>;
 
-export function generateMetadata({ params }: { params: { lang: string } }): Metadata {
+export async function generateMetadata(props: { params: Promise<{ lang: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const lang = normalizeLang(params.lang);
   return { title: RETURNS_COPY[lang].title, alternates: localizedAlternates(lang, "/policy/returns") };
 }
 
-export default function ReturnsPage({ params }: { params: { lang: string } }) {
+export default async function ReturnsPage(props: { params: Promise<{ lang: string }> }) {
+  const params = await props.params;
   const lang = normalizeLang(params.lang);
   const t = RETURNS_COPY[lang];
   const { legalTitle, ...details } = COMPANY_DETAILS[lang];

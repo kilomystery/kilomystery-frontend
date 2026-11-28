@@ -296,11 +296,12 @@ const COPY: Record<
   },
 };
 
-export async function generateMetadata({
-  params,
-}: {
-  params: { lang: string };
-}): Promise<Metadata> {
+export async function generateMetadata(
+  props: {
+    params: Promise<{ lang: string }>;
+  }
+): Promise<Metadata> {
+  const params = await props.params;
   const lang = normLang(params?.lang);
   const c = COPY[lang];
   const url = `${SITE_URL}/${lang}/mystery-box`;
@@ -327,7 +328,8 @@ export async function generateMetadata({
   };
 }
 
-export default function MysteryBoxPage({ params }: { params: { lang: string } }) {
+export default async function MysteryBoxPage(props: { params: Promise<{ lang: string }> }) {
+  const params = await props.params;
   const lang = normLang(params?.lang);
   const c = COPY[lang];
   const pageUrl = `${SITE_URL}/${lang}/mystery-box`;

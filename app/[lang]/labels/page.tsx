@@ -2,7 +2,7 @@
 
 import Header from "@/app/components/Header";
 import Footer from "@/app/components/Footer";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, use } from "react";
 
 type Line = "PRM" | "STD" | "EXP";
 type Channel = "Shopify" | "eBay" | "TikTok Live" | "Sito" | "Altro";
@@ -24,7 +24,8 @@ function todayInput() {
   ).padStart(2, "0")}`;
 }
 
-export default function LabelsPage({ params }: { params: { lang: string } }) {
+export default function LabelsPage(props: { params: Promise<{ lang: string }> }) {
+  const params = use(props.params);
   const lang = params?.lang || "it";
 
   const [autoId, setAutoId] = useState(true);

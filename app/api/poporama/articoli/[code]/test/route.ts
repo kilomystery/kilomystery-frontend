@@ -33,9 +33,9 @@ type ShopifyMetaobjectEdge = {
 };
 
 type RouteContext = {
-  params: {
+  params: Promise<{
     code: string;
-  };
+  }>;
 };
 
 type Grade = "NEW" | "A" | "B" | "C" | "N";
@@ -91,7 +91,7 @@ export async function GET(
   try {
     const codicePP =
       normalizePPCode(
-        context.params.code
+        (await context.params).code
       );
 
     if (!codicePP) {
@@ -190,7 +190,7 @@ export async function PATCH(
   try {
     const codicePP =
       normalizePPCode(
-        context.params.code
+        (await context.params).code
       );
 
     if (!codicePP) {

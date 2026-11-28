@@ -14,11 +14,12 @@ export async function generateStaticParams() {
   return PRESS_LANGS.map((lang) => ({ lang }));
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: { lang: string };
-}): Promise<Metadata> {
+export async function generateMetadata(
+  props: {
+    params: Promise<{ lang: string }>;
+  }
+): Promise<Metadata> {
+  const params = await props.params;
   const lang: Lang = safeLang(params.lang);
   const site = CANONICAL_SITE_URL;
   const c = pressCopy(lang);
@@ -36,7 +37,8 @@ export async function generateMetadata({
   };
 }
 
-export default function PressPage({ params }: { params: { lang: string } }) {
+export default async function PressPage(props: { params: Promise<{ lang: string }> }) {
+  const params = await props.params;
   const lang: Lang = safeLang(params.lang);
   const c = pressCopy(lang);
   const locale = getLocale(lang);

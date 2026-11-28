@@ -1,7 +1,8 @@
 import { normalizeLang } from "@/i18n/lang";
 import { localizedAlternates } from "@/src/seo/site";
 
-export function generateMetadata({ params }: { params: { lang: string } }) {
+export async function generateMetadata(props: { params: Promise<{ lang: string }> }) {
+  const params = await props.params;
   return { alternates: localizedAlternates(normalizeLang(params.lang), "/contact") };
 }
 

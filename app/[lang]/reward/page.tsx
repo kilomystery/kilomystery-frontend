@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, use } from "react";
 import { useSearchParams } from "next/navigation";
 import { Lang, normalizeLang } from "@/i18n/lang";
 
@@ -17,7 +17,8 @@ type RewardOrder = {
   }>;
 };
 
-export default function RewardPage({ params }: { params: { lang: string } }) {
+export default function RewardPage(props: { params: Promise<{ lang: string }> }) {
+  const params = use(props.params);
   const lang: Lang = normalizeLang(params?.lang);
   const searchParams = useSearchParams();
 

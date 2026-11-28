@@ -375,7 +375,7 @@ const ABOUT_COPY: Record<Lang, CopyPerLang> = {
 
 /* ------------------------------ PAGE ------------------------------ */
 
-export async function generateMetadata({ params }: { params: Promise<{ lang: string }> | { lang: string } }) {
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
   const lang = normalizeLang((await params).lang);
   return {
     alternates: localizedAlternates(lang, "/about"),

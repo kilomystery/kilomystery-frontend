@@ -18,7 +18,8 @@ const titles = {
   de: "Mystery Box nach Gewicht und Explorer Box",
 };
 
-export function generateMetadata({ params }: { params: { lang: string } }): Metadata {
+export async function generateMetadata(props: { params: Promise<{ lang: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const lang = normalizeLang(params.lang);
   const title = titles[lang];
   const alternates = localizedAlternates(lang, "/products");

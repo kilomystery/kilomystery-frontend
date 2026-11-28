@@ -12,11 +12,12 @@ async function getLang(): Promise<Lang> {
   return detectLangFromHeader(al);
 }
 
-export default async function RedirectSlugPage({
-  params,
-}: {
-  params: { slug: string };
-}) {
+export default async function RedirectSlugPage(
+  props: {
+    params: Promise<{ slug: string }>;
+  }
+) {
+  const params = await props.params;
   const slug = (params.slug || "").toLowerCase();
   const cfg = UTM_LINKS[slug];
 

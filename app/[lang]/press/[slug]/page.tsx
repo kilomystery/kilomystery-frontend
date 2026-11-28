@@ -48,11 +48,12 @@ export async function generateStaticParams() {
   return params;
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: { lang: string; slug: string };
-}): Promise<Metadata> {
+export async function generateMetadata(
+  props: {
+    params: Promise<{ lang: string; slug: string }>;
+  }
+): Promise<Metadata> {
+  const params = await props.params;
   const lang: Lang = normalizeLang(params.lang);
   const post = getPressPostBySlug(params.slug, lang);
 
@@ -94,11 +95,12 @@ export async function generateMetadata({
   };
 }
 
-export default async function PressPostPage({
-  params,
-}: {
-  params: { lang: string; slug: string };
-}) {
+export default async function PressPostPage(
+  props: {
+    params: Promise<{ lang: string; slug: string }>;
+  }
+) {
+  const params = await props.params;
   const lang: Lang = normalizeLang(params.lang);
   const post = getPressPostBySlug(params.slug, lang);
 

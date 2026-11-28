@@ -537,11 +537,12 @@ const COPY: Record<
 /* =========================
    METADATA
 ========================= */
-export async function generateMetadata({
-  params,
-}: {
-  params: { lang: string };
-}): Promise<Metadata> {
+export async function generateMetadata(
+  props: {
+    params: Promise<{ lang: string }>;
+  }
+): Promise<Metadata> {
+  const params = await props.params;
   const lang = normLang(params?.lang);
   const c = COPY[lang];
   const url = `${SITE_URL}/${lang}/pacchi-smarriti-amazon`;
@@ -571,11 +572,12 @@ export async function generateMetadata({
 /* =========================
    PAGE
 ========================= */
-export default function PacchiSmarritiAmazonPage({
-  params,
-}: {
-  params: { lang: string };
-}) {
+export default async function PacchiSmarritiAmazonPage(
+  props: {
+    params: Promise<{ lang: string }>;
+  }
+) {
+  const params = await props.params;
   const lang = normLang(params?.lang);
   const c = COPY[lang];
   const pageUrl = `${SITE_URL}/${lang}/pacchi-smarriti-amazon`;

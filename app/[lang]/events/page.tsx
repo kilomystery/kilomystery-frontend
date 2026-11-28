@@ -1,4 +1,5 @@
-"use client";
+"use client";;
+import { use } from "react";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -431,11 +432,12 @@ const EVENTS_COPY: Record<Lang, CopyPerLang> = {
   },
 };
 
-export default function EventsPage({
-  params,
-}: {
-  params: { lang: string };
-}) {
+export default function EventsPage(
+  props: {
+    params: Promise<{ lang: string }>;
+  }
+) {
+  const params = use(props.params);
   const lang: Lang = normalizeLang(params?.lang);
   const t = EVENTS_COPY[lang] ?? EVENTS_COPY.it;
 

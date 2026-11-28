@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, use } from "react";
 import Header from "../../components/Header";
 import { Lang, normalizeLang } from "@/i18n/lang";
 
@@ -248,7 +248,8 @@ function Slide({
   );
 }
 
-export default function UnboxingExperiencePage({ params }: { params: { lang: string } }) {
+export default function UnboxingExperiencePage(props: { params: Promise<{ lang: string }> }) {
+  const params = use(props.params);
   const lang: Lang = normalizeLang(params?.lang);
   const t = COPY[lang] ?? COPY.it;
 

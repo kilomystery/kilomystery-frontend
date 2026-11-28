@@ -2,7 +2,8 @@ import Header from "@/app/components/Header";
 import Footer from "@/app/components/Footer";
 import VerifyForm from "./VerifyForm";
 
-export default function VerifyPage({ params }: { params: { lang: string } }) {
+export default async function VerifyPage(props: { params: Promise<{ lang: string }> }) {
+  const params = await props.params;
   const lang = (params?.lang || "it") as any;
   return (
     <>

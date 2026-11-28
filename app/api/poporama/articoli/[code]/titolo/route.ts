@@ -4,8 +4,9 @@ import { articleByPP, field, updateNode } from "@/app/lib/poporama-shopify";
 import { titleInfo, withTitle } from "@/app/lib/poporama-titles";
 import { jobError } from "@/app/lib/poporama-job-http";
 export const dynamic = "force-dynamic";
-export async function PATCH(request: NextRequest, { params }: { params: { code: string } }) {
-  const unauthorized = await requirePoporamaSession(); if (unauthorized) return unauthorized;
+export async function PATCH(request: NextRequest, props: { params: Promise<{ code: string }> }) {
+  const params = await props.params;
+  const unauthorized = await requirePoporamaSession();if (unauthorized) return unauthorized;
   try {
     const code = params.code.trim().toUpperCase();
     if (!/^PP-\d{6,}$/.test(code)) throw new Error("Codice PP non valido.");

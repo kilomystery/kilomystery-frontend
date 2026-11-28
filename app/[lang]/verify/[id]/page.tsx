@@ -293,7 +293,8 @@ function formatCo2(kg: number) {
   return String(co2).replace(".", ",");
 }
 
-export default function VerifyResultPage({ params }: { params: { lang: string; id: string } }) {
+export default async function VerifyResultPage(props: { params: Promise<{ lang: string; id: string }> }) {
+  const params = await props.params;
   const lang = (params?.lang || "it") as Lang;
   const t = VERIFY_COPY[lang] ?? VERIFY_COPY.it;
 

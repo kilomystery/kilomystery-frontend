@@ -11,7 +11,7 @@ import { BoxQuantity } from "@/app/components/cart/BoxQuantity";
 import type { ShowroomVariant } from "@/app/components/home/types";
 import { BOX_NAME } from "@/app/config/shopifyProducts";
 import { useProductView } from "@/app/lib/tracking/useProductView";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, use } from "react";
 import Image from "next/image";
 import Footer from "../../components/Footer";
 import MysteryShowroom from "../../components/home/MysteryShowroom";
@@ -486,7 +486,8 @@ function ExplorerCard({ lang, t, offer }: { lang: Lang; t: CopyPerLang; offer?: 
   );
 }
 
-export default function ProductsPage({ params }: { params: { lang: string } }) {
+export default function ProductsPage(props: { params: Promise<{ lang: string }> }) {
+  const params = use(props.params);
   const lang: Lang = normalizeLang(params?.lang);
   const t = PRODUCTS_COPY[lang] ?? PRODUCTS_COPY.it;
   const listTrackedRef = useRef<string>("");
