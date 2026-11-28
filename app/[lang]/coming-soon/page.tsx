@@ -49,7 +49,7 @@ const COMING_COPY: Record<Lang, ComingCopyPerLang> = {
     info3Value: "Accesso libero",
     comingTitle: "Cosa stiamo preparando",
     comingItem1:
-      "Nuovi lotti Standard e Premium con selezione migliorata",
+      "Nuovi lotti KiloMystery Box con selezione migliorata",
     comingItem2:
       "Calendario aggiornato degli eventi pop-up e dei corner dal vivo",
     comingItem3:
@@ -85,7 +85,7 @@ const COMING_COPY: Record<Lang, ComingCopyPerLang> = {
     info3Value: "4.3K people",
     comingTitle: "What we’re working on",
     comingItem1:
-      "New Standard and Premium batches with improved selection",
+      "New KiloMystery Box batches with improved selection",
     comingItem2:
       "Updated pop-up events calendar and offline corners",
     comingItem3:
@@ -121,7 +121,7 @@ const COMING_COPY: Record<Lang, ComingCopyPerLang> = {
     info3Value: "4.300 personas",
     comingTitle: "Qué estamos preparando",
     comingItem1:
-      "Nuevos lotes Standard y Premium con una selección mejorada",
+      "Nuevos lotes KiloMystery Box con una selección mejorada",
     comingItem2:
       "Calendario actualizado de eventos pop-up y corners físicos",
     comingItem3:
@@ -159,7 +159,7 @@ const COMING_COPY: Record<Lang, ComingCopyPerLang> = {
     info3Value: "4 300 personnes",
     comingTitle: "Ce que nous préparons",
     comingItem1:
-      "De nouveaux lots Standard et Premium avec une sélection améliorée",
+      "De nouveaux lots KiloMystery Box avec une sélection améliorée",
     comingItem2:
       "Un calendrier à jour de nos événements pop-up et corners physiques",
     comingItem3:
@@ -199,7 +199,7 @@ const COMING_COPY: Record<Lang, ComingCopyPerLang> = {
     info3Value: "4.300 Personen",
     comingTitle: "Woran wir arbeiten",
     comingItem1:
-      "Neue Standard- und Premium-Chargen mit besserer Auswahl",
+      "Neue Chargen der KiloMystery Box mit besserer Auswahl",
     comingItem2:
       "Aktualisierter Kalender für Pop-up-Events und Offline-Corner",
     comingItem3:

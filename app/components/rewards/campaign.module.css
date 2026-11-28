@@ -297,3 +297,8 @@
   .megaSpotlight img { animation:megaVisualIn .7s ease-out both; }
 }
 @keyframes megaVisualIn { from { opacity:.55; transform:scale(1.035); } to { opacity:1; transform:scale(1); } }
+
+.boxArt { display:grid; place-items:center; height:108px; position:relative; overflow:hidden; border-radius:.45rem;
+  background:radial-gradient(ellipse,#684476,#261831 68%,#201628); }
+.boxArt > span { position:absolute; inset:auto; transform:scale(.36); transform-origin:center; }
+@media (min-width:740px) { .boxArt {height:142px} .boxArt > span {transform:scale(.5)} }

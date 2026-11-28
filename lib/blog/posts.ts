@@ -16,11 +16,11 @@ export const BLOG_POSTS: BlogPost[] = [
     },
 
     description: {
-      it: "Tutto quello che devi sapere sulle mystery box: sorpresa, peso, spedizioni, e differenze tra Standard e Premium.",
-      en: "Everything you need to know about mystery boxes: surprise, weight, shipping, and Standard vs Premium.",
-      es: "Todo lo que necesitas saber: sorpresa, peso, envíos y diferencias entre Standard y Premium.",
-      fr: "Tout ce qu’il faut savoir : surprise, poids, livraison, et Standard vs Premium.",
-      de: "Alles Wichtige: Überraschung, Gewicht, Versand und Standard vs Premium.",
+      it: "Tutto quello che devi sapere sulle mystery box: sorpresa, peso, spedizioni, e differenze tra KiloMystery Box.",
+      en: "Everything you need to know about mystery boxes: surprise, weight, shipping, and KiloMystery Box.",
+      es: "Todo lo que necesitas saber: sorpresa, peso, envíos y diferencias entre KiloMystery Box.",
+      fr: "Tout ce qu’il faut savoir : surprise, poids, livraison, et KiloMystery Box.",
+      de: "Alles Wichtige: Überraschung, Gewicht, Versand und KiloMystery Box.",
     },
 
     cover: {
@@ -43,17 +43,13 @@ import ButtonLink from "@/app/components/mdx/ButtonLink";
 # Mystery box: cos’è davvero (e perché piace così tanto)
 
 Le **mystery box** sono scatole “a sorpresa”: scegli una formula (peso/qualità) e ricevi un mix di prodotti selezionati da lotti reali.  
-Con **KiloMystery** il concetto è semplice: **mystery box al kg** (1–10 kg) in due livelli: **Standard** e **Premium**.
+Con **KiloMystery** il concetto è semplice: **mystery box al kg** (1–10 kg).
 
 <Callout title="In breve">
 - Scegli **peso** e **tier**
 - Paghi in checkout Shopify
 - Ricevi **tracking** e consegna
 </Callout>
-
-## Standard vs Premium: differenze reali
-- **Standard**: ottima per iniziare, mix bilanciato.
-- **Premium**: mix più spinto, più probabilità di fascia medio/alta.
 
 ## Quanto peso scegliere?
 - **1–3 kg**: prova rapida
@@ -73,17 +69,13 @@ import ButtonLink from "@/app/components/mdx/ButtonLink";
 # Mystery boxes: what they really are (and why people love them)
 
 **Mystery boxes** are surprise boxes: you choose a format (weight/quality) and receive a curated mix from real lots.  
-With **KiloMystery**, the idea is simple: **mystery boxes by the kilo** (1–10 kg) in two tiers: **Standard** and **Premium**.
+With **KiloMystery**, the idea is simple: **mystery boxes by the kilo** (1–10 kg).
 
 <Callout title="TL;DR">
 - Choose **weight** + **tier**
 - Pay via Shopify checkout
 - Get **tracked shipping**
 </Callout>
-
-## Standard vs Premium: the real difference
-- **Standard**: perfect to start, balanced mix.
-- **Premium**: stronger mix, higher chance of mid/high-tier items.
 
 <ButtonLink href="/en/products" variant="brand">Shop Mystery Boxes</ButtonLink>
 
@@ -98,7 +90,7 @@ import ButtonLink from "@/app/components/mdx/ButtonLink";
 # Mystery boxes: qué son (y por qué enganchan)
 
 Las **mystery boxes** son cajas sorpresa: eliges formato (peso/calidad) y recibes un mix seleccionado.  
-En **KiloMystery** funciona así: **mystery box por kilo** (1–10 kg) en dos niveles: **Standard** y **Premium**.
+En **KiloMystery** funciona así: **mystery box por kilo** (1–10 kg).
 
 <Callout title="Resumen">
 - Elige **peso** + **nivel**
@@ -119,7 +111,7 @@ import ButtonLink from "@/app/components/mdx/ButtonLink";
 # Mystery boxes : c’est quoi (et pourquoi ça plaît)
 
 Les **mystery boxes** sont des boîtes surprise : tu choisis un format (poids/qualité) et tu reçois un mix sélectionné.  
-Avec **KiloMystery** : **mystery box au kilo** (1–10 kg), en **Standard** ou **Premium**.
+Avec **KiloMystery** : **mystery box au kilo** (1–10 kg),.
 
 <Callout title="En bref">
 - Choisis **poids** + **niveau**
@@ -140,7 +132,7 @@ import ButtonLink from "@/app/components/mdx/ButtonLink";
 # Mystery Boxen: was sie sind (und warum sie so beliebt sind)
 
 **Mystery Boxen** sind Überraschungsboxen: du wählst Format (Gewicht/Qualität) und bekommst einen kuratierten Mix.  
-Bei **KiloMystery**: **Mystery Box pro Kilo** (1–10 kg) als **Standard** oder **Premium**.
+Bei **KiloMystery**: **Mystery Box pro Kilo** (1–10 kg).
 
 <Callout title="Kurz gesagt">
 - **Gewicht** + **Tier** wählen
@@ -208,7 +200,6 @@ La sorpresa va bene, le promesse “magiche” no.
 ## 1) Trasparenza: cosa viene dichiarato?
 Cerca sempre:
 - **peso o fascia** chiara (es. 1–10 kg)
-- **tier** (es. Standard / Premium)
 - **policy resi** e condizioni
 - **contatti reali**
 
@@ -297,106 +288,56 @@ Kurze Checkliste, um unseriöse Angebote zu erkennen.
     date: "2026-01-09",
     featured: true,
     tags: ["mystery-box", "guides", "unboxing"],
-
     title: {
-      it: "Standard vs Premium: quale mystery box scegliere?",
-      en: "Standard vs Premium: which mystery box should you choose?",
-      es: "Standard vs Premium: ¿qué mystery box elegir?",
-      fr: "Standard vs Premium : quelle mystery box choisir ?",
-      de: "Standard vs Premium: Welche Mystery Box passt zu dir?",
+      it: "Come scegliere il peso della KiloMystery Box",
+      en: "How to choose your KiloMystery Box weight",
+      es: "Cómo elegir el peso de tu KiloMystery Box",
+      fr: "Comment choisir le poids de ta KiloMystery Box",
+      de: "So wählst du das Gewicht deiner KiloMystery Box",
     },
-
     description: {
-      it: "Differenze reali tra Standard e Premium: per chi sono e come scegliere il peso giusto.",
-      en: "The real differences between Standard and Premium: who they’re for and how to pick the right weight.",
-      es: "Diferencias reales entre Standard y Premium: para quién son y cómo elegir el peso.",
-      fr: "Différences réelles entre Standard et Premium : pour qui et comment choisir le poids.",
-      de: "Echte Unterschiede: Für wen und wie du das Gewicht wählst.",
+      it: "Scegli tra 1, 2, 3, 5 e 10 kg. Puoi combinare più formati nello stesso carrello, per esempio 5 kg e 2 kg per un totale di 7 kg.",
+      en: "Choose 1, 2, 3, 5 or 10 kg. Combine boxes in the same cart, for example 5 kg and 2 kg for a total of 7 kg.",
+      es: "Elige 1, 2, 3, 5 o 10 kg. Combina cajas en el mismo carrito, por ejemplo 5 kg y 2 kg para un total de 7 kg.",
+      fr: "Choisis 1, 2, 3, 5 ou 10 kg. Combine plusieurs box dans ton panier, par exemple 5 kg et 2 kg pour un total de 7 kg.",
+      de: "Wähle 1, 2, 3, 5 oder 10 kg. Kombiniere mehrere Boxen im Warenkorb, etwa 5 kg und 2 kg für insgesamt 7 kg.",
     },
-
-    cover: {
-      src: "/blog/covers/standard-vs-premium.jpg",
-      alt: {
-        it: "Confronto tra mystery box Standard e Premium",
-        en: "Standard vs Premium mystery box comparison",
-        es: "Comparación Standard vs Premium",
-        fr: "Comparaison Standard vs Premium",
-        de: "Vergleich Standard vs Premium",
-      },
-    },
-
     content: {
       it: `
-import Callout from "@/app/components/mdx/Callout";
-import ButtonLink from "@/app/components/mdx/ButtonLink";
-import ArticleCta from "@/app/components/mdx/ArticleCta";
+# Come scegliere il peso della KiloMystery Box
 
-# Standard vs Premium: quale scegliere?
+Scegli tra 1, 2, 3, 5 e 10 kg. Puoi combinare più formati nello stesso carrello, per esempio 5 kg e 2 kg per un totale di 7 kg.
 
-Quello che cambia è la **selezione**:
-- Standard = mix più bilanciato
-- Premium = selezione più spinta
-
-<Callout title="Scelta veloce">
-Vuoi provare? → **Standard**  
-Vuoi un mix più spinto? → **Premium**
-</Callout>
-
-<ButtonLink href="/it/products" variant="brand">Scegli la tua box →</ButtonLink>
 <ArticleCta lang="it" />
-      `.trim(),
-
+`.trim(),
       en: `
-import Callout from "@/app/components/mdx/Callout";
-import ButtonLink from "@/app/components/mdx/ButtonLink";
-import ArticleCta from "@/app/components/mdx/ArticleCta";
+# How to choose your KiloMystery Box weight
 
-# Standard vs Premium: which one should you choose?
+Choose 1, 2, 3, 5 or 10 kg. Combine boxes in the same cart, for example 5 kg and 2 kg for a total of 7 kg.
 
-The difference is the **selection approach**.
-
-<ButtonLink href="/en/products" variant="brand">Pick your Mystery Box →</ButtonLink>
 <ArticleCta lang="en" />
-      `.trim(),
-
+`.trim(),
       es: `
-import Callout from "@/app/components/mdx/Callout";
-import ButtonLink from "@/app/components/mdx/ButtonLink";
-import ArticleCta from "@/app/components/mdx/ArticleCta";
+# Cómo elegir el peso de tu KiloMystery Box
 
-# Standard vs Premium: ¿cuál elegir?
+Elige 1, 2, 3, 5 o 10 kg. Combina cajas en el mismo carrito, por ejemplo 5 kg y 2 kg para un total de 7 kg.
 
-La diferencia real es la selección.
-
-<ButtonLink href="/es/products" variant="brand">Elegir Mystery Box →</ButtonLink>
 <ArticleCta lang="es" />
-      `.trim(),
-
+`.trim(),
       fr: `
-import Callout from "@/app/components/mdx/Callout";
-import ButtonLink from "@/app/components/mdx/ButtonLink";
-import ArticleCta from "@/app/components/mdx/ArticleCta";
+# Comment choisir le poids de ta KiloMystery Box
 
-# Standard vs Premium : que choisir ?
+Choisis 1, 2, 3, 5 ou 10 kg. Combine plusieurs box dans ton panier, par exemple 5 kg et 2 kg pour un total de 7 kg.
 
-La différence : la sélection.
-
-<ButtonLink href="/fr/products" variant="brand">Choisir une Mystery Box →</ButtonLink>
 <ArticleCta lang="fr" />
-      `.trim(),
-
+`.trim(),
       de: `
-import Callout from "@/app/components/mdx/Callout";
-import ButtonLink from "@/app/components/mdx/ButtonLink";
-import ArticleCta from "@/app/components/mdx/ArticleCta";
+# So wählst du das Gewicht deiner KiloMystery Box
 
-# Standard vs Premium: Was passt zu dir?
+Wähle 1, 2, 3, 5 oder 10 kg. Kombiniere mehrere Boxen im Warenkorb, etwa 5 kg und 2 kg für insgesamt 7 kg.
 
-Der Unterschied ist die Auswahl.
-
-<ButtonLink href="/de/products" variant="brand">Mystery Box wählen →</ButtonLink>
 <ArticleCta lang="de" />
-      `.trim(),
+`.trim(),
     },
   },
 ];

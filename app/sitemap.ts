@@ -26,7 +26,12 @@ const PATHS = [
   "/contact",
   "/faq",
   "/mystery-box",
-  "/pacchi-smarriti", // ✅ fondamentale
+  "/pacchi-smarriti",
+  "/pacchi-smarriti-amazon",
+  "/pacchi-smarriti-poste",
+  "/pacchi-non-reclamati",
+  "/resi-ecommerce",
+  "/giacenze-ecommerce",
   "/policy/shipping",
   "/policy/returns",
   "/policy/terms",

@@ -20,3 +20,12 @@ export const SHOPIFY_VARIANTS: Record<Tier, Record<Kg, string>> = {
     10: "52045402702162",
   },
 };
+
+export const BOX_NAME = "KiloMystery Box";
+export const BOX_WEIGHTS: Kg[] = [1, 2, 3, 5, 10];
+export const EXPLORER_ID = "52089141363026";
+// The existing extra attached to the surviving product carries this SKU in Shopify.
+export const EXTRA_KG_ID = "52089042993490";
+export const EXTRA_KG_SKU = "UP-STD-1KG";
+export const LEGACY_EXTRA_ID = "52089042567506";
+export const LEGACY_BOX_IDS = new Set<string>(Object.values(SHOPIFY_VARIANTS.standard));

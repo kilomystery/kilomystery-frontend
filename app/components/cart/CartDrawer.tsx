@@ -7,6 +7,7 @@ import { RewardsLink } from "../rewards/RewardsLink";
 import { euro } from "@/app/lib/rewards/format";
 import { trackAddToCart, trackRemoveFromCart } from "@/app/lib/tracking";
 import { useCart, type CartItem } from "./CartProvider";
+import { ExtraKg, cartItemTitle, cartPurchasedGrams } from "./ExtraKg";
 import styles from "./cart-drawer.module.css";
 
 export function CartDrawer({ lang }: { lang: string }) {
@@ -51,15 +52,16 @@ export function CartDrawer({ lang }: { lang: string }) {
       <div className={styles.body}>
         {items.length ? <>
           <ul className={styles.lines}>{items.map(item => <li key={item.id}>
-            <div><strong>{item.title}</strong><p>{euro(Math.round(item.pricePerKg * item.weightKg * item.qty * 100))}</p></div>
+            <div><strong>{cartItemTitle(item)}</strong><p>{euro(Math.round(item.pricePerKg * item.weightKg * item.qty * 100))}</p></div>
             <div className={styles.controls}>
-              <button type="button" aria-label={`Diminuisci ${item.title}`} onClick={() => change(item, item.qty - 1)}>−</button>
+              <button type="button" aria-label={`Diminuisci ${cartItemTitle(item)}`} onClick={() => change(item, item.qty - 1)}>−</button>
               <output aria-live="polite">{item.qty}</output>
-              <button type="button" aria-label={`Aumenta ${item.title}`} onClick={() => change(item, item.qty + 1)}>+</button>
+              <button type="button" aria-label={`Aumenta ${cartItemTitle(item)}`} onClick={() => change(item, item.qty + 1)}>+</button>
               <button type="button" className={styles.remove} onClick={() => change(item, 0)}>Rimuovi</button>
             </div>
           </li>)}</ul>
-          <RewardsEstimate cart lang={lang} lines={items.map(item => ({ variantId: item.shopifyId, quantity: item.qty }))} />
+          <ExtraKg lang={lang} enabled={cartOpen} />
+          <RewardsEstimate cart purchasedGrams={cartPurchasedGrams(items)} lang={lang} lines={items.map(item => ({ variantId: item.shopifyId, quantity: item.qty }))} />
         </> : <p>Il carrello è vuoto.</p>}
       </div>
       <footer className={styles.footer}>

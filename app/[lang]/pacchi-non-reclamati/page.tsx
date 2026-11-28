@@ -1,3 +1,4 @@
+import { boxCollectionJsonLd } from "@/app/lib/box-structured-data";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Footer from "../../components/Footer";
@@ -15,31 +16,6 @@ function normLang(l: string): Lang {
 }
 
 type FAQ = { q: string; a: string };
-
-const CURRENCY = "EUR";
-const WEIGHTS = [1, 2, 3, 5, 10] as const;
-type Kg = (typeof WEIGHTS)[number];
-
-const PRICE_TABLE: Record<"std" | "prm", Record<Kg, { total: number; compareAt: number }>> = {
-  std: {
-    1: { total: 22.99, compareAt: 25.9 },
-    2: { total: 44.88, compareAt: 51.8 },
-    3: { total: 65.28, compareAt: 77.7 },
-    5: { total: 105.35, compareAt: 129.5 },
-    10: { total: 201.5, compareAt: 259.0 },
-  },
-  prm: {
-    1: { total: 26.9, compareAt: 29.9 },
-    2: { total: 51.12, compareAt: 59.8 },
-    3: { total: 74.25, compareAt: 89.7 },
-    5: { total: 118.35, compareAt: 149.5 },
-    10: { total: 215.2, compareAt: 299.0 },
-  },
-};
-
-function perKg(total: number, kg: number) {
-  return Math.round((total / kg) * 100) / 100;
-}
 
 function webPageJsonLd(args: { siteUrl: string; lang: Lang; title: string; description: string }) {
   const { siteUrl, lang, title, description } = args;
@@ -104,184 +80,7 @@ function webPageJsonLd(args: { siteUrl: string; lang: Lang; title: string; descr
   };
 }
 
-function productJsonLd(args: { siteUrl: string; lang: Lang; tier: "Standard" | "Premium" }) {
-  const { siteUrl, lang, tier } = args;
 
-  const tab = tier === "Standard" ? "std" : "prm";
-  const pageUrl = `${siteUrl}/${lang}/pacchi-non-reclamati`;
-  const tierAnchor =
-    tier === "Standard"
-      ? `${siteUrl}/${lang}/products#buy-standard-10`
-      : `${siteUrl}/${lang}/products#buy-premium-10`;
-
-  const offers = WEIGHTS.map((kg) => {
-    const p = PRICE_TABLE[tab][kg];
-    return {
-      "@type": "Offer",
-      url: tierAnchor,
-      priceCurrency: CURRENCY,
-      price: p.total,
-      availability: "https://schema.org/InStock",
-      itemCondition: "https://schema.org/NewCondition",
-      eligibleQuantity: { "@type": "QuantitativeValue", value: kg, unitText: "kg" },
-      priceSpecification: [
-        {
-          "@type": "UnitPriceSpecification",
-          priceCurrency: CURRENCY,
-          price: p.total,
-          unitText: `${kg} kg`,
-        },
-        {
-          "@type": "UnitPriceSpecification",
-          priceCurrency: CURRENCY,
-          price: perKg(p.total, kg),
-          referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitText: "kg" },
-          unitText: "per kg",
-        },
-      ],
-    };
-  });
-
-  const lowPrice = Math.min(...WEIGHTS.map((kg) => PRICE_TABLE[tab][kg].total));
-  const highPrice = Math.max(...WEIGHTS.map((kg) => PRICE_TABLE[tab][kg].total));
-
-  const descByLang: Record<Lang, Record<"Standard" | "Premium", string>> = {
-    it: {
-      Standard:
-        "Pacchi non reclamati in formato Standard: contenuto variabile a sorpresa, box sigillata con ID lotto e data, peso 1–10 kg.",
-      Premium:
-        "Pacchi non reclamati in formato Premium: contenuto variabile a sorpresa, box sigillata con ID lotto e data, peso 1–10 kg.",
-    },
-    en: {
-      Standard:
-        "Unclaimed parcels in Standard tier: variable surprise contents, sealed box with batch ID and date, 1–10 kg formats.",
-      Premium:
-        "Unclaimed parcels in Premium tier: variable surprise contents, sealed box with batch ID and date, 1–10 kg formats.",
-    },
-    es: {
-      Standard:
-        "Paquetes no reclamados en formato Standard: contenido sorpresa variable, caja precintada con ID de lote y fecha, 1–10 kg.",
-      Premium:
-        "Paquetes no reclamados en formato Premium: contenido sorpresa variable, caja precintada con ID de lote y fecha, 1–10 kg.",
-    },
-    fr: {
-      Standard:
-        "Colis non réclamés Standard : contenu surprise variable, box scellée avec ID de lot et date, formats 1–10 kg.",
-      Premium:
-        "Colis non réclamés Premium : contenu surprise variable, box scellée avec ID de lot et date, formats 1–10 kg.",
-    },
-    de: {
-      Standard:
-        "Nicht abgeholte Pakete (Standard): variabler Überraschungsinhalt, versiegelte Box mit Posten-ID und Datum, 1–10 kg.",
-      Premium:
-        "Nicht abgeholte Pakete (Premium): variabler Überraschungsinhalt, versiegelte Box mit Posten-ID und Datum, 1–10 kg.",
-    },
-  };
-
-  const nameByLang: Record<Lang, Record<"Standard" | "Premium", string>> = {
-    it: {
-      Standard: "KiloMystery Standard · Pacchi Non Reclamati (1–10 kg)",
-      Premium: "KiloMystery Premium · Pacchi Non Reclamati (1–10 kg)",
-    },
-    en: {
-      Standard: "KiloMystery Standard · Unclaimed Parcels (1–10 kg)",
-      Premium: "KiloMystery Premium · Unclaimed Parcels (1–10 kg)",
-    },
-    es: {
-      Standard: "KiloMystery Standard · Paquetes No Reclamados (1–10 kg)",
-      Premium: "KiloMystery Premium · Paquetes No Reclamados (1–10 kg)",
-    },
-    fr: {
-      Standard: "KiloMystery Standard · Colis Non Réclamés (1–10 kg)",
-      Premium: "KiloMystery Premium · Colis Non Réclamés (1–10 kg)",
-    },
-    de: {
-      Standard: "KiloMystery Standard · Nicht Abgeholte Pakete (1–10 kg)",
-      Premium: "KiloMystery Premium · Nicht Abgeholte Pakete (1–10 kg)",
-    },
-  };
-
-  return {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: nameByLang[lang][tier],
-    description: descByLang[lang][tier],
-    brand: { "@type": "Brand", name: "KiloMystery" },
-    url: pageUrl,
-    offers: {
-      "@type": "AggregateOffer",
-      url: tierAnchor,
-      priceCurrency: CURRENCY,
-      lowPrice,
-      highPrice,
-      offerCount: WEIGHTS.length,
-      offers,
-    },
-    additionalProperty: [
-      { "@type": "PropertyValue", name: "Tier", value: tier },
-      { "@type": "PropertyValue", name: "Weight options", value: "1, 2, 3, 5, 10 kg" },
-      { "@type": "PropertyValue", name: "Format", value: "Surprise / variable contents" },
-      { "@type": "PropertyValue", name: "Net weight tolerance", value: "±3%" },
-      { "@type": "PropertyValue", name: "Batch seal", value: "Batch ID + date" },
-    ],
-  };
-}
-
-function itemListJsonLd(args: { siteUrl: string; lang: Lang }) {
-  const { siteUrl, lang } = args;
-
-  const listNameByLang: Record<Lang, string> = {
-    it: "KiloMystery — Pacchi Non Reclamati (Standard & Premium) — formati e prezzi",
-    en: "KiloMystery — Unclaimed Parcels (Standard & Premium) — formats and pricing",
-    es: "KiloMystery — Paquetes No Reclamados (Standard & Premium) — formatos y precios",
-    fr: "KiloMystery — Colis Non Réclamés (Standard & Premium) — formats et prix",
-    de: "KiloMystery — Nicht Abgeholte Pakete (Standard & Premium) — Formate und Preise",
-  };
-
-  const items: any[] = [];
-  let pos = 1;
-
-  for (const tier of ["Standard", "Premium"] as const) {
-    const tab = tier === "Standard" ? "std" : "prm";
-    const tierAnchor =
-      tier === "Standard"
-        ? `${siteUrl}/${lang}/products#buy-standard-10`
-        : `${siteUrl}/${lang}/products#buy-premium-10`;
-
-    for (const kg of WEIGHTS) {
-      const total = PRICE_TABLE[tab][kg].total;
-      items.push({
-        "@type": "ListItem",
-        position: pos++,
-        url: tierAnchor,
-        name: `${tier} · ${kg} kg`,
-        item: {
-          "@type": "Product",
-          name: `${tier} · ${kg} kg`,
-          brand: { "@type": "Brand", name: "KiloMystery" },
-          offers: {
-            "@type": "Offer",
-            url: tierAnchor,
-            priceCurrency: CURRENCY,
-            price: total,
-            availability: "https://schema.org/InStock",
-            itemCondition: "https://schema.org/NewCondition",
-            eligibleQuantity: { "@type": "QuantitativeValue", value: kg, unitText: "kg" },
-          },
-        },
-      });
-    }
-  }
-
-  return {
-    "@context": "https://schema.org",
-    "@type": "ItemList",
-    name: listNameByLang[lang],
-    itemListOrder: "https://schema.org/ItemListUnordered",
-    numberOfItems: items.length,
-    itemListElement: items,
-  };
-}
 
 const COPY: Record<
   Lang,
@@ -316,15 +115,15 @@ const COPY: Record<
   it: {
     title: "Pacchi non reclamati: cosa sono e dove finiscono | KiloMystery",
     description:
-      "Cerchi pacchi non reclamati o pacchi non ritirati? Scopri cosa significa, perché succede e acquista box sorpresa Standard/Premium da 1 a 10 kg.",
+      "Cerchi pacchi non reclamati o pacchi non ritirati? Scopri cosa significa, perché succede e acquista box sorpresa KiloMystery Box da 1 a 10 kg.",
     h1: "Pacchi non reclamati: cosa sono e come funzionano",
     intro:
       "I pacchi non reclamati sono spedizioni che non vengono ritirate o che restano in giacenza fino alla scadenza dei tempi previsti. In molti casi entrano in flussi di rientro, stock o liquidazione. Qui trovi una guida chiara e un accesso diretto ai formati disponibili.",
     venditaTitle: "Vendita pacchi non reclamati: formati e prezzi",
     venditaIntro:
-      "Su KiloMystery puoi acquistare box sorpresa al kg scegliendo Standard o Premium. Il contenuto è variabile: la trasparenza è nel processo, non nella promessa di articoli specifici.",
+      "Su KiloMystery puoi acquistare box sorpresa al kg. Il contenuto è variabile: la trasparenza è nel processo, non nella promessa di articoli specifici.",
     venditaBullets: [
-      "Standard e Premium: due livelli di selezione, stesso formato sorpresa.",
+
       "Formati da 1, 2, 3, 5, 10 kg con prezzi chiari.",
       "Peso netto con tolleranza ±3% e sigillo con ID lotto e data.",
       "Spedizione tracciata quando disponibile secondo policy.",
@@ -344,7 +143,7 @@ const COPY: Record<
       "Sì, quando i pacchi provengono da processi di liquidazione o gestione stock e non sono più trattati come normali consegne reclamabili. Conta acquistare da realtà trasparenti e senza promesse irrealistiche.",
     shopTitle: "Acquista ora (box sorpresa al kg)",
     shopIntro:
-      "Scegli Standard o Premium e seleziona il peso. Qui sotto trovi i prodotti acquistabili direttamente.",
+      "Scegli KiloMystery Box e seleziona il peso. Qui sotto trovi i prodotti acquistabili direttamente.",
     linksTitle: "Link interni utili",
     linksBody:
       "Per approfondire il tema e rafforzare fiducia, usa questi link interni:",
@@ -394,15 +193,15 @@ const COPY: Record<
   en: {
     title: "Unclaimed parcels: what they are and where they end up | KiloMystery",
     description:
-      "Looking for unclaimed parcels or uncollected shipments? Learn what they are, why they happen, and shop Standard/Premium surprise boxes from 1 to 10 kg.",
+      "Looking for unclaimed parcels or uncollected shipments? Learn what they are, why they happen, and shop KiloMystery Box surprise boxes from 1 to 10 kg.",
     h1: "Unclaimed parcels: what they are and how they work",
     intro:
       "Unclaimed parcels are shipments that are not collected or remain in storage until deadlines expire. In many cases they enter return, stock, or liquidation flows. This page explains it clearly and gives direct access to available formats.",
     venditaTitle: "Unclaimed parcels for sale: formats and pricing",
     venditaIntro:
-      "On KiloMystery you can buy kilo-based surprise boxes by choosing Standard or Premium. Contents vary: transparency is in the process, not in promises of specific items.",
+      "On KiloMystery you can buy kilo-based surprise boxes by choosing KiloMystery Box. Contents vary: transparency is in the process, not in promises of specific items.",
     venditaBullets: [
-      "Standard and Premium: two tiers, same surprise format.",
+
       "1, 2, 3, 5, 10 kg options with clear pricing.",
       "Net weight with ±3% tolerance and sealed batch ID/date.",
       "Tracked shipping when available according to policy.",
@@ -422,7 +221,7 @@ const COPY: Record<
       "Yes, when parcels come from liquidation or stock-management processes and are no longer treated as standard reclaimable deliveries. Choose transparent sellers and avoid unrealistic promises.",
     shopTitle: "Shop now (kilo surprise boxes)",
     shopIntro:
-      "Choose Standard or Premium and select the weight. You can shop directly below.",
+      "Choose KiloMystery Box and select the weight. You can shop directly below.",
     linksTitle: "Helpful internal links",
     linksBody: "Use these links for more details and internal context:",
     links: [
@@ -471,15 +270,15 @@ const COPY: Record<
   es: {
     title: "Paquetes no reclamados: qué son y dónde terminan | KiloMystery",
     description:
-      "¿Buscas paquetes no reclamados o envíos no recogidos? Descubre qué son, por qué ocurre y compra cajas sorpresa Standard/Premium de 1 a 10 kg.",
+      "¿Buscas paquetes no reclamados o envíos no recogidos? Descubre qué son, por qué ocurre y compra cajas sorpresa KiloMystery Box de 1 a 10 kg.",
     h1: "Paquetes no reclamados: qué son y cómo funcionan",
     intro:
       "Los paquetes no reclamados son envíos que no se recogen o que permanecen en almacén hasta que expiran los plazos. En muchos casos pasan a flujos de devolución, stock o liquidación.",
     venditaTitle: "Venta de paquetes no reclamados: formatos y precios",
     venditaIntro:
-      "En KiloMystery puedes comprar cajas sorpresa por kilo eligiendo Standard o Premium. El contenido es variable: la transparencia está en el proceso, no en promesas de artículos concretos.",
+      "En KiloMystery puedes comprar cajas sorpresa por kilo eligiendo KiloMystery Box. El contenido es variable: la transparencia está en el proceso, no en promesas de artículos concretos.",
     venditaBullets: [
-      "Standard y Premium: dos niveles, mismo formato sorpresa.",
+
       "Formatos de 1, 2, 3, 5, 10 kg con precios claros.",
       "Peso neto ±3% y sello con ID de lote y fecha.",
       "Envío con seguimiento cuando esté disponible.",
@@ -498,7 +297,7 @@ const COPY: Record<
     legalBody:
       "Sí, cuando proceden de procesos de liquidación o gestión de stock y ya no se tratan como entregas normales reclamables.",
     shopTitle: "Compra ahora (cajas sorpresa por kilo)",
-    shopIntro: "Elige Standard o Premium y selecciona el peso. Puedes comprar aquí abajo.",
+    shopIntro: "Elige KiloMystery Box y selecciona el peso. Puedes comprar aquí abajo.",
     linksTitle: "Enlaces internos útiles",
     linksBody: "Usa estos enlaces para profundizar:",
     links: [
@@ -547,15 +346,15 @@ const COPY: Record<
   fr: {
     title: "Colis non réclamés : définition et destination | KiloMystery",
     description:
-      "Tu cherches colis non réclamés ou envois non récupérés ? Découvre ce que c’est et achète des box surprise Standard/Premium de 1 à 10 kg.",
+      "Tu cherches colis non réclamés ou envois non récupérés ? Découvre ce que c’est et achète des box surprise KiloMystery Box de 1 à 10 kg.",
     h1: "Colis non réclamés : ce que c’est et comment ça fonctionne",
     intro:
       "Les colis non réclamés sont des envois qui ne sont pas récupérés ou qui restent en instance jusqu’à expiration des délais. Ils peuvent ensuite entrer dans des flux de retour, de stock ou de liquidation.",
     venditaTitle: "Vente de colis non réclamés : formats et prix",
     venditaIntro:
-      "Sur KiloMystery, tu peux acheter des box surprise au kilo en choisissant Standard ou Premium. Le contenu est variable : la transparence est dans le processus.",
+      "Sur KiloMystery, tu peux acheter des box surprise au kilo en choisissant KiloMystery Box. Le contenu est variable : la transparence est dans le processus.",
     venditaBullets: [
-      "Standard et Premium : deux niveaux, même format surprise.",
+
       "Formats 1, 2, 3, 5, 10 kg avec prix clairs.",
       "Poids net ±3 % et scellé avec ID de lot et date.",
       "Livraison suivie quand disponible.",
@@ -574,7 +373,7 @@ const COPY: Record<
     legalBody:
       "Oui, lorsqu’ils proviennent de processus de liquidation ou de gestion de stock et qu’ils ne sont plus traités comme des livraisons standard réclamables.",
     shopTitle: "Acheter maintenant (box surprise au kilo)",
-    shopIntro: "Choisis Standard ou Premium et le poids. Achat direct ci-dessous.",
+    shopIntro: "Choisis KiloMystery Box et le poids. Achat direct ci-dessous.",
     linksTitle: "Liens internes utiles",
     linksBody: "Utilise ces liens pour approfondir :",
     links: [
@@ -623,15 +422,15 @@ const COPY: Record<
   de: {
     title: "Nicht abgeholte Pakete: was sie sind und wohin sie gehen | KiloMystery",
     description:
-      "Suchst du nicht abgeholte Pakete oder nicht abgeholte Sendungen? Erfahre, was das ist, und kaufe Standard/Premium-Überraschungsboxen von 1 bis 10 kg.",
+      "Suchst du nicht abgeholte Pakete oder nicht abgeholte Sendungen? Erfahre, was das ist, und kaufe KiloMystery Box-Überraschungsboxen von 1 bis 10 kg.",
     h1: "Nicht abgeholte Pakete: was sie sind und wie sie funktionieren",
     intro:
       "Nicht abgeholte Pakete sind Sendungen, die nicht abgeholt werden oder bis zum Ablauf der Fristen in Lagerung bleiben. Sie können danach in Rücklauf-, Lager- oder Liquidationsprozesse übergehen.",
     venditaTitle: "Nicht abgeholte Pakete kaufen: Formate und Preise",
     venditaIntro:
-      "Bei KiloMystery kannst du Kilo-Überraschungsboxen als Standard oder Premium kaufen. Der Inhalt ist variabel; die Transparenz liegt im Prozess.",
+      "Bei KiloMystery kannst du Kilo-Überraschungsboxen als KiloMystery Box kaufen. Der Inhalt ist variabel; die Transparenz liegt im Prozess.",
     venditaBullets: [
-      "Standard und Premium: zwei Stufen, gleiches Überraschungsformat.",
+      "KiloMystery Box: zwei Stufen, gleiches Überraschungsformat.",
       "1, 2, 3, 5, 10 kg Formate mit klaren Preisen.",
       "Nettogewicht ±3 % und Siegel mit Posten-ID und Datum.",
       "Sendungsverfolgung, wenn verfügbar.",
@@ -650,7 +449,7 @@ const COPY: Record<
     legalBody:
       "Ja, wenn die Pakete aus Liquidations- oder Lagerbestandsprozessen stammen und nicht mehr als normale reklamierbare Lieferungen behandelt werden.",
     shopTitle: "Jetzt kaufen (Kilo-Überraschungsboxen)",
-    shopIntro: "Wähle Standard oder Premium und das Gewicht. Direkt unten kaufen.",
+    shopIntro: "Wähle KiloMystery Box und das Gewicht. Direkt unten kaufen.",
     linksTitle: "Nützliche interne Links",
     linksBody: "Nutze diese Links für mehr Kontext:",
     links: [
@@ -763,9 +562,7 @@ export default function PacchiNonReclamatiPage({
     description: c.description,
   });
 
-  const productStdLd = productJsonLd({ siteUrl: SITE_URL, lang, tier: "Standard" });
-  const productPrmLd = productJsonLd({ siteUrl: SITE_URL, lang, tier: "Premium" });
-  const itemListLd = itemListJsonLd({ siteUrl: SITE_URL, lang });
+  const itemListLd = boxCollectionJsonLd(SITE_URL, lang);
 
   return (
     <>
@@ -775,8 +572,6 @@ export default function PacchiNonReclamatiPage({
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(webPageLd) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productStdLd) }} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productPrmLd) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListLd) }} />
 
         <header className="max-w-3xl">

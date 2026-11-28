@@ -20,7 +20,7 @@ const COPY: Record<Lang, Copy> = {
     title: "FAQ — Mystery Box KiloMystery",
     subtitle: "Risposte chiare alle domande più comuni su mystery box, spedizioni e resi.",
     intro1:
-      "Qui trovi tutte le risposte su come funzionano le nostre mystery box (Standard e Premium), i pesi disponibili e cosa aspettarti dall’esperienza di unboxing.",
+      "Qui trovi tutte le risposte su come funzionano le nostre mystery box , i pesi disponibili e cosa aspettarti dall’esperienza di unboxing.",
     intro2:
       "Se cerchi “mystery box” o “scatola sorpresa” e vuoi capire bene prima di acquistare, questa pagina è fatta apposta per te.",
     ctaProducts: "Vai ai prodotti",
@@ -31,7 +31,7 @@ const COPY: Record<Lang, Copy> = {
     title: "FAQ — KiloMystery Mystery Boxes",
     subtitle: "Clear answers about mystery boxes, shipping and returns.",
     intro1:
-      "Here you’ll find everything you need to know about our mystery boxes (Standard & Premium), available weights and the unboxing experience.",
+      "Here you’ll find everything you need to know about our mystery boxes , available weights and the unboxing experience.",
     intro2:
       "If you searched for “mystery box” or “surprise box” and want to understand everything before buying, this page is for you.",
     ctaProducts: "See products",
@@ -42,7 +42,7 @@ const COPY: Record<Lang, Copy> = {
     title: "FAQ — Mystery Boxes KiloMystery",
     subtitle: "Respuestas claras sobre mystery boxes, envíos y devoluciones.",
     intro1:
-      "Aquí encuentras información sobre nuestras mystery boxes (Standard y Premium), pesos disponibles y la experiencia de unboxing.",
+      "Aquí encuentras información sobre nuestras mystery boxes , pesos disponibles y la experiencia de unboxing.",
     intro2:
       "Si buscabas “mystery box” o “caja sorpresa”, esta página te ayuda a decidir antes de comprar.",
     ctaProducts: "Ver productos",
@@ -53,7 +53,7 @@ const COPY: Record<Lang, Copy> = {
     title: "FAQ — Mystery Boxes KiloMystery",
     subtitle: "Réponses claires sur les mystery boxes, la livraison et les retours.",
     intro1:
-      "Tout ce qu’il faut savoir sur nos mystery boxes (Standard & Premium), les poids disponibles et l’expérience d’unboxing.",
+      "Tout ce qu’il faut savoir sur nos mystery boxes , les poids disponibles et l’expérience d’unboxing.",
     intro2:
       "Si vous avez recherché “mystery box” ou “boîte surprise”, cette page vous aide avant d’acheter.",
     ctaProducts: "Voir les produits",
@@ -64,7 +64,7 @@ const COPY: Record<Lang, Copy> = {
     title: "FAQ — KiloMystery Mystery Boxen",
     subtitle: "Klare Antworten zu Mystery Boxen, Versand und Rückgabe.",
     intro1:
-      "Hier findest du Infos zu unseren Mystery Boxen (Standard & Premium), Gewichten und dem Unboxing-Erlebnis.",
+      "Hier findest du Infos zu unseren Mystery Boxen , Gewichten und dem Unboxing-Erlebnis.",
     intro2:
       "Wenn du nach “Mystery Box” gesucht hast und erst alles verstehen willst: Diese Seite ist für dich.",
     ctaProducts: "Zu den Produkten",
@@ -136,14 +136,14 @@ export default async function FAQPage({
 
           <p className="text-white/70">
             {lang === "it"
-              ? "Scegli Standard o Premium e il peso che preferisci: 1 kg, 2 kg, 3 kg, 5 kg o 10 kg."
+              ? "Scegli KiloMystery Box e il peso che preferisci: 1 kg, 2 kg, 3 kg, 5 kg o 10 kg."
               : lang === "en"
-              ? "Choose Standard or Premium and your preferred weight: 1 kg, 2 kg, 3 kg, 5 kg or 10 kg."
+              ? "Choose KiloMystery Box and your preferred weight: 1 kg, 2 kg, 3 kg, 5 kg or 10 kg."
               : lang === "es"
-              ? "Elige Standard o Premium y el peso: 1 kg, 2 kg, 3 kg, 5 kg o 10 kg."
+              ? "Elige KiloMystery Box y el peso: 1 kg, 2 kg, 3 kg, 5 kg o 10 kg."
               : lang === "fr"
-              ? "Choisis Standard ou Premium et le poids : 1 kg, 2 kg, 3 kg, 5 kg ou 10 kg."
-              : "Wähle Standard oder Premium und dein Gewicht: 1 kg, 2 kg, 3 kg, 5 kg oder 10 kg."}
+              ? "Choisis KiloMystery Box et le poids : 1 kg, 2 kg, 3 kg, 5 kg ou 10 kg."
+              : "Wähle KiloMystery Box und dein Gewicht: 1 kg, 2 kg, 3 kg, 5 kg oder 10 kg."}
           </p>
 
           <div className="mt-4">

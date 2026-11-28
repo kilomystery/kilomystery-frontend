@@ -1,3 +1,4 @@
+import { boxCollectionJsonLd } from "@/app/lib/box-structured-data";
 // app/[lang]/pacchi-smarriti-poste/page.tsx
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -20,31 +21,6 @@ type FAQ = { q: string; a: string };
 /* =========================
    SEO DATA (server-side)
 ========================= */
-const CURRENCY = "EUR";
-const WEIGHTS = [1, 2, 3, 5, 10] as const;
-type Kg = (typeof WEIGHTS)[number];
-
-const PRICE_TABLE: Record<"std" | "prm", Record<Kg, { total: number; compareAt: number }>> = {
-  std: {
-    1: { total: 22.99, compareAt: 25.9 },
-    2: { total: 44.88, compareAt: 51.8 },
-    3: { total: 65.28, compareAt: 77.7 },
-    5: { total: 105.35, compareAt: 129.5 },
-    10: { total: 201.5, compareAt: 259.0 },
-  },
-  prm: {
-    1: { total: 26.9, compareAt: 29.9 },
-    2: { total: 51.12, compareAt: 59.8 },
-    3: { total: 74.25, compareAt: 89.7 },
-    5: { total: 118.35, compareAt: 149.5 },
-    10: { total: 215.2, compareAt: 299.0 },
-  },
-};
-
-function perKg(total: number, kg: number) {
-  return Math.round((total / kg) * 100) / 100;
-}
-
 function webPageJsonLd(args: { siteUrl: string; lang: Lang; title: string; description: string }) {
   const { siteUrl, lang, title, description } = args;
   const url = `${siteUrl}/${lang}/pacchi-smarriti-poste`;
@@ -103,182 +79,7 @@ function webPageJsonLd(args: { siteUrl: string; lang: Lang; title: string; descr
   };
 }
 
-function productJsonLd(args: { siteUrl: string; lang: Lang; tier: "Standard" | "Premium" }) {
-  const { siteUrl, lang, tier } = args;
 
-  const tab = tier === "Standard" ? "std" : "prm";
-  const pageUrl = `${siteUrl}/${lang}/pacchi-smarriti-poste`;
-
-  // ✅ Offer URL: deep link conversione su products (10kg)
-  const tierAnchor =
-    tier === "Standard"
-      ? `${siteUrl}/${lang}/products#buy-standard-10`
-      : `${siteUrl}/${lang}/products#buy-premium-10`;
-
-  const offers = WEIGHTS.map((kg) => {
-    const p = PRICE_TABLE[tab][kg];
-    return {
-      "@type": "Offer",
-      url: tierAnchor,
-      priceCurrency: CURRENCY,
-      price: p.total,
-      availability: "https://schema.org/InStock",
-      itemCondition: "https://schema.org/NewCondition",
-      eligibleQuantity: { "@type": "QuantitativeValue", value: kg, unitText: "kg" },
-      priceSpecification: [
-        {
-          "@type": "UnitPriceSpecification",
-          priceCurrency: CURRENCY,
-          price: p.total,
-          unitText: `${kg} kg`,
-        },
-        {
-          "@type": "UnitPriceSpecification",
-          priceCurrency: CURRENCY,
-          price: perKg(p.total, kg),
-          referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitText: "kg" },
-          unitText: "per kg",
-        },
-      ],
-    };
-  });
-
-  const lowPrice = Math.min(...WEIGHTS.map((kg) => PRICE_TABLE[tab][kg].total));
-  const highPrice = Math.max(...WEIGHTS.map((kg) => PRICE_TABLE[tab][kg].total));
-
-  const descByLang: Record<Lang, Record<"Standard" | "Premium", string>> = {
-    it: {
-      Standard:
-        "Pacchi smarriti (intento Poste) in formato Standard: contenuto variabile a sorpresa, box sigillata con ID lotto e data, peso 1–10 kg.",
-      Premium:
-        "Pacchi smarriti (intento Poste) in formato Premium: contenuto variabile a sorpresa, box sigillata con ID lotto e data, peso 1–10 kg.",
-    },
-    en: {
-      Standard:
-        "Poste-style lost parcels in Standard tier: variable surprise contents, sealed box with batch ID and date, 1–10 kg formats.",
-      Premium:
-        "Poste-style lost parcels in Premium tier: variable surprise contents, sealed box with batch ID and date, 1–10 kg formats.",
-    },
-    es: {
-      Standard:
-        "Paquetes perdidos (intención Poste) Standard: contenido sorpresa variable, caja precintada con ID de lote y fecha, 1–10 kg.",
-      Premium:
-        "Paquetes perdidos (intención Poste) Premium: contenido sorpresa variable, caja precintada con ID de lote y fecha, 1–10 kg.",
-    },
-    fr: {
-      Standard:
-        "Colis perdus (intention Poste) Standard : contenu surprise variable, box scellée avec ID de lot et date, formats 1–10 kg.",
-      Premium:
-        "Colis perdus (intention Poste) Premium : contenu surprise variable, box scellée avec ID de lot et date, formats 1–10 kg.",
-    },
-    de: {
-      Standard:
-        "Poste-ähnliche verlorene Pakete (Standard): variabler Überraschungsinhalt, versiegelte Box mit Posten-ID und Datum, 1–10 kg.",
-      Premium:
-        "Poste-ähnliche verlorene Pakete (Premium): variabler Überraschungsinhalt, versiegelte Box mit Posten-ID und Datum, 1–10 kg.",
-    },
-  };
-
-  const nameByLang: Record<Lang, Record<"Standard" | "Premium", string>> = {
-    it: {
-      Standard: "KiloMystery Standard · Pacchi Smarriti Poste (1–10 kg)",
-      Premium: "KiloMystery Premium · Pacchi Smarriti Poste (1–10 kg)",
-    },
-    en: {
-      Standard: "KiloMystery Standard · Poste Lost Parcels (1–10 kg)",
-      Premium: "KiloMystery Premium · Poste Lost Parcels (1–10 kg)",
-    },
-    es: {
-      Standard: "KiloMystery Standard · Paquetes Perdidos Poste (1–10 kg)",
-      Premium: "KiloMystery Premium · Paquetes Perdidos Poste (1–10 kg)",
-    },
-    fr: {
-      Standard: "KiloMystery Standard · Colis Perdus Poste (1–10 kg)",
-      Premium: "KiloMystery Premium · Colis Perdus Poste (1–10 kg)",
-    },
-    de: {
-      Standard: "KiloMystery Standard · Poste Verlorene Pakete (1–10 kg)",
-      Premium: "KiloMystery Premium · Poste Verlorene Pakete (1–10 kg)",
-    },
-  };
-
-  return {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: nameByLang[lang][tier],
-    description: descByLang[lang][tier],
-    brand: { "@type": "Brand", name: "KiloMystery" },
-    url: pageUrl,
-    offers: {
-      "@type": "AggregateOffer",
-      url: tierAnchor,
-      priceCurrency: CURRENCY,
-      lowPrice,
-      highPrice,
-      offerCount: WEIGHTS.length,
-      offers,
-    },
-    additionalProperty: [
-      { "@type": "PropertyValue", name: "Tier", value: tier },
-      { "@type": "PropertyValue", name: "Weight options", value: "1, 2, 3, 5, 10 kg" },
-      { "@type": "PropertyValue", name: "Format", value: "Surprise / variable contents" },
-      { "@type": "PropertyValue", name: "Net weight tolerance", value: "±3%" },
-      { "@type": "PropertyValue", name: "Batch seal", value: "Batch ID + date" },
-    ],
-  };
-}
-
-function itemListJsonLd(args: { siteUrl: string; lang: Lang }) {
-  const { siteUrl, lang } = args;
-  const pageUrl = `${siteUrl}/${lang}/pacchi-smarriti-poste`;
-
-  const listNameByLang: Record<Lang, string> = {
-    it: "KiloMystery — Pacchi Smarriti Poste (Standard & Premium) — formati e prezzi",
-    en: "KiloMystery — Poste Lost Parcels (Standard & Premium) — formats and pricing",
-    es: "KiloMystery — Paquetes Perdidos Poste (Standard & Premium) — formatos y precios",
-    fr: "KiloMystery — Colis Perdus Poste (Standard & Premium) — formats et prix",
-    de: "KiloMystery — Poste Verlorene Pakete (Standard & Premium) — Formate und Preise",
-  };
-
-  const items: any[] = [];
-  let pos = 1;
-
-  for (const tier of ["Standard", "Premium"] as const) {
-    const tab = tier === "Standard" ? "std" : "prm";
-    for (const kg of WEIGHTS) {
-      const total = PRICE_TABLE[tab][kg].total;
-      items.push({
-        "@type": "ListItem",
-        position: pos++,
-        url: pageUrl,
-        name: `${tier} · ${kg} kg`,
-        item: {
-          "@type": "Product",
-          name: `${tier} · ${kg} kg`,
-          brand: { "@type": "Brand", name: "KiloMystery" },
-          offers: {
-            "@type": "Offer",
-            url: `${siteUrl}/${lang}/products`,
-            priceCurrency: CURRENCY,
-            price: total,
-            availability: "https://schema.org/InStock",
-            itemCondition: "https://schema.org/NewCondition",
-            eligibleQuantity: { "@type": "QuantitativeValue", value: kg, unitText: "kg" },
-          },
-        },
-      });
-    }
-  }
-
-  return {
-    "@context": "https://schema.org",
-    "@type": "ItemList",
-    name: listNameByLang[lang],
-    itemListOrder: "https://schema.org/ItemListUnordered",
-    numberOfItems: items.length,
-    itemListElement: items,
-  };
-}
 
 /* =========================
    COPY (5 languages)
@@ -327,18 +128,18 @@ const COPY: Record<
   it: {
     title: "Pacchi smarriti Poste: pacchi in giacenza e non reclamati | KiloMystery",
     description:
-      "Cerchi pacchi smarriti Poste o pacchi in giacenza non reclamati? Scopri cosa significa, perché succede e acquista box sorpresa Standard/Premium da 1 a 10 kg.",
+      "Cerchi pacchi smarriti Poste o pacchi in giacenza non reclamati? Scopri cosa significa, perché succede e acquista box sorpresa KiloMystery Box da 1 a 10 kg.",
     h1: "Pacchi smarriti Poste: cosa sono e cosa succede ai pacchi in giacenza",
     intro:
-      "Molti cercano “pacchi smarriti Poste” o “pacchi in giacenza” per capire dove finiscono i colli non consegnati o non reclamati. Qui trovi una spiegazione semplice e un modo diretto per acquistare box sorpresa al kg (Standard o Premium).",
+      "Molti cercano “pacchi smarriti Poste” o “pacchi in giacenza” per capire dove finiscono i colli non consegnati o non reclamati. Qui trovi una spiegazione semplice e un modo diretto per acquistare box sorpresa al kg .",
     disclaimer:
       "Nota: questa pagina è informativa. KiloMystery non è affiliata a Poste Italiane. “Poste” indica l’intento di ricerca (giacenza, non consegnati, non reclamati).",
 
     venditaTitle: "Vendita pacchi smarriti Poste: formati e prezzi",
     venditaIntro:
-      "Su KiloMystery acquisti box sorpresa al kg (1–10 kg) scegliendo Standard o Premium. Il contenuto è variabile: la trasparenza è nel processo (peso, sigillo, lotto), non nelle promesse.",
+      "Su KiloMystery acquisti box sorpresa al kg (1–10 kg). Il contenuto è variabile: la trasparenza è nel processo (peso, sigillo, lotto), non nelle promesse.",
     venditaBullets: [
-      "Standard/Premium: due livelli di selezione, stesso formato sorpresa.",
+
       "Formati 1, 2, 3, 5, 10 kg con prezzi chiari (€/kg).",
       "Peso netto con tolleranza ±3% e sigillo con ID lotto e data.",
       "Spedizione e tracking secondo policy (quando disponibili).",
@@ -360,7 +161,7 @@ const COPY: Record<
       "Sì, quando provengono da processi di liquidazione e non sono più gestibili come consegne standard. Diffida da promesse “valore garantito”: in questo tipo di stock conta la variabilità.",
     shopTitle: "Acquista ora (box sorpresa al kg)",
     shopIntro:
-      "Scegli Standard o Premium e seleziona il peso. Qui sotto trovi i prodotti disponibili direttamente in pagina.",
+      "Scegli KiloMystery Box e seleziona il peso. Qui sotto trovi i prodotti disponibili direttamente in pagina.",
 
     linksTitle: "Link interni utili",
     linksBody:
@@ -413,7 +214,7 @@ const COPY: Record<
   en: {
     title: "Poste lost parcels: undelivered parcels & storage | KiloMystery",
     description:
-      "Searching for Poste lost parcels or parcels in storage? Learn what it means and shop kilo-based surprise boxes (Standard/Premium) from 1 to 10 kg.",
+      "Searching for Poste lost parcels or parcels in storage? Learn what it means and shop kilo-based surprise boxes  from 1 to 10 kg.",
     h1: "Poste lost parcels: what they are and what happens to parcels in storage",
     intro:
       "People search for “Poste lost parcels” or “parcels in storage” to understand where undelivered or unclaimed shipments end up. Here’s a clear explanation and a direct way to shop kilo surprise boxes.",
@@ -422,9 +223,9 @@ const COPY: Record<
 
     venditaTitle: "Poste lost parcels for sale: formats and pricing",
     venditaIntro:
-      "On KiloMystery you buy kilo surprise boxes (1–10 kg) in two tiers: Standard and Premium. Contents vary: transparency is in the process (weight, seal, batch).",
+      "On KiloMystery you buy kilo surprise boxes (1–10 kg). Contents vary: transparency is in the process (weight, seal, batch).",
     venditaBullets: [
-      "Standard/Premium: two tiers, same surprise format.",
+
       "1, 2, 3, 5, 10 kg options with clear pricing (€/kg).",
       "Net weight ±3% and a seal with batch ID and date.",
       "Shipping/tracking according to policy (when available).",
@@ -447,7 +248,7 @@ const COPY: Record<
 
     shopTitle: "Shop now (kilo surprise boxes)",
     shopIntro:
-      "Choose Standard or Premium and select the weight. You can shop directly below.",
+      "Choose KiloMystery Box and select the weight. You can shop directly below.",
 
     linksTitle: "Helpful internal links",
     linksBody:
@@ -500,7 +301,7 @@ const COPY: Record<
   es: {
     title: "Paquetes perdidos Poste: paquetes en almacén | KiloMystery",
     description:
-      "¿Buscas paquetes perdidos Poste o paquetes en almacén? Aprende qué significa y compra cajas sorpresa por kilo (Standard/Premium) de 1 a 10 kg.",
+      "¿Buscas paquetes perdidos Poste o paquetes en almacén? Aprende qué significa y compra cajas sorpresa por kilo  de 1 a 10 kg.",
     h1: "Paquetes perdidos Poste: qué son y qué pasa con los paquetes en almacén",
     intro:
       "Se busca “paquetes perdidos Poste” o “paquetes en almacén” para entender qué ocurre con envíos no entregados o no reclamados. Aquí lo explicamos y puedes comprar cajas sorpresa por kilo.",
@@ -509,9 +310,9 @@ const COPY: Record<
 
     venditaTitle: "Venta paquetes perdidos Poste: formatos y precios",
     venditaIntro:
-      "En KiloMystery compras cajas sorpresa por kilo (1–10 kg) en dos niveles: Standard y Premium. El contenido es variable: transparencia en el proceso (peso, precinto, lote).",
+      "En KiloMystery compras cajas sorpresa por kilo (1–10 kg). El contenido es variable: transparencia en el proceso (peso, precinto, lote).",
     venditaBullets: [
-      "Standard/Premium: dos niveles, mismo formato sorpresa.",
+
       "Formatos 1, 2, 3, 5, 10 kg con precios claros (€/kg).",
       "Peso neto ±3% y precinto con ID de lote y fecha.",
       "Envío/seguimiento según política (cuando esté disponible).",
@@ -534,7 +335,7 @@ const COPY: Record<
 
     shopTitle: "Compra ahora (cajas sorpresa por kilo)",
     shopIntro:
-      "Elige Standard o Premium y selecciona el peso. Puedes comprar directamente aquí abajo.",
+      "Elige KiloMystery Box y selecciona el peso. Puedes comprar directamente aquí abajo.",
 
     linksTitle: "Enlaces internos útiles",
     linksBody:
@@ -587,7 +388,7 @@ const COPY: Record<
   fr: {
     title: "Colis perdus Poste : colis en instance | KiloMystery",
     description:
-      "Tu cherches colis perdus Poste ou colis en instance ? Comprends ce que cela signifie et achète des box surprise au kilo (Standard/Premium) de 1 à 10 kg.",
+      "Tu cherches colis perdus Poste ou colis en instance ? Comprends ce que cela signifie et achète des box surprise au kilo  de 1 à 10 kg.",
     h1: "Colis perdus Poste : définition et que deviennent les colis en instance",
     intro:
       "On recherche “colis perdus Poste” ou “colis en instance” pour comprendre ce qui arrive aux envois non livrés ou non réclamés. Ici, c’est expliqué clairement, et tu peux acheter des box surprise au kilo.",
@@ -596,9 +397,9 @@ const COPY: Record<
 
     venditaTitle: "Vente colis perdus Poste : formats et prix",
     venditaIntro:
-      "Sur KiloMystery, tu achètes des box surprise au kilo (1–10 kg) en deux niveaux : Standard et Premium. Contenu variable : transparence sur le process (poids, scellé, lot).",
+      "Sur KiloMystery, tu achètes des box surprise au kilo (1–10 kg). Contenu variable : transparence sur le process (poids, scellé, lot).",
     venditaBullets: [
-      "Standard/Premium : deux niveaux, même format surprise.",
+
       "Formats 1, 2, 3, 5, 10 kg avec prix clairs (€/kg).",
       "Poids net ±3 % et scellé avec ID de lot et date.",
       "Livraison/tracking selon la policy (quand disponible).",
@@ -621,7 +422,7 @@ const COPY: Record<
 
     shopTitle: "Acheter maintenant (box surprise au kilo)",
     shopIntro:
-      "Choisis Standard ou Premium et le poids. Achat direct ci-dessous.",
+      "Choisis KiloMystery Box et le poids. Achat direct ci-dessous.",
 
     linksTitle: "Liens internes utiles",
     linksBody:
@@ -674,7 +475,7 @@ const COPY: Record<
   de: {
     title: "Poste verlorene Pakete: Pakete in Lagerung | KiloMystery",
     description:
-      "Suchst du Poste verlorene Pakete oder Pakete in Lagerung? Erfahre, was das bedeutet, und kaufe Kilo-Überraschungsboxen (Standard/Premium) von 1 bis 10 kg.",
+      "Suchst du Poste verlorene Pakete oder Pakete in Lagerung? Erfahre, was das bedeutet, und kaufe Kilo-Überraschungsboxen  von 1 bis 10 kg.",
     h1: "Poste verlorene Pakete: was sie sind und was mit Paketen in Lagerung passiert",
     intro:
       "Viele suchen nach „Poste verlorene Pakete“ oder „Pakete in Lagerung“, um zu verstehen, wo nicht zugestellte oder nicht abgeholte Sendungen enden. Hier erklären wir es klar und du kannst Kilo-Überraschungsboxen kaufen.",
@@ -683,9 +484,9 @@ const COPY: Record<
 
     venditaTitle: "Poste verlorene Pakete kaufen: Formate und Preise",
     venditaIntro:
-      "Bei KiloMystery kaufst du Kilo-Überraschungsboxen (1–10 kg) in zwei Stufen: Standard und Premium. Inhalt variabel: Transparenz im Prozess (Gewicht, Siegel, Posten).",
+      "Bei KiloMystery kaufst du Kilo-Überraschungsboxen (1–10 kg). Inhalt variabel: Transparenz im Prozess (Gewicht, Siegel, Posten).",
     venditaBullets: [
-      "Standard/Premium: zwei Stufen, gleiches Überraschungsformat.",
+      "KiloMystery Box: zwei Stufen, gleiches Überraschungsformat.",
       "1, 2, 3, 5, 10 kg Formate mit klaren Preisen (inkl. €/kg).",
       "Nettogewicht ±3 % und Siegel mit Posten-ID und Datum.",
       "Versand/Tracking gemäß Policy (wenn verfügbar).",
@@ -708,7 +509,7 @@ const COPY: Record<
 
     shopTitle: "Jetzt kaufen (Kilo-Überraschungsboxen)",
     shopIntro:
-      "Wähle Standard oder Premium und das Gewicht. Direkt unten kaufen.",
+      "Wähle KiloMystery Box und das Gewicht. Direkt unten kaufen.",
 
     linksTitle: "Nützliche interne Links",
     linksBody:
@@ -831,9 +632,7 @@ export default function PacchiSmarritiPostePage({
     description: c.description,
   });
 
-  const productStdLd = productJsonLd({ siteUrl: SITE_URL, lang, tier: "Standard" });
-  const productPrmLd = productJsonLd({ siteUrl: SITE_URL, lang, tier: "Premium" });
-  const itemListLd = itemListJsonLd({ siteUrl: SITE_URL, lang });
+  const itemListLd = boxCollectionJsonLd(SITE_URL, lang);
 
   return (
     <>
@@ -844,8 +643,6 @@ export default function PacchiSmarritiPostePage({
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(webPageLd) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productStdLd) }} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productPrmLd) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListLd) }} />
 
         {/* HERO */}

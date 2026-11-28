@@ -43,7 +43,7 @@ export default function Hero({ lang = 'it' }: { lang?: string }) {
         transition={{ duration: 0.45, delay: 0.12 }}
         className="text-center text-white/70 max-w-2xl mx-auto mt-3 md:mt-4"
       >
-        Scegli Standard o Premium, seleziona il peso e aggiungi al carrello.
+        Scegli KiloMystery Box, seleziona il peso e aggiungi al carrello.
         Trasparenza, tracciabilità, sorpresa vera.
       </motion.p>
 

@@ -31,7 +31,7 @@ test('Showroom live-catalog boundary: real IDs, availability, currency and safe 
     const { query, variables } = JSON.parse(options.body);
     assert.ok(!query.includes('mutation'));
     assert.match(query, /availableForSale/);
-    assert.deepEqual(variables.ids, Object.values(SHOPIFY_VARIANTS).flatMap(v => Object.values(v)).map(id => `gid://shopify/ProductVariant/${id}`));
+    assert.deepEqual(variables.ids, Object.values(SHOPIFY_VARIANTS.premium).map(id => `gid://shopify/ProductVariant/${id}`));
     if (mode === 'network') throw new Error('Secret private-fixture-token must never leak');
     if (mode === 'graphql') return Response.json({ data: { nodes: [] }, errors: [{ message: 'private-fixture-token' }] });
     if (mode === 'http') return Response.json({}, { status: 401 });
@@ -39,23 +39,23 @@ test('Showroom live-catalog boundary: real IDs, availability, currency and safe 
   };
   try {
     await t.test('Only published valid EUR variants are exposed, including sold-out state and live prices', async () => {
-      const response = await GET(); assert.equal(response.status, 200);
+      const response = await GET(new Request("https://catalog.test/api/showroom/catalog")); assert.equal(response.status, 200);
       const body = await response.json();
-      assert.equal(body.variants.length, 7);
+      assert.equal(body.variants.length, 2);
       assert.equal(body.variants[0].price, 31.73);
-      assert.equal(body.variants[0].id, SHOPIFY_VARIANTS.standard[1]);
-      assert.equal(body.variants[0].title, 'Real catalog title');
+      assert.equal(body.variants[0].id, SHOPIFY_VARIANTS.premium[1]);
+      assert.equal(body.variants[0].title, 'KiloMystery Box · 1 kg');
       assert.equal(body.variants[1].available, false);
       assert.equal(response.headers.get('cache-control'), 'no-store');
       assert.ok(!JSON.stringify(body).includes('private-fixture-token'));
     });
     for (const failure of ['network', 'graphql', 'http']) await t.test(`${failure} failure returns 503 without secrets or static prices`, async () => {
-      mode = failure; const response = await GET(); assert.equal(response.status, 503);
+      mode = failure; const response = await GET(new Request("https://catalog.test/api/showroom/catalog")); assert.equal(response.status, 503);
       assert.deepEqual(await response.json(), { error: 'Catalog unavailable' });
     });
     await t.test('Missing credentials fail closed without an external request', async () => {
       delete process.env.SHOPIFY_STOREFRONT_TOKEN; const before = calls;
-      assert.equal((await GET()).status, 503); assert.equal(calls, before);
+      assert.equal((await GET(new Request("https://catalog.test/api/showroom/catalog"))).status, 503); assert.equal(calls, before);
     });
   } finally { global.fetch = originalFetch; }
 });

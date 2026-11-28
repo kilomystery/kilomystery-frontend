@@ -30,7 +30,18 @@ test("Demo and presentation fixtures are explicit and independent of official to
   assert.equal(REWARDS_DEMO_CAMPAIGN.simulation,true);
   assert.deepEqual(DEMO_REWARDS_STOPS.map(kg),["0","500","999","1.000","1.387","1.999","2.000","3.999","4.000","6.000","8.000","9.999","10.000","12.000"]);
   assert.equal(estimate(REWARDS_DEMO_CAMPAIGN,[{variantId:"52089141363026",quantity:1}]).tickets,50);
-  assert.equal(estimate(REWARDS_DEMO_CAMPAIGN,[{variantId:"52045370458450",quantity:2}]).tickets,30);
+  assert.equal(estimate(REWARDS_DEMO_CAMPAIGN,[{variantId:"52045402669394",quantity:2}]).tickets,30);
+  for (const [lines, kg, tickets] of [
+    [[["52045402669394",1],["52045402603858",1]],7000,16],
+    [[["52045402669394",1],["52089042993490",1]],6000,13],
+    [[["52045402669394",1],["",1]],6000,13],
+    [[["52045402669394",1]],5000,10],
+    [[["52089141363026",1],["52089042993490",1]],16000,51],
+    [[["52045402669394",2],["52089042993490",1]],11000,21],
+  ]) {
+    const result=estimate(REWARDS_DEMO_CAMPAIGN,lines.map(([variantId,quantity])=>({variantId,quantity,sku:variantId?undefined:"UP-STD-1KG"})));
+    assert.deepEqual([result.grams,result.tickets],[kg,tickets]);
+  }
   assert.deepEqual(demoPrizeImages('["javascript:bad","https://assets.example/front.webp","https://assets.example/back.webp"]'),["https://assets.example/front.webp"]);
 });
 
@@ -49,7 +60,7 @@ test("Mega selects one prize and counts all seven boundaries inclusively", () =>
 
 test("Rewards catalog only returns configured EUR variants and avoids Shopify in a remote demo",async t => {
   const original = global.fetch;
-  const id = "52045370360146";
+  const id = "52045402571090";
   process.env.SHOPIFY_STORE_DOMAIN = "catalog-fixture.myshopify.com";
   process.env.SHOPIFY_STOREFRONT_TOKEN = "fixture";
   let count=0, fail=false;
@@ -76,7 +87,7 @@ test("Rewards catalog only returns configured EUR variants and avoids Shopify in
     await t.test("Protected demo does not query the production shop",async()=>{
       activeCampaign={...base,simulation:true};
       const demo=await (await catalog.GET()).json();
-      assert.deepEqual(demo,{variants:[{id,price:25.9,available:true}],simulation:true});
+      assert.deepEqual(demo,{variants:[{id,price:28.9,available:true}],simulation:true});
       assert.equal(count,0);
       localDemo=true;
       assert.equal((await (await catalog.GET()).json()).simulation,true);

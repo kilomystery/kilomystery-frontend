@@ -88,7 +88,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
   it: {
     heroTitle: "Mystery box di Pacchi Smarriti* al Kg",
     heroSubtitle:
-      "Scegli Standard o Premium, seleziona il peso e aggiungi al carrello. Trasparenza, tracciabilità, sorpresa vera.",
+      "Scegli KiloMystery Box, seleziona il peso e aggiungi al carrello. Trasparenza, tracciabilità, sorpresa vera.",
     heroAsteriskNote:
       "* Le nostre mystery box possono contenere prodotti provenienti da resi e-commerce, stock invenduti, giacenze di magazzino, pacchi non reclamati e pacchi smarriti.",
     ctaPrices: "Vedi prezzi",
@@ -104,7 +104,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
     reviewsCard1Text: "Tap e scorri in verticale come TikTok.",
     reviewsCard2Kicker: "Video review",
     reviewsCard2Title: "Cosa può uscire?",
-    reviewsCard2Text: "Guarda esempi e reazioni, poi scegli Standard o Premium.",
+    reviewsCard2Text: "Guarda esempi e reazioni, poi scegli KiloMystery Box.",
     reviewsCard3Kicker: "In 15 secondi capisci tutto",
     reviewsCard3Title: "Come usare i video",
     reviewsCard3Bullet1: "Scorri: un video = una box aperta.",
@@ -113,7 +113,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
 
     howTitle: "Come funziona KiloMistery",
     howCard1Title: "Scegli peso e tipologia",
-    howCard1Subtitle: "Standard o Premium da 1–10 kg.",
+    howCard1Subtitle: "KiloMystery Box da 1–10 kg.",
     howCard1Bullet1: "Prezzi chiari, niente sorprese sul checkout",
     howCard1Bullet2: "Etichetta con ID lotto",
     howCard2Title: "Paga in sicurezza",
@@ -139,7 +139,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
     faq1Q: "Cosa c'è nelle mystery box?",
     faq1A: "Contenuti misti e legali da stock: il bello è la sorpresa. Ogni box è sigillata e tracciata.",
     faq2Q: "Posso scegliere la categoria?",
-    faq2A: "No, ma puoi scegliere peso e tipologia (Standard/Premium). La selezione è curata per varietà e qualità.",
+    faq2A: "No, ma puoi scegliere peso e tipologia . La selezione è curata per varietà e qualità.",
     faq3Q: "Tempi di spedizione?",
     faq3A: "Di solito 24–72h. Ricevi il tracking appena il pacco parte.",
     faq4Q: "I prodotti sono nuovi o usati?",
@@ -176,7 +176,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
   en: {
     heroTitle: "Mystery boxes from Lost Parcels* by the kilo",
     heroSubtitle:
-      "Choose Standard or Premium, select the weight and add to cart. Transparency, traceability, real surprise.",
+      "Choose KiloMystery Box, select the weight and add to cart. Transparency, traceability, real surprise.",
     heroAsteriskNote:
       "* Our mystery boxes may contain products coming from e-commerce returns, unsold stock, warehouse leftovers, unclaimed parcels and lost parcels.",
     ctaPrices: "View prices",
@@ -192,7 +192,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
     reviewsCard1Text: "Tap and scroll vertically like TikTok.",
     reviewsCard2Kicker: "Video review",
     reviewsCard2Title: "What can you find?",
-    reviewsCard2Text: "See examples, then pick Standard or Premium.",
+    reviewsCard2Text: "See examples, then pick KiloMystery Box.",
     reviewsCard3Kicker: "Quick guide",
     reviewsCard3Title: "How to use the feed",
     reviewsCard3Bullet1: "Scroll: one video = one box opened.",
@@ -201,7 +201,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
 
     howTitle: "How KiloMystery works",
     howCard1Title: "Choose weight and type",
-    howCard1Subtitle: "Standard or Premium from 1–10 kg.",
+    howCard1Subtitle: "KiloMystery Box from 1–10 kg.",
     howCard1Bullet1: "Clear prices, no surprises at checkout",
     howCard1Bullet2: "Label with batch ID",
     howCard2Title: "Pay securely",
@@ -227,7 +227,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
     faq1Q: "What’s inside the mystery boxes?",
     faq1A: "A mixed, fully legal assortment from stock: the fun is in the surprise. Every box is sealed and traceable.",
     faq2Q: "Can I choose the category?",
-    faq2A: "No, but you can choose weight and type (Standard/Premium). The selection is curated for variety and quality.",
+    faq2A: "No, but you can choose weight. The selection is curated for variety and quality.",
     faq3Q: "What about shipping times?",
     faq3A: "Usually 24–72 hours. You receive tracking as soon as the parcel ships.",
     faq4Q: "Are the products new or used?",
@@ -264,7 +264,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
   es: {
     heroTitle: "Cajas mystery de paquetes perdidos* al kilo",
     heroSubtitle:
-      "Elige Standard o Premium, selecciona el peso y añádelo al carrito. Transparencia, trazabilidad y una sorpresa real.",
+      "Elige KiloMystery Box, selecciona el peso y añádelo al carrito. Transparencia, trazabilidad y una sorpresa real.",
     heroAsteriskNote:
       "* Nuestras mystery box pueden contener productos procedentes de devoluciones e-commerce, stock no vendido, excedentes de almacén, paquetes no reclamados y paquetes perdidos.",
     ctaPrices: "Ver precios",
@@ -280,7 +280,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
     reviewsCard1Text: "Toca y desliza en vertical como TikTok.",
     reviewsCard2Kicker: "Video review",
     reviewsCard2Title: "¿Qué puede salir?",
-    reviewsCard2Text: "Mira ejemplos y luego elige Standard o Premium.",
+    reviewsCard2Text: "Mira ejemplos y luego elige KiloMystery Box.",
     reviewsCard3Kicker: "Guía rápida",
     reviewsCard3Title: "Cómo usar el feed",
     reviewsCard3Bullet1: "Desliza: un vídeo = una caja abierta.",
@@ -289,7 +289,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
 
     howTitle: "Cómo funciona KiloMystery",
     howCard1Title: "Elige peso y tipo",
-    howCard1Subtitle: "Standard o Premium de 1 a 10 kg.",
+    howCard1Subtitle: "KiloMystery Box de 1 a 10 kg.",
     howCard1Bullet1: "Precios claros, sin sorpresas en el checkout",
     howCard1Bullet2: "Etiqueta con ID de lote",
     howCard2Title: "Paga con seguridad",
@@ -315,7 +315,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
     faq1Q: "¿Qué hay dentro de las mystery box?",
     faq1A: "Contenido mixto y legal procedente de stock: la gracia está en la sorpresa. Cada caja está sellada y es trazable.",
     faq2Q: "¿Puedo elegir la categoría?",
-    faq2A: "No, pero puedes elegir peso y tipo (Standard/Premium). La selección se cuida para asegurar variedad y calidad.",
+    faq2A: "No, pero puedes elegir peso. La selección se cuida para asegurar variedad y calidad.",
     faq3Q: "¿Plazos de envío?",
     faq3A: "Normalmente 24–72 horas. Recibirás el tracking en cuanto salga el paquete.",
     faq4Q: "¿Los productos son nuevos o usados?",
@@ -352,7 +352,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
   fr: {
     heroTitle: "Mystery box de colis perdus* au kilo",
     heroSubtitle:
-      "Choisis Standard ou Premium, sélectionne le poids et ajoute au panier. Transparence, traçabilité, vraie surprise.",
+      "Choisis KiloMystery Box, sélectionne le poids et ajoute au panier. Transparence, traçabilité, vraie surprise.",
     heroAsteriskNote:
       "* Nos mystery box peuvent contenir des produits issus de retours e-commerce, de stocks invendus, de surplus d’entrepôt, de colis non réclamés et de colis perdus.",
     ctaPrices: "Voir les prix",
@@ -368,7 +368,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
     reviewsCard1Text: "Tape et scrolle en vertical comme TikTok.",
     reviewsCard2Kicker: "Vidéo review",
     reviewsCard2Title: "Qu’est-ce qui peut sortir ?",
-    reviewsCard2Text: "Vois des exemples, puis choisis Standard ou Premium.",
+    reviewsCard2Text: "Vois des exemples, puis choisis KiloMystery Box.",
     reviewsCard3Kicker: "Guide rapide",
     reviewsCard3Title: "Comment utiliser le feed",
     reviewsCard3Bullet1: "Scroll : une vidéo = une box ouverte.",
@@ -377,7 +377,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
 
     howTitle: "Comment fonctionne KiloMystery",
     howCard1Title: "Choisir le poids et le type",
-    howCard1Subtitle: "Standard ou Premium de 1 à 10 kg.",
+    howCard1Subtitle: "KiloMystery Box de 1 à 10 kg.",
     howCard1Bullet1: "Prix clairs, aucune surprise au moment du paiement",
     howCard1Bullet2: "Étiquette avec ID de lot",
     howCard2Title: "Payer en toute sécurité",
@@ -403,7 +403,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
     faq1Q: "Que trouve-t-on dans les mystery box ?",
     faq1A: "Contenu varié et 100 % légal issu de stocks : tout l’intérêt est dans la surprise. Chaque box est scellée et traçable.",
     faq2Q: "Puis-je choisir la catégorie ?",
-    faq2A: "Non, mais tu peux choisir le poids et le type (Standard/Premium). La sélection est pensée pour la variété et la qualité.",
+    faq2A: "Non, mais tu peux choisir le poids. La sélection est pensée pour la variété et la qualité.",
     faq3Q: "Quels sont les délais de livraison ?",
     faq3A: "En général 24–72 h. Tu reçois le numéro de suivi dès que le colis est expédié.",
     faq4Q: "Les produits sont-ils neufs ou d’occasion ?",
@@ -440,7 +440,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
   de: {
     heroTitle: "Mystery Boxen aus verlorenen Paketen* nach Kilo",
     heroSubtitle:
-      "Wähle Standard oder Premium, bestimme das Gewicht und lege in den Warenkorb. Transparenz, Nachverfolgbarkeit, echte Überraschung.",
+      "Wähle KiloMystery Box, bestimme das Gewicht und lege in den Warenkorb. Transparenz, Nachverfolgbarkeit, echte Überraschung.",
     heroAsteriskNote:
       "* Unsere Mystery Boxen können Produkte aus E-Commerce-Retouren, unverkauften Beständen, Lagerüberhängen, nicht abgeholten Paketen und verlorenen Paketen enthalten.",
     ctaPrices: "Preise ansehen",
@@ -456,7 +456,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
     reviewsCard1Text: "Tippe und scrolle vertikal wie TikTok.",
     reviewsCard2Kicker: "Video Review",
     reviewsCard2Title: "Was kann drin sein?",
-    reviewsCard2Text: "Sieh Beispiele, dann wähle Standard oder Premium.",
+    reviewsCard2Text: "Sieh Beispiele, dann wähle KiloMystery Box.",
     reviewsCard3Kicker: "Kurzanleitung",
     reviewsCard3Title: "So nutzt du den Feed",
     reviewsCard3Bullet1: "Scroll: ein Video = eine geöffnete Box.",
@@ -465,7 +465,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
 
     howTitle: "So funktioniert KiloMystery",
     howCard1Title: "Gewicht und Typ wählen",
-    howCard1Subtitle: "Standard oder Premium von 1–10 kg.",
+    howCard1Subtitle: "KiloMystery Box von 1–10 kg.",
     howCard1Bullet1: "Klare Preise, keine Überraschungen beim Checkout",
     howCard1Bullet2: "Etikett mit Posten-ID",
     howCard2Title: "Sicher bezahlen",
@@ -491,7 +491,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
     faq1Q: "Was steckt in den Mystery Boxen?",
     faq1A: "Gemischte, vollständig legale Inhalte aus Lagerbeständen – der Reiz liegt in der Überraschung. Jede Box ist versiegelt und nachverfolgbar.",
     faq2Q: "Kann ich die Kategorie auswählen?",
-    faq2A: "Nein, aber du kannst Gewicht und Typ (Standard/Premium) wählen. Die Auswahl wird für Vielfalt und Qualität kuratiert.",
+    faq2A: "Nein, aber du kannst Gewicht wählen. Die Auswahl wird für Vielfalt und Qualität kuratiert.",
     faq3Q: "Wie lange dauert der Versand?",
     faq3A: "In der Regel 24–72 Stunden. Du erhältst die Sendungsnummer, sobald das Paket auf dem Weg ist.",
     faq4Q: "Sind die Produkte neu oder gebraucht?",

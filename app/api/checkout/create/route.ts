@@ -1,3 +1,4 @@
+import { EXTRA_KG_ID, LEGACY_EXTRA_ID } from "@/app/config/shopifyProducts";
 import { NextRequest, NextResponse } from "next/server";
 import { sandboxRun, onlinePreview } from "@/app/lib/rewards/environment";
 import { randomUUID } from "crypto";
@@ -39,6 +40,8 @@ type IncomingItem = {
   kg?: number;
   tier?: string;
 };
+
+const extraIds = new Set([EXTRA_KG_ID, LEGACY_EXTRA_ID]);
 
 function buildSid() {
   try {
@@ -137,6 +140,10 @@ export async function POST(req: NextRequest) {
         },
         { status: 400 }
       );
+    }
+
+    if (items.every(item => extraIds.has(String(item.shopifyId)))) {
+      return NextResponse.json({ error: "L’extra richiede una box nel carrello.", code: "EXTRA_REQUIRES_BOX" }, { status: 400 });
     }
 
     const totalKg =

@@ -398,6 +398,27 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
       await assert.rejects(db.query("UPDATE rewards_movements SET grams_delta=999"));
     });
 
+    await t.test("Box e extra aderente: aggregazione per ordine e revoca dopo rimborso", async () => {
+      const extra = {label:"Extra 1 kg",sku:"UP-STD-1KG",grams:1000,ticketKey:"1000"};
+      const extraId = "52089042993490";
+      await restart({config:{variants:{...config.variants,[extraId]:extra},ticketMode:"combined_weight"}});
+      const active = async n => (await db.query(`SELECT count(*)::int AS n FROM rewards_tickets
+        WHERE shopify_id=$1 AND status='provisional'`,[orderId(n)])).rows[0].n;
+      await record(order(220,[...asLines(premium5kg),{variantId:"",sku:"UP-STD-1KG",quantity:1}]));
+      assert.equal((await ledger()).grams,6000);
+      assert.equal(await active(220),13);
+      await record(order(220,asLines(premium5kg),{updatedAt:date(-43),netCents:6800}));
+      assert.equal((await ledger()).grams,5000);
+      assert.equal(await active(220),10);
+      await record(order(220,[],{updatedAt:date(-42),netCents:0,eligiblePayment:false}));
+      assert.equal((await ledger()).grams,0);
+      assert.equal(await active(220),0);
+      await record(order(221,asLines(premium5kg)));
+      await record(order(222,asLines(premium2kg)));
+      assert.equal((await ledger()).grams,7000);
+      assert.deepEqual([await active(221),await active(222)],[10,3]);
+    });
+
     await t.test("2.000 kg esatti, concorrenza e configurazione eccedenze", async () => {
       await restart({grams:1_999_000});
       if (nativeUrl) {

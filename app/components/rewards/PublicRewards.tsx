@@ -299,7 +299,7 @@ export function RewardsPanel({ lang, landing = false, initial, failed = false }:
   </section>;
 }
 
-export function RewardsEstimate({ lines, lang, cart = false }: { lines: Line[]; lang: string; cart?: boolean }) {
+export function RewardsEstimate({ lines, lang, cart = false, purchasedGrams }: { lines: Line[]; lang: string; cart?: boolean; purchasedGrams?: number }) {
   const { campaign, error } = useRewards();
   if (error || campaign?.state !== "active" || !campaign.ticketMode) return null;
   const result = estimate(campaign, lines);
@@ -314,6 +314,7 @@ export function RewardsEstimate({ lines, lang, cart = false }: { lines: Line[]; 
     <div>
       <p className={styles.eyebrow}>{campaign.title}{campaign.demo && " · Demo"}</p>
       <p className={styles.rewardSummaryCount} aria-live="polite"><strong><AnimatedNumber value={result.tickets} /></strong> partecipazioni stimate <span>· {kg(result.grams)} kg conteggiabili</span></p>
+      {cart && purchasedGrams !== undefined && <p>Peso acquistato · {kg(purchasedGrams)} kg</p>}
       {cart && <p>I ticket vengono confermati dopo il pagamento e la verifica dell’ordine.</p>}
       <p>{campaign.prizeLevels ? "Tutti i ticket validi concorrono al livello finale." : `${campaign.prize} in palio`} <span aria-hidden="true">·</span>{" "}
         {campaign.rules.url ? <a href={campaign.rules.url} onClick={() => follow("Rules")}>Regolamento</a> :

@@ -1,3 +1,4 @@
+import { boxCollectionJsonLd } from "@/app/lib/box-structured-data";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Footer from "../../components/Footer";
@@ -15,31 +16,6 @@ function normLang(l: string): Lang {
 }
 
 type FAQ = { q: string; a: string };
-
-const CURRENCY = "EUR";
-const WEIGHTS = [1, 2, 3, 5, 10] as const;
-type Kg = (typeof WEIGHTS)[number];
-
-const PRICE_TABLE: Record<"std" | "prm", Record<Kg, { total: number; compareAt: number }>> = {
-  std: {
-    1: { total: 22.99, compareAt: 25.9 },
-    2: { total: 44.88, compareAt: 51.8 },
-    3: { total: 65.28, compareAt: 77.7 },
-    5: { total: 105.35, compareAt: 129.5 },
-    10: { total: 201.5, compareAt: 259.0 },
-  },
-  prm: {
-    1: { total: 26.9, compareAt: 29.9 },
-    2: { total: 51.12, compareAt: 59.8 },
-    3: { total: 74.25, compareAt: 89.7 },
-    5: { total: 118.35, compareAt: 149.5 },
-    10: { total: 215.2, compareAt: 299.0 },
-  },
-};
-
-function perKg(total: number, kg: number) {
-  return Math.round((total / kg) * 100) / 100;
-}
 
 function webPageJsonLd(args: { siteUrl: string; lang: Lang; title: string; description: string }) {
   const { siteUrl, lang, title, description } = args;
@@ -74,174 +50,7 @@ function webPageJsonLd(args: { siteUrl: string; lang: Lang; title: string; descr
   };
 }
 
-function productJsonLd(args: { siteUrl: string; lang: Lang; tier: "Standard" | "Premium" }) {
-  const { siteUrl, lang, tier } = args;
-  const tab = tier === "Standard" ? "std" : "prm";
-  const pageUrl = `${siteUrl}/${lang}/resi-ecommerce`;
-  const tierAnchor =
-    tier === "Standard"
-      ? `${siteUrl}/${lang}/products#buy-standard-10`
-      : `${siteUrl}/${lang}/products#buy-premium-10`;
 
-  const offers = WEIGHTS.map((kg) => {
-    const p = PRICE_TABLE[tab][kg];
-    return {
-      "@type": "Offer",
-      url: tierAnchor,
-      priceCurrency: CURRENCY,
-      price: p.total,
-      availability: "https://schema.org/InStock",
-      itemCondition: "https://schema.org/NewCondition",
-      eligibleQuantity: { "@type": "QuantitativeValue", value: kg, unitText: "kg" },
-      priceSpecification: [
-        {
-          "@type": "UnitPriceSpecification",
-          priceCurrency: CURRENCY,
-          price: p.total,
-          unitText: `${kg} kg`,
-        },
-        {
-          "@type": "UnitPriceSpecification",
-          priceCurrency: CURRENCY,
-          price: perKg(p.total, kg),
-          referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitText: "kg" },
-          unitText: "per kg",
-        },
-      ],
-    };
-  });
-
-  const lowPrice = Math.min(...WEIGHTS.map((kg) => PRICE_TABLE[tab][kg].total));
-  const highPrice = Math.max(...WEIGHTS.map((kg) => PRICE_TABLE[tab][kg].total));
-
-  const descByLang: Record<Lang, Record<"Standard" | "Premium", string>> = {
-    it: {
-      Standard:
-        "Resi ecommerce in formato Standard: contenuto variabile a sorpresa, box sigillata con ID lotto e data, peso 1–10 kg.",
-      Premium:
-        "Resi ecommerce in formato Premium: contenuto variabile a sorpresa, box sigillata con ID lotto e data, peso 1–10 kg.",
-    },
-    en: {
-      Standard:
-        "Ecommerce returns in Standard tier: variable surprise contents, sealed box with batch ID and date, 1–10 kg formats.",
-      Premium:
-        "Ecommerce returns in Premium tier: variable surprise contents, sealed box with batch ID and date, 1–10 kg formats.",
-    },
-    es: {
-      Standard:
-        "Devoluciones ecommerce en formato Standard: contenido sorpresa variable, caja precintada con ID de lote y fecha, 1–10 kg.",
-      Premium:
-        "Devoluciones ecommerce en formato Premium: contenido sorpresa variable, caja precintada con ID de lote y fecha, 1–10 kg.",
-    },
-    fr: {
-      Standard:
-        "Retours ecommerce Standard : contenu surprise variable, box scellée avec ID de lot et date, formats 1–10 kg.",
-      Premium:
-        "Retours ecommerce Premium : contenu surprise variable, box scellée avec ID de lot et date, formats 1–10 kg.",
-    },
-    de: {
-      Standard:
-        "E-Commerce-Retouren (Standard): variabler Überraschungsinhalt, versiegelte Box mit Posten-ID und Datum, 1–10 kg.",
-      Premium:
-        "E-Commerce-Retouren (Premium): variabler Überraschungsinhalt, versiegelte Box mit Posten-ID und Datum, 1–10 kg.",
-    },
-  };
-
-  const nameByLang: Record<Lang, Record<"Standard" | "Premium", string>> = {
-    it: {
-      Standard: "KiloMystery Standard · Resi Ecommerce (1–10 kg)",
-      Premium: "KiloMystery Premium · Resi Ecommerce (1–10 kg)",
-    },
-    en: {
-      Standard: "KiloMystery Standard · Ecommerce Returns (1–10 kg)",
-      Premium: "KiloMystery Premium · Ecommerce Returns (1–10 kg)",
-    },
-    es: {
-      Standard: "KiloMystery Standard · Devoluciones Ecommerce (1–10 kg)",
-      Premium: "KiloMystery Premium · Devoluciones Ecommerce (1–10 kg)",
-    },
-    fr: {
-      Standard: "KiloMystery Standard · Retours Ecommerce (1–10 kg)",
-      Premium: "KiloMystery Premium · Retours Ecommerce (1–10 kg)",
-    },
-    de: {
-      Standard: "KiloMystery Standard · E-Commerce-Retouren (1–10 kg)",
-      Premium: "KiloMystery Premium · E-Commerce-Retouren (1–10 kg)",
-    },
-  };
-
-  return {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: nameByLang[lang][tier],
-    description: descByLang[lang][tier],
-    brand: { "@type": "Brand", name: "KiloMystery" },
-    url: pageUrl,
-    offers: {
-      "@type": "AggregateOffer",
-      url: tierAnchor,
-      priceCurrency: CURRENCY,
-      lowPrice,
-      highPrice,
-      offerCount: WEIGHTS.length,
-      offers,
-    },
-  };
-}
-
-function itemListJsonLd(args: { siteUrl: string; lang: Lang }) {
-  const { siteUrl, lang } = args;
-
-  const listNameByLang: Record<Lang, string> = {
-    it: "KiloMystery — Resi Ecommerce (Standard & Premium) — formati e prezzi",
-    en: "KiloMystery — Ecommerce Returns (Standard & Premium) — formats and pricing",
-    es: "KiloMystery — Devoluciones Ecommerce (Standard & Premium) — formatos y precios",
-    fr: "KiloMystery — Retours Ecommerce (Standard & Premium) — formats et prix",
-    de: "KiloMystery — E-Commerce-Retouren (Standard & Premium) — Formate und Preise",
-  };
-
-  const items: any[] = [];
-  let pos = 1;
-
-  for (const tier of ["Standard", "Premium"] as const) {
-    const tab = tier === "Standard" ? "std" : "prm";
-    const tierAnchor =
-      tier === "Standard"
-        ? `${siteUrl}/${lang}/products#buy-standard-10`
-        : `${siteUrl}/${lang}/products#buy-premium-10`;
-
-    for (const kg of WEIGHTS) {
-      const total = PRICE_TABLE[tab][kg].total;
-      items.push({
-        "@type": "ListItem",
-        position: pos++,
-        url: tierAnchor,
-        name: `${tier} · ${kg} kg`,
-        item: {
-          "@type": "Product",
-          name: `${tier} · ${kg} kg`,
-          brand: { "@type": "Brand", name: "KiloMystery" },
-          offers: {
-            "@type": "Offer",
-            url: tierAnchor,
-            priceCurrency: CURRENCY,
-            price: total,
-            availability: "https://schema.org/InStock",
-          },
-        },
-      });
-    }
-  }
-
-  return {
-    "@context": "https://schema.org",
-    "@type": "ItemList",
-    name: listNameByLang[lang],
-    itemListOrder: "https://schema.org/ItemListUnordered",
-    numberOfItems: items.length,
-    itemListElement: items,
-  };
-}
 
 const COPY: Record<
   Lang,
@@ -289,10 +98,10 @@ const COPY: Record<
     ],
     transparencyTitle: "Come li trattiamo su KiloMystery",
     transparencyBody:
-      "Le nostre box non promettono articoli specifici o valore garantito. La trasparenza è nel processo: scegli Standard o Premium, scegli il peso, ricevi una box sorpresa con sigillo, lotto e peso netto dichiarato.",
+      "Le nostre box non promettono articoli specifici o valore garantito. La trasparenza è nel processo: scegli KiloMystery Box, scegli il peso, ricevi una box sorpresa con sigillo, lotto e peso netto dichiarato.",
     shopTitle: "Acquista ora (box sorpresa al kg)",
     shopIntro:
-      "Scegli Standard o Premium e seleziona il peso. Qui sotto trovi i prodotti disponibili direttamente.",
+      "Scegli KiloMystery Box e seleziona il peso. Qui sotto trovi i prodotti disponibili direttamente.",
     linksTitle: "Link interni utili",
     linksBody:
       "Per approfondire il tema dei resi ecommerce e collegarlo alle altre guide:",
@@ -358,9 +167,9 @@ const COPY: Record<
     ],
     transparencyTitle: "How KiloMystery handles them",
     transparencyBody:
-      "Our boxes do not promise specific items or guaranteed value. Transparency is in the process: choose Standard or Premium, choose the weight, and receive a sealed surprise box with lot and net weight.",
+      "Our boxes do not promise specific items or guaranteed value. Transparency is in the process: choose KiloMystery Box, choose the weight, and receive a sealed surprise box with lot and net weight.",
     shopTitle: "Shop now (kilo surprise boxes)",
-    shopIntro: "Choose Standard or Premium and select the weight.",
+    shopIntro: "Choose KiloMystery Box and select the weight.",
     linksTitle: "Helpful internal links",
     linksBody: "Use these links to connect ecommerce returns with the other guides:",
     links: [
@@ -425,9 +234,9 @@ const COPY: Record<
     ],
     transparencyTitle: "Cómo los trata KiloMystery",
     transparencyBody:
-      "Nuestras cajas no prometen artículos concretos. La transparencia está en el proceso: eliges Standard o Premium, eliges el peso y recibes una caja sorpresa sellada.",
+      "Nuestras cajas no prometen artículos concretos. La transparencia está en el proceso: eliges KiloMystery Box, eliges el peso y recibes una caja sorpresa sellada.",
     shopTitle: "Compra ahora (cajas sorpresa por kilo)",
-    shopIntro: "Elige Standard o Premium y selecciona el peso.",
+    shopIntro: "Elige KiloMystery Box y selecciona el peso.",
     linksTitle: "Enlaces internos útiles",
     linksBody: "Usa estos enlaces para conectar esta guía con las demás:",
     links: [
@@ -492,9 +301,9 @@ const COPY: Record<
     ],
     transparencyTitle: "Comment KiloMystery les traite",
     transparencyBody:
-      "Nos box ne promettent pas d’articles précis. La transparence est dans le processus : tu choisis Standard ou Premium, le poids, et tu reçois une box surprise scellée.",
+      "Nos box ne promettent pas d’articles précis. La transparence est dans le processus : tu choisis KiloMystery Box, le poids, et tu reçois une box surprise scellée.",
     shopTitle: "Acheter maintenant (box surprise au kilo)",
-    shopIntro: "Choisis Standard ou Premium et le poids.",
+    shopIntro: "Choisis KiloMystery Box et le poids.",
     linksTitle: "Liens internes utiles",
     linksBody: "Utilise ces liens pour relier cette guide aux autres :",
     links: [
@@ -559,9 +368,9 @@ const COPY: Record<
     ],
     transparencyTitle: "Wie KiloMystery damit umgeht",
     transparencyBody:
-      "Unsere Boxen versprechen keine bestimmten Artikel. Die Transparenz liegt im Prozess: Du wählst Standard oder Premium, das Gewicht und erhältst eine versiegelte Überraschungsbox.",
+      "Unsere Boxen versprechen keine bestimmten Artikel. Die Transparenz liegt im Prozess: Du wählst KiloMystery Box, das Gewicht und erhältst eine versiegelte Überraschungsbox.",
     shopTitle: "Jetzt kaufen (Kilo-Überraschungsboxen)",
-    shopIntro: "Wähle Standard oder Premium und das Gewicht.",
+    shopIntro: "Wähle KiloMystery Box und das Gewicht.",
     linksTitle: "Nützliche interne Links",
     linksBody: "Nutze diese Links, um diesen Guide mit den anderen zu verbinden:",
     links: [
@@ -674,9 +483,7 @@ export default function ResiEcommercePage({
     description: c.description,
   });
 
-  const productStdLd = productJsonLd({ siteUrl: SITE_URL, lang, tier: "Standard" });
-  const productPrmLd = productJsonLd({ siteUrl: SITE_URL, lang, tier: "Premium" });
-  const itemListLd = itemListJsonLd({ siteUrl: SITE_URL, lang });
+  const itemListLd = boxCollectionJsonLd(SITE_URL, lang);
 
   return (
     <>
@@ -686,8 +493,6 @@ export default function ResiEcommercePage({
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(webPageLd) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productStdLd) }} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productPrmLd) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListLd) }} />
 
         <header className="max-w-3xl">

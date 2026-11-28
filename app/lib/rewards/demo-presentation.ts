@@ -1,4 +1,4 @@
-import { SHOPIFY_VARIANTS } from "@/app/config/shopifyProducts";
+import { BOX_NAME, EXTRA_KG_ID, EXTRA_KG_SKU, SHOPIFY_VARIANTS } from "@/app/config/shopifyProducts";
 import type { PublicCampaign } from "./public";
 import { defaultDurationDays } from "./timing";
 import { defaultPrizeLevels, megaTitle, publicPrizeLevel } from "./mega";
@@ -9,12 +9,12 @@ const ticketTable = {
 };
 
 const variants: PublicCampaign["variants"] = Object.fromEntries(
-  Object.entries(SHOPIFY_VARIANTS).flatMap(([tier, weights]) =>
-    Object.entries(weights).map(([weight, id]) => [id, {
-      label: `${tier === "standard" ? "Standard" : "Premium"} ${weight} kg`,
-      grams: Number(weight) * 1000, ticketKey: String(Number(weight) * 1000),
-    }]))
+  Object.entries(SHOPIFY_VARIANTS.premium).map(([weight, id]) => [id, {
+    label: `${BOX_NAME} · ${weight} kg`, sku: `PRM-${weight}KG`,
+    grams: Number(weight) * 1000, ticketKey: String(Number(weight) * 1000),
+  }])
 );
+variants[EXTRA_KG_ID] = { label: "Extra 1 kg", sku: EXTRA_KG_SKU, grams: 1000, ticketKey: "1000" };
 variants["52089141363026"] = { label: "Explorer 15+1 kg", grams: 15000, bonusGrams: 1000, ticketKey: "explorer" };
 
 export const DEMO_REWARDS_STOPS = [0, 500, 999, 1000, 1387, 1999, 2000, 3999, 4000, 6000, 8000, 9999, 10000, 12000].map(kg => kg * 1000);

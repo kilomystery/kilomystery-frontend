@@ -104,6 +104,22 @@ async function until(test, message) {
     await until(()=>evaluate(`document.querySelector("#prodotti").textContent.includes("Aggiunta al carrello")`),"Carrello non aggiornato");
     await until(()=>evaluate(`document.querySelector("#storefront-cart[open]")?.textContent.includes("10 partecipazioni stimate")`),"Drawer non aperto automaticamente o stima assente");
     assert.equal(await evaluate(`document.querySelector('header button[aria-controls="storefront-cart"][aria-expanded=true]').textContent.trim()`),"1");
+    await until(()=>evaluate(`document.querySelector("#storefront-cart[open]")?.textContent.includes("6 kg · 13 ticket stimati")`),"Incremento extra nel drawer assente");
+    await clickText("#storefront-cart button","Aggiungi 1 kg extra");
+    await until(()=>evaluate(`JSON.parse(localStorage.getItem("km-cart-v1")).some(item=>item.shopifyId==="52089042993490" && item.pricePerKg===21.9)`),"Extra non aggiunto");
+    await until(()=>evaluate(`document.querySelector("#storefront-cart[open]")?.textContent.includes("13 partecipazioni stimate")`),"Stima dopo l’extra assente");
+    await clickText("#storefront-cart button","Rimuovi");
+    await until(()=>evaluate(`!document.querySelector("#storefront-cart[open]")?.textContent.includes("KiloMystery Box · 5 kg")`),"Rimozione box non riflessa");
+    await evaluate(`document.querySelector('#storefront-cart button[aria-label="Chiudi carrello"]').click()`);
+    await evaluate(`[...document.querySelectorAll("#prodotti button")].find(b=>b.textContent.includes("Aggiungi al carrello")).click()`);
+    await until(()=>evaluate(`document.querySelector("#storefront-cart[open]")?.textContent.includes("10 partecipazioni stimate")`),"Box non ripristinata");
+
+    await evaluate(`document.querySelector('#storefront-cart button[aria-label="Chiudi carrello"]').click()`);
+    await evaluate(`document.querySelector('#prodotti button[aria-label="2 kg, 3 ticket"]').click()`);
+    await evaluate(`[...document.querySelectorAll("#prodotti button")].find(b=>b.textContent.includes("Aggiungi al carrello")).click()`);
+    await until(()=>evaluate(`document.querySelector("#storefront-cart[open]")?.textContent.includes("16 partecipazioni stimate")`),"5 kg + 2 kg non restituisce 16 ticket");
+    await evaluate(`[...document.querySelectorAll("#storefront-cart li")].find(row=>row.textContent.includes("· 2 kg")).querySelector('button:last-child').click()`);
+    await until(()=>evaluate(`document.querySelector("#storefront-cart[open]")?.textContent.includes("10 partecipazioni stimate")`),"Carrello 5 kg non ripristinato");
     await evaluate(`document.querySelector('#storefront-cart a[href*="/it/cart"]').click()`);
     await until(()=>evaluate(`location.pathname === "/it/cart" && !document.querySelector("#storefront-cart[open]")`),"Passaggio dal drawer al carrello non riuscito");
     await until(()=>evaluate(`document.body.textContent.includes("10 partecipazioni stimate")`),"Stima carrello assente");
@@ -112,7 +128,7 @@ async function until(test, message) {
     assert.equal(await evaluate(`document.body.textContent.includes("dopo il pagamento e la verifica")`),true);
     await evaluate(`[...document.querySelectorAll("button")].find(b=>b.textContent.includes("Vai al checkout")).click()`);
     await until(()=>requests.length,"Checkout Shopify non avviato");
-    assert.equal(requests[0].items[0].shopifyId,"52045370458450");
+    assert.equal(requests[0].items[0].shopifyId,"52045402669394");
     assert.equal(requests[0].items.length,1);
     assert.equal(requests[0].items[0].qty,2);
     await until(()=>evaluate(`document.querySelector("#rewards-title")?.closest("section")?.textContent.includes("iPhone 18 Pro")`),"Checkout dimostrativo non terminato");
@@ -143,8 +159,7 @@ async function until(test, message) {
     const liveDemo = await (await fetch(origin+"/api/rewards/campaign")).json();
     assert.equal(liveDemo.campaign.grams,0);
     await clickText("#selettore-ticket fieldset button","5 kg");
-    await clickText("#selettore-ticket fieldset button","Premium");
-    await until(()=>evaluate(`document.querySelector("#selettore-ticket").textContent.includes("Premium 5 kg") && document.querySelector("#selettore-ticket").textContent.includes("95,00")`),"Variante Premium o prezzo non aggiornati");
+    await until(()=>evaluate(`document.querySelector("#selettore-ticket").textContent.includes("KiloMystery Box · 5 kg") && document.querySelector("#selettore-ticket").textContent.includes("122,50")`),"Variante Premium o prezzo non aggiornati");
     await evaluate(`[...document.querySelectorAll("#selettore-ticket button")].find(node=>node.textContent.includes("Aggiungi al carrello")).click()`);
     await until(()=>evaluate(`document.querySelector("#selettore-ticket [role=status]")?.textContent.includes("aggiunta")`),"Selettore non aggiunge la variante");
     assert.equal(await evaluate(`JSON.parse(localStorage.getItem("km-cart-v1")).some(item=>item.shopifyId==="52045402669394")`),true);
@@ -174,8 +189,7 @@ async function until(test, message) {
     assert.notEqual(await evaluate(`getComputedStyle(document.querySelector('[role="progressbar"] span')).transitionDuration`),"0s");
     if (process.env.REWARDS_SCREENSHOTS_DIR) {
       await evaluate(`localStorage.setItem("km-cart-v1",JSON.stringify([
-        {id:"Standard-5",title:"Standard 5 kg · Demo",tier:"Standard",shopifyId:"52045370458450",weightKg:5,pricePerKg:12,qty:2},
-        {id:"Explorer-16",title:"Explorer 15+1 kg · Demo",tier:"Premium",shopifyId:"52089141363026",weightKg:16,pricePerKg:20.62,qty:1}
+        {id:"Premium-5",title:"KiloMystery Box · 5 kg",tier:"Premium",shopifyId:"52045402669394",weightKg:5,pricePerKg:24.5,qty:1}
       ]))`);
       for (const [width,height,mobile] of [[320,760,true],[390,844,true],[768,1024,false],[1440,1000,false]]) {
         await viewport(width,height,mobile);
@@ -195,6 +209,7 @@ async function until(test, message) {
             await clickText('fieldset button[aria-pressed]',"1.387 kg");
             await until(()=>evaluate(`document.querySelector('[role=progressbar]').getAttribute("aria-valuenow")==="13.87"`),"Contatore screenshot non pronto");
           }
+          if(pageName==="carrello") await until(()=>evaluate(`document.querySelector("main").textContent.includes("6 kg · 13 ticket stimati")`),"Extra non pronto per lo screenshot");
           if(pageName==="prodotti") await until(()=>evaluate(`document.querySelector("#prodotti [data-testid=showroom-price]")?.textContent.includes("€")`),"Catalogo non pronto");
           assert.equal(await evaluate(`document.documentElement.scrollWidth <= innerWidth`),true,`Overflow ${pageName} ${width}px`);
           await screenshot(`${pageName}-${width}.jpg`,width,end);

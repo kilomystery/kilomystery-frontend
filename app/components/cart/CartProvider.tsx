@@ -137,7 +137,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const existing = prev.find((x) => x.id === norm.id);
       const next = existing
         ? prev.map((x) =>
-            x.id === norm.id ? { ...x, qty: x.qty + norm.qty } : x
+            x.id === norm.id ? { ...norm, qty: x.qty + norm.qty } : x
           )
         : [...prev, norm];
 

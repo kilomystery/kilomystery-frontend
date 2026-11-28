@@ -1,5 +1,7 @@
 "use client";
 
+import { EXTRA_KG_ID, LEGACY_EXTRA_ID, LEGACY_BOX_IDS } from "@/app/config/shopifyProducts";
+import { MysteryPackage } from "../home/MysteryPackage";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -41,7 +43,7 @@ export function RewardsSteps({ campaign }: { campaign: PublicCampaign }) {
     <Reveal>
       <div className={styles.sectionHeading}><h2 id="steps-title">Come funziona</h2></div>
       <ol className={styles.steps}>
-        <li><div className={styles.stepVisual}><Image src="/videos/packs/std-3.jpg" alt="" width={328} height={190} sizes="(max-width: 740px) 140px, 328px" /></div>
+        <li><div className={`${styles.stepVisual} ${styles.boxArt}`}><MysteryPackage /></div>
           <div><span className={styles.stepNumber}>01</span><h3>Scegli la tua Mystery Box</h3><p>Acquista online la Mystery Box del peso che preferisci tra quelle aderenti.</p></div></li>
         <li><div className={styles.stepVisual}><TicketArt /></div>
           <div><span className={styles.stepNumber}>02</span><h3>Ricevi i tuoi ticket</h3><p>Ricevi le partecipazioni digitali associate al tuo acquisto idoneo.</p></div></li>
@@ -57,32 +59,29 @@ export function RewardsSteps({ campaign }: { campaign: PublicCampaign }) {
 type Price = { id: string; price: number; available: boolean };
 type Prices = { variants: Price[]; simulation?: boolean };
 type Choice = {
-  id: string; label: string; grams: number; bonus: number; tier: "Standard" | "Premium" | "Explorer";
+  id: string; label: string; grams: number; bonus: number; tier: "KiloMystery Box" | "Explorer";
 };
 
-export function campaignChoices(campaign: Pick<PublicCampaign, "variants">): Choice[] {
-  return Object.entries(campaign.variants).map(([id, variant]): Choice => ({
-    id, label: variant.label, grams: variant.grams, bonus: variant.bonusGrams ?? 0,
-    tier: variant.ticketKey === "explorer" || /\bexplor(?:er|e)\b/i.test(variant.label) ? "Explorer" :
-      /\bpremium\b/i.test(variant.label) || /^prm-/i.test(variant.sku ?? "") ? "Premium" : "Standard",
-  })).sort((a, b) => a.grams - b.grams || a.label.localeCompare(b.label));
+export function campaignChoices(campaign: Pick<PublicCampaign, "variants" | "demo" | "simulation">): Choice[] {
+  return Object.entries(campaign.variants).filter(([id, variant]) =>
+    id !== EXTRA_KG_ID && id !== LEGACY_EXTRA_ID && !/^UP-/i.test(variant.sku ?? "") &&
+    (!LEGACY_BOX_IDS.has(id) || (campaign.demo && !campaign.simulation))
+  ).map(([id, variant]): Choice => {
+    const explorer = variant.ticketKey === "explorer";
+    return { id, label: explorer ? "Explorer 15+1 kg" : `KiloMystery Box · ${kg(variant.grams)} kg`,
+      grams: variant.grams, bonus: variant.bonusGrams ?? 0, tier: explorer ? "Explorer" : "KiloMystery Box" };
+  }).sort((a,b) => a.grams - b.grams);
 }
 
 function weightLabel(choice: Choice) {
   return choice.bonus ? `${kg(choice.grams)}+${kg(choice.bonus)} kg` : `${kg(choice.grams)} kg`;
 }
 
-function boxImage(choice: Choice) {
-  if (choice.tier === "Explorer") return "/videos/packs/ExplorerBox.jpg";
-  const weight = [1, 2, 3, 5, 10].includes(choice.grams / 1000) ? choice.grams / 1000 : 5;
-  return `/videos/packs/${choice.tier === "Premium" ? "prm" : "std"}-${weight}.jpg`;
-}
-
 function cartItem(choice: Choice, price: number, quantity: number) {
-  const tier = choice.tier === "Explorer" ? "Premium" : choice.tier;
+  const tier = "Premium" as const;
   const weightKg = (choice.grams + choice.bonus) / 1000;
   return { id: choice.tier === "Explorer" ? "Explorer-16" : `${tier}-${weightKg}`, title: choice.label,
-    tier, weightKg, pricePerKg: price / weightKg, qty: quantity, shopifyId: choice.id, image: boxImage(choice) };
+    tier, weightKg, pricePerKg: price / weightKg, qty: quantity, shopifyId: choice.id, image: choice.tier === "Explorer" ? "/videos/packs/ExplorerBox.jpg" : undefined };
 }
 
 async function getPrices(signal?: AbortSignal): Promise<Prices> {
@@ -128,11 +127,10 @@ function RewardsShopView({ campaign, lang, available }: { campaign: PublicCampai
   const price = prices?.variants.find(row => row.id === selected?.id);
   useProductView(selected && price ? cartItem(selected, price.price, 1) : undefined, !campaign.demo && available, view);
   if (!selected) return null;
-  const options = choices.filter(choice => choice.grams === selected.grams);
   const tickets = estimate(campaign, [{ variantId: selected.id, quantity }]).tickets;
   const showroomWeights = [1, 2, 3, 5, 10];
   const fallbackUrl = selected.tier === "Explorer" ? `/${lang}/products#explorer-box` :
-    showroomWeights.includes(selected.grams / 1000) ? `/${lang}#buy-${selected.tier.toLowerCase()}-${selected.grams / 1000}` : `/${lang}#prodotti`;
+    showroomWeights.includes(selected.grams / 1000) ? `/${lang}#buy-${selected.grams / 1000}` : `/${lang}#prodotti`;
   const priceLabel = prices?.simulation ? "Prezzo di collaudo" : "Prezzo Shopify";
   const disabled = !available || !prices || !price?.available || busy;
   const select = (choice: Choice) => {
@@ -180,11 +178,6 @@ function RewardsShopView({ campaign, lang, available }: { campaign: PublicCampai
                 </button>;
               })}
             </fieldset>
-            {options.length > 1 && <fieldset disabled={busy} className={styles.choiceGroup}><legend>Collezione</legend>
-              {options.map(choice => <button type="button" key={choice.id} aria-pressed={choice.id === selected.id} onClick={() => select(choice)}>
-                {options.filter(option => option.tier === choice.tier).length > 1 ? choice.label : choice.tier}
-              </button>)}
-            </fieldset>}
             <p className={styles.selectionName}>{selected.label}</p>
             {price ? <p className={styles.priceLine}><strong>{euro(Math.round(price.price * quantity * 100))}</strong> <span>{priceLabel}</span>
               {!price.available && <span> · Esaurita</span>}</p>
@@ -196,7 +189,7 @@ function RewardsShopView({ campaign, lang, available }: { campaign: PublicCampai
               {price?.available ? <button type="button" disabled={disabled} className={styles.button} onClick={() => void add()}>
                 {busy ? "Verifica in corso…" : "Aggiungi al carrello"} <span aria-hidden="true">↗</span>
               </button> : <RewardsLink className={styles.button} href={fallbackUrl}>
-                Esplora {selected.tier === "Explorer" ? "Explorer" : `le box ${selected.tier}`} <span aria-hidden="true">↗</span></RewardsLink>}
+                Esplora {selected.tier === "Explorer" ? "Explorer" : selected.tier} <span aria-hidden="true">↗</span></RewardsLink>}
               {added && <RewardsLink className={styles.textLink} href={`/${lang}/cart`}>Vai al carrello</RewardsLink>}
             </div>
             {!!notice && <p className={styles.notice} role="status">{notice}</p>}
@@ -208,7 +201,7 @@ function RewardsShopView({ campaign, lang, available }: { campaign: PublicCampai
           </div>
         </div>
         <RewardsTrackedDetails campaign={campaign}>
-          <p className={styles.storyCopy}>{campaign.ticketMode === "combined_weight" ? "Per più box si applica la fascia del peso totale, se configurata. In alternativa si sommano i ticket delle confezioni." : "I ticket si calcolano per singola confezione."}</p>
+          <p className={styles.storyCopy}>{campaign.ticketMode === "combined_weight" ? "Per ogni ordine si applica la fascia esatta del peso aderente, se prevista. Oltre le fasce previste si sommano i ticket delle confezioni. Explorer vale 50 ticket e il kg omaggio è escluso." : "I ticket si calcolano per singola confezione."}</p>
           <ul className={styles.ticketList}>{choices.map(choice => <li key={choice.id}><span>{choice.label}</span>
             <strong>{estimate(campaign, [{ variantId: choice.id, quantity: 1 }]).tickets} ticket</strong></li>)}</ul>
         </RewardsTrackedDetails>
@@ -216,13 +209,14 @@ function RewardsShopView({ campaign, lang, available }: { campaign: PublicCampai
     </section>
     <section className={styles.storySection} id="mystery-box" aria-labelledby="boxes-title">
       <Reveal><div className={styles.sectionHeading}><h2 id="boxes-title">Le Mystery Box aderenti</h2></div>
-        <ul className={styles.productGrid}>{(["Standard", "Premium", "Explorer"] as const).flatMap(tier => {
+        <ul className={styles.productGrid}>{(["KiloMystery Box", "Explorer"] as const).flatMap(tier => {
           const group = choices.filter(choice => choice.tier === tier);
           const first = group.find(choice => prices?.variants.some(row => row.id === choice.id && row.available)) ?? group[0];
           if (!first) return [];
           const minimum = prices?.variants.filter(row => row.available && group.some(choice => choice.id === row.id)).map(row => row.price);
           return [<li key={tier}>
-            <Image src={boxImage(first)} alt="" width={390} height={240} sizes="(max-width: 740px) 40vw, 390px" />
+            {first.tier === "Explorer" ? <Image src="/videos/packs/ExplorerBox.jpg" alt="" width={390} height={240} sizes="(max-width: 740px) 40vw, 390px" /> :
+              <span className={styles.boxArt}><MysteryPackage /></span>}
             <div><h3>{tier}</h3><p>{group.map(weightLabel).join(" · ")}</p>
               {!!minimum?.length && <p>{prices?.simulation ? "Da (collaudo)" : "Da"} <strong>{euro(Math.round(Math.min(...minimum) * 100))}</strong></p>}
               <a className={styles.textLink} href="#selettore-ticket" onClick={() => select(first)}>Scegli {tier} <span aria-hidden="true">↗</span></a></div>

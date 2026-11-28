@@ -33,10 +33,10 @@ const COPY: Record<
     steps: [
       {
         kicker: "Step 1",
-        title: "Scegli Standard o Premium",
-        text: "Decidi il tipo di esperienza che vuoi vivere: Standard per iniziare, Premium per un mix più ricco.",
-        bullets: ["Due livelli di esperienza", "Standard e Premium", "Scelta chiara da subito"],
-        visualTitle: "Standard / Premium",
+        title: "Scegli KiloMystery Box",
+        text: "Scegli il peso della KiloMystery Box.",
+        bullets: ["Pesi da 1 a 10 kg", "Box sigillata", "Scelta chiara da subito"],
+        visualTitle: "KiloMystery Box",
         visualText: "Due modi diversi di vivere la mystery box, sempre con lotti reali e sorpresa vera.",
         badge: "Tipologia",
       },
@@ -88,10 +88,10 @@ const COPY: Record<
     steps: [
       {
         kicker: "Step 1",
-        title: "Choose Standard or Premium",
-        text: "Pick the experience you want: Standard to start, Premium for a richer mix.",
-        bullets: ["Two experience levels", "Standard and Premium", "Clear choice from the start"],
-        visualTitle: "Standard / Premium",
+        title: "Choose KiloMystery Box",
+        text: "Choose the weight of your KiloMystery Box.",
+        bullets: ["Weights from 1 to 10 kg", "Sealed box", "Easy to choose"],
+        visualTitle: "KiloMystery Box",
         visualText: "Two ways to experience the mystery box, always with real lots and real surprise.",
         badge: "Type",
       },
@@ -143,10 +143,10 @@ const COPY: Record<
     steps: [
       {
         kicker: "Paso 1",
-        title: "Elige Standard o Premium",
-        text: "Decide el tipo de experiencia: Standard para empezar, Premium para una mezcla más rica.",
-        bullets: ["Dos niveles de experiencia", "Standard y Premium", "Elección clara desde el inicio"],
-        visualTitle: "Standard / Premium",
+        title: "Elige KiloMystery Box",
+        text: "Elige el peso de tu KiloMystery Box.",
+        bullets: ["Pesos de 1 a 10 kg", "Caja precintada", "Fácil de elegir"],
+        visualTitle: "KiloMystery Box",
         visualText: "Dos formas de vivir la mystery box, siempre con lotes reales y sorpresa real.",
         badge: "Tipo",
       },
@@ -198,10 +198,10 @@ const COPY: Record<
     steps: [
       {
         kicker: "Étape 1",
-        title: "Choisis Standard ou Premium",
-        text: "Décide le type d’expérience : Standard pour commencer, Premium pour un mix plus riche.",
-        bullets: ["Deux niveaux d’expérience", "Standard et Premium", "Choix clair dès le départ"],
-        visualTitle: "Standard / Premium",
+        title: "Choisis KiloMystery Box",
+        text: "Choisis le poids de ta KiloMystery Box.",
+        bullets: ["Format de 1 à 10 kg", "Box scellée", "Choix simple"],
+        visualTitle: "KiloMystery Box",
         visualText: "Deux façons de vivre la mystery box, toujours avec de vrais lots.",
         badge: "Type",
       },
@@ -253,10 +253,10 @@ const COPY: Record<
     steps: [
       {
         kicker: "Schritt 1",
-        title: "Wähle Standard oder Premium",
-        text: "Entscheide dich für das Erlebnis: Standard zum Einstieg, Premium für einen stärkeren Mix.",
-        bullets: ["Zwei Erlebnisstufen", "Standard und Premium", "Klare Wahl von Anfang an"],
-        visualTitle: "Standard / Premium",
+        title: "Wähle KiloMystery Box",
+        text: "Wähle das Gewicht deiner KiloMystery Box.",
+        bullets: ["Gewichte von 1 bis 10 kg", "Versiegelte Box", "Einfache Auswahl"],
+        visualTitle: "KiloMystery Box",
         visualText: "Zwei Wege, die Mystery Box zu erleben – immer mit echten Posten.",
         badge: "Typ",
       },

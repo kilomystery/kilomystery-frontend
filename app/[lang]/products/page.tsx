@@ -3,13 +3,17 @@
 
 /* eslint-disable react/no-unescaped-entities */
 
+import { cartOffers, useCartOffers } from "@/app/components/cart/ExtraKg";
+import type { ShowroomVariant } from "@/app/components/home/types";
+import { BOX_NAME } from "@/app/config/shopifyProducts";
 import { RewardsEstimate, useRewards } from "@/app/components/rewards/PublicRewards";
 import { RewardsQuantity } from "@/app/components/rewards/RewardsQuantity";
 import { useProductView } from "@/app/lib/tracking/useProductView";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Footer from "../../components/Footer";
-import MysteryShowroom, { MysteryPackage } from "../../components/home/MysteryShowroom";
+import MysteryShowroom from "../../components/home/MysteryShowroom";
+import { MysteryPackage } from "../../components/home/MysteryPackage";
 import { SHOWROOM_COPY } from "../../components/home/copy";
 import { useCart } from "../../components/cart/CartProvider";
 import SectionInsideBox from "../../components/SectionInsideBox";
@@ -30,13 +34,9 @@ type CopyKey =
   | "trustPaymentsText"
   | "trustSupportTitle"
   | "trustSupportText"
-  | "standardDescription"
-  | "premiumDescription"
   | "returnTitle"
   | "returnText"
   | "returnCta"
-  | "badgeStd"
-  | "badgePrm"
   | "bullets1"
   | "bullets2"
   | "bullets3"
@@ -48,7 +48,6 @@ type CopyKey =
   | "explorerCta"
   | "wheelTitle"
   | "wheelText"
-  | "wheelCtaStd"
   | "wheelCtaPrm"
   | "seoCtaTitle"
   | "seoCtaText"
@@ -69,7 +68,7 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
     heroTitleHighlight: "Pesa il mistero",
     heroTitleRest: "e spacchetta la sorpresa",
     heroSubtitle1:
-      "Standard o Premium, da 1 a 10 kg: decidi quanto intensa sarà la tua sessione di unboxing. Ogni box è selezionata, sigillata e collegata a un lotto reale.",
+      "KiloMystery Box, da 1 a 10 kg: decidi quanto intensa sarà la tua sessione di unboxing. Ogni box è selezionata, sigillata e collegata a un lotto reale.",
     heroSubtitle2:
       "Non vendiamo “valore garantito”, ma un'esperienza di sorpresa che recupera pacchi esistenti e riduce sprechi e CO₂ lungo la filiera.",
 
@@ -83,24 +82,18 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
 
     lostParcelsTitle: "Vendita pacchi smarriti online",
     lostParcelsText:
-      "Stai cercando “vendita pacchi smarriti”? Abbiamo una guida completa e la pagina di acquisto dedicata: formati 1–10 kg, Standard o Premium, contenuto variabile (sorpresa) e processi trasparenti.",
+      "Stai cercando “vendita pacchi smarriti”? Abbiamo una guida completa e la pagina di acquisto dedicata: formati 1–10 kg, KiloMystery Box, contenuto variabile (sorpresa) e processi trasparenti.",
     lostParcelsPrimary: "Vai a Vendita Pacchi Smarriti",
     lostParcelsSecondary: "Come funziona",
     lostParcelsTertiary: "Spedizioni",
     lostParcelsQuaternary: "Resi",
 
-    standardDescription:
-      "Ideale per chi vuole provare l'esperienza KiloMystery con un mix bilanciato di prodotti e prezzo.",
-    premiumDescription:
-      "Per chi cerca un mix più spinto: lotti selezionati e maggiore probabilità di articoli di fascia medio–alta.",
 
     returnTitle: "Politica resi",
     returnText:
       "Le box sono vendute come mystery sigillate: il reso non è previsto per semplice mancato gradimento, perché il contenuto è per definizione non conosciuto in anticipo. In etichetta trovi peso, lotto e tracciabilità per la massima trasparenza.",
     returnCta: "Leggi la policy completa",
 
-    badgeStd: "Perfetta per iniziare",
-    badgePrm: "Per chi vuole il massimo",
 
     bullets1: "Contenuto misto e misterioso da lotti reali.",
     bullets2: "Peso netto con tolleranza ±3% su ogni box.",
@@ -111,19 +104,18 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
 
     explorerTitle: "Explorer Box 15 kg + 1 kg omaggio",
     explorerSubtitle:
-      "Bundle speciale con mix di Standard e Premium: 16 kg totali per un unboxing lungo, denso e pieno di sorpresa.",
+      "Bundle da 16 kg per un unboxing lungo, denso e pieno di sorpresa.",
     explorerBadge: "Best value",
     explorerCta: "Aggiungi Explorer Box",
 
     wheelTitle: "Ruota della fortuna",
     wheelText:
       "Con un ordine da almeno 10 kg ottieni 1 giro automatico quando vai al carrello. Puoi vincere fino a +2 kg bonus che aggiungiamo al tuo ordine come peso extra.",
-    wheelCtaStd: "Vai ai 10 kg Standard",
-    wheelCtaPrm: "Vai ai 10 kg Premium",
+    wheelCtaPrm: "Scegli 10 kg",
 
     seoCtaTitle: "Cerchi una Mystery Box?",
     seoCtaText:
-      "Scopri la nostra guida completa: cos’è una mystery box, come funziona, cosa aspettarsi e come scegliere tra Standard e Premium.",
+      "Scopri la nostra guida completa: cos’è una mystery box, come funziona, cosa aspettarsi e come scegliere il peso.",
     seoCtaPrimary: "Vai alla pagina Mystery Box",
     seoCtaSecondary: "Come funziona",
     seoCtaTertiary: "FAQ",
@@ -133,7 +125,7 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
     heroTitleHighlight: "Weigh the mystery",
     heroTitleRest: "and unbox the surprise",
     heroSubtitle1:
-      "Standard or Premium, from 1 to 10 kg: you decide how intense your unboxing session will be. Each box is selected, sealed and linked to a real batch.",
+      "KiloMystery Box, from 1 to 10 kg: you decide how intense your unboxing session will be. Each box is selected, sealed and linked to a real batch.",
     heroSubtitle2:
       "We don’t sell “guaranteed value”, but a surprise experience that gives a second life to existing parcels and reduces waste and CO₂ in the logistics chain.",
 
@@ -148,24 +140,18 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
 
     lostParcelsTitle: "Buy lost parcels online",
     lostParcelsText:
-      "Looking for “lost parcels for sale”? Visit our dedicated page: Standard/Premium tiers, 1–10 kg formats, variable surprise contents, and transparent processes.",
+      "Looking for “lost parcels for sale”? Visit our dedicated page: KiloMystery Box, 1–10 kg formats, variable surprise contents, and transparent processes.",
     lostParcelsPrimary: "Open Lost Parcels page",
     lostParcelsSecondary: "How it works",
     lostParcelsTertiary: "Shipping",
     lostParcelsQuaternary: "Returns",
 
-    standardDescription:
-      "Ideal if you want to experience KiloMystery for the first time, with a balanced mix of products and price.",
-    premiumDescription:
-      "For those looking for a stronger mix: selected lots and a higher chance of medium–high range items.",
 
     returnTitle: "Return policy",
     returnText:
       "Boxes are sold as sealed mystery boxes: returns are not provided for simple lack of satisfaction, because the content is not known in advance. The label includes weight, batch and traceability for full transparency.",
     returnCta: "Read the full policy",
 
-    badgeStd: "Perfect to start",
-    badgePrm: "For those who want more",
 
     bullets1: "Mixed and mysterious content from real lots.",
     bullets2: "Net weight with ±3% tolerance on every box.",
@@ -176,19 +162,18 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
 
     explorerTitle: "Explorer Box 15 kg + 1 kg free",
     explorerSubtitle:
-      "Special bundle with a mix of Standard and Premium: 16 kg total for an extra-long, high-intensity unboxing.",
+      "Special 16 kg bundle for an extra-long, high-intensity unboxing.",
     explorerBadge: "Best value",
     explorerCta: "Add Explorer Box",
 
     wheelTitle: "Mystery Wheel",
     wheelText:
       "With an order of at least 10 kg you unlock 1 automatic spin when you go to the cart. You can win up to +2 kg bonus that we add as extra weight to your order.",
-    wheelCtaStd: "Go to 10 kg Standard",
-    wheelCtaPrm: "Go to 10 kg Premium",
+    wheelCtaPrm: "Choose 10 kg",
 
     seoCtaTitle: "Looking for a Mystery Box?",
     seoCtaText:
-      "Read our complete guide: what a mystery box is, how it works, what to expect, and how to choose Standard vs Premium.",
+      "Read our complete guide: what a mystery box is, how it works, what to expect, and how to choose a weight.",
     seoCtaPrimary: "Open the Mystery Box page",
     seoCtaSecondary: "How it works",
     seoCtaTertiary: "FAQ",
@@ -198,7 +183,7 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
     heroTitleHighlight: "Pesa el misterio",
     heroTitleRest: "y abre la sorpresa",
     heroSubtitle1:
-      "Standard o Premium, de 1 a 10 kg: tú decides cuán intensa será tu sesión de unboxing. Cada caja está seleccionada, precintada y vinculada a un lote real.",
+      "KiloMystery Box, de 1 a 10 kg: tú decides cuán intensa será tu sesión de unboxing. Cada caja está seleccionada, precintada y vinculada a un lote real.",
     heroSubtitle2:
       "No vendemos “valor garantizado”, sino una experiencia de sorpresa que da una segunda vida a paquetes existentes y reduce residuos y CO₂.",
 
@@ -213,24 +198,18 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
 
     lostParcelsTitle: "Comprar paquetes perdidos online",
     lostParcelsText:
-      "¿Buscas “venta de paquetes perdidos”? Visita la página dedicada: Standard/Premium, formatos 1–10 kg, contenido sorpresa variable y procesos transparentes.",
+      "¿Buscas “venta de paquetes perdidos”? Visita la página dedicada: KiloMystery Box, formatos 1–10 kg, contenido sorpresa variable y procesos transparentes.",
     lostParcelsPrimary: "Abrir Paquetes Perdidos",
     lostParcelsSecondary: "Cómo funciona",
     lostParcelsTertiary: "Envíos",
     lostParcelsQuaternary: "Devoluciones",
 
-    standardDescription:
-      "Ideal para quien quiere probar KiloMystery con una mezcla equilibrada de productos y precio.",
-    premiumDescription:
-      "Para quien busca algo más potente: lotes seleccionados y mayor probabilidad de artículos de gama media–alta.",
 
     returnTitle: "Política de devoluciones",
     returnText:
       "Las cajas se venden como mystery boxes precintadas: no se aceptan devoluciones por simple falta de satisfacción. En la etiqueta encontrarás peso, lote y trazabilidad para máxima transparencia.",
     returnCta: "Leer la política completa",
 
-    badgeStd: "Perfecta para empezar",
-    badgePrm: "Para quienes quieren más",
 
     bullets1: "Contenido mixto y misterioso procedente de lotes reales.",
     bullets2: "Peso neto con una tolerancia de ±3%.",
@@ -241,19 +220,18 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
 
     explorerTitle: "Explorer Box 15 kg + 1 kg de regalo",
     explorerSubtitle:
-      "Bundle especial con mix de Standard y Premium: 16 kg totales para un unboxing largo e intenso.",
+      "Bundle especial de 16 kg para un unboxing largo e intenso.",
     explorerBadge: "Mejor valor",
     explorerCta: "Añadir Explorer Box",
 
     wheelTitle: "Ruleta de la suerte",
     wheelText:
       "Con un pedido de al menos 10 kg consigues 1 tirada automática al ir al carrito. Puedes ganar hasta +2 kg extra que añadimos a tu pedido.",
-    wheelCtaStd: "Ir a los 10 kg Standard",
-    wheelCtaPrm: "Ir a los 10 kg Premium",
+    wheelCtaPrm: "Elige 10 kg",
 
     seoCtaTitle: "¿Buscas una Mystery Box?",
     seoCtaText:
-      "Lee nuestra guía completa: qué es una mystery box, cómo funciona, qué esperar y cómo elegir entre Standard y Premium.",
+      "Lee nuestra guía completa: qué es una mystery box, cómo funciona, qué esperar y cómo elegir el peso.",
     seoCtaPrimary: "Abrir la página Mystery Box",
     seoCtaSecondary: "Cómo funciona",
     seoCtaTertiary: "FAQ",
@@ -263,7 +241,7 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
     heroTitleHighlight: "Pèse le mystère",
     heroTitleRest: "et déballe la surprise",
     heroSubtitle1:
-      "Standard ou Premium, de 1 à 10 kg : tu choisis l’intensité de ton unboxing. Chaque box est sélectionnée, scellée et liée à un lot réel.",
+      "KiloMystery Box, de 1 à 10 kg : tu choisis l’intensité de ton unboxing. Chaque box est sélectionnée, scellée et liée à un lot réel.",
     heroSubtitle2:
       "Nous ne vendons pas une “valeur garantie”, mais une expérience de surprise qui donne une seconde vie à des colis existants et réduit les déchets et le CO₂.",
 
@@ -278,23 +256,18 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
 
     lostParcelsTitle: "Acheter des colis perdus en ligne",
     lostParcelsText:
-      "Tu cherches “vente de colis perdus” ? Consulte la page dédiée : Standard/Premium, formats 1–10 kg, contenu surprise variable et processus transparents.",
+      "Tu cherches “vente de colis perdus” ? Consulte la page dédiée : KiloMystery Box, formats 1–10 kg, contenu surprise variable et processus transparents.",
     lostParcelsPrimary: "Ouvrir Colis Perdus",
     lostParcelsSecondary: "Comment ça marche",
     lostParcelsTertiary: "Livraison",
     lostParcelsQuaternary: "Retours",
 
-    standardDescription: "Idéal pour découvrir KiloMystery avec un mix équilibré.",
-    premiumDescription:
-      "Pour ceux qui veulent un mix plus recherché : lots sélectionnés et plus grande chance d’articles de gamme moyenne–haute.",
 
     returnTitle: "Politique de retours",
     returnText:
       "Les box sont vendues scellées : aucun retour n’est accepté pour simple insatisfaction. L’étiquette inclut poids, lot et traçabilité pour une transparence totale.",
     returnCta: "Lire la politique complète",
 
-    badgeStd: "Parfait pour commencer",
-    badgePrm: "Pour ceux qui en veulent plus",
 
     bullets1: "Contenu mixte issu de lots réels.",
     bullets2: "Poids net avec une tolérance de ±3%.",
@@ -305,19 +278,18 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
 
     explorerTitle: "Explorer Box 15 kg + 1 kg offert",
     explorerSubtitle:
-      "Bundle spécial mêlant Standard et Premium : 16 kg au total pour un unboxing long et intense.",
+      "Bundle spécial de 16 kg pour un unboxing long et intense.",
     explorerBadge: "Meilleur deal",
     explorerCta: "Ajouter l’Explorer Box",
 
     wheelTitle: "Roue mystère",
     wheelText:
       "Avec une commande d’au moins 10 kg, tu gagnes 1 tirage automatique en arrivant au panier. Jusqu’à +2 kg bonus ajoutés comme poids supplémentaire à ta commande.",
-    wheelCtaStd: "Aller aux 10 kg Standard",
-    wheelCtaPrm: "Aller aux 10 kg Premium",
+    wheelCtaPrm: "Choisis 10 kg",
 
     seoCtaTitle: "Tu cherches une Mystery Box ?",
     seoCtaText:
-      "Découvre notre guide complet : définition, fonctionnement, attentes réalistes, et comment choisir Standard vs Premium.",
+      "Découvre notre guide complet : définition, fonctionnement, attentes réalistes, et comment choisir le poids.",
     seoCtaPrimary: "Ouvrir la page Mystery Box",
     seoCtaSecondary: "Comment ça marche",
     seoCtaTertiary: "FAQ",
@@ -327,7 +299,7 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
     heroTitleHighlight: "Wiege das Geheimnis",
     heroTitleRest: "und pack die Überraschung aus",
     heroSubtitle1:
-      "Standard oder Premium, von 1 bis 10 kg: Du entscheidest, wie intensiv dein Unboxing wird. Jede Box wird ausgewählt, versiegelt und einem echten Posten zugeordnet.",
+      "KiloMystery Box, von 1 bis 10 kg: Du entscheidest, wie intensiv dein Unboxing wird. Jede Box wird ausgewählt, versiegelt und einem echten Posten zugeordnet.",
     heroSubtitle2:
       "Wir verkaufen keinen „garantierten Wert“, sondern ein Überraschungserlebnis, das bestehenden Paketen ein zweites Leben gibt und Abfall sowie CO₂ reduziert.",
 
@@ -342,23 +314,18 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
 
     lostParcelsTitle: "Verlorene Pakete online kaufen",
     lostParcelsText:
-      "Suchst du nach „verlorene Pakete kaufen“? Öffne die Seite: Standard/Premium, 1–10 kg Formate, variabler Überraschungsinhalt und transparente Prozesse.",
+      "Suchst du nach „verlorene Pakete kaufen“? Öffne die Seite: KiloMystery Box, 1–10 kg Formate, variabler Überraschungsinhalt und transparente Prozesse.",
     lostParcelsPrimary: "Verlorene Pakete öffnen",
     lostParcelsSecondary: "So funktioniert’s",
     lostParcelsTertiary: "Versand",
     lostParcelsQuaternary: "Rückgabe",
 
-    standardDescription: "Ideal, um KiloMystery zum ersten Mal zu testen.",
-    premiumDescription:
-      "Für alle, die mehr wollen: ausgewählte Posten und höhere Chance auf hochwertige Artikel.",
 
     returnTitle: "Rückgabebedingungen",
     returnText:
       "Mystery Boxen sind versiegelt: Rückgaben bei Nichtgefallen sind ausgeschlossen. Das Etikett enthält Gewicht, Posten und Nachverfolgbarkeit.",
     returnCta: "Vollständige Richtlinien lesen",
 
-    badgeStd: "Perfekt zum Start",
-    badgePrm: "Für alle, die mehr wollen",
 
     bullets1: "Gemischter Inhalt aus echten Posten.",
     bullets2: "Nettogewicht mit ±3% Toleranz.",
@@ -369,49 +336,52 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
 
     explorerTitle: "Explorer Box 15 kg + 1 kg gratis",
     explorerSubtitle:
-      "Spezielles Bundle mit Standard- und Premium-Mix: 16 kg insgesamt für ein langes, intensives Unboxing.",
+      "Spezielles 16-kg-Bundle für ein langes, intensives Unboxing.",
     explorerBadge: "Bestes Angebot",
     explorerCta: "Explorer Box hinzufügen",
 
     wheelTitle: "Glücksrad",
     wheelText:
       "Mit einer Bestellung von mindestens 10 kg bekommst du 1 Dreh automatisch im Warenkorb. Gewinne bis zu +2 kg Bonus, die wir als zusätzliches Gewicht zu deiner Bestellung packen.",
-    wheelCtaStd: "Zu 10 kg Standard",
-    wheelCtaPrm: "Zu 10 kg Premium",
+    wheelCtaPrm: "10 kg wählen",
 
     seoCtaTitle: "Suchst du eine Mystery Box?",
     seoCtaText:
-      "Lies unseren Guide: Was ist eine Mystery Box, wie funktioniert’s, was ist realistisch zu erwarten und wie du Standard vs Premium wählst.",
+      "Lies unseren Guide: Was ist eine Mystery Box, wie funktioniert’s, was ist realistisch zu erwarten und wie du das Gewicht wählst.",
     seoCtaPrimary: "Zur Mystery-Box-Seite",
     seoCtaSecondary: "So funktioniert’s",
     seoCtaTertiary: "FAQ",
   },
 };
 
-const EXPLORER_SHOPIFY_ID = "52089141363026";
 const EXPLORER_TOTAL_KG = 16;
-const EXPLORER_PRICE_TOTAL = 329.9;
 const EXPLORER_COMPARE_TOTAL = 454.4;
+const EXPLORER_COMPARE_PER_KG = EXPLORER_COMPARE_TOTAL / EXPLORER_TOTAL_KG;
 
-const EXPLORER_PRICE_PER_KG = +(EXPLORER_PRICE_TOTAL / EXPLORER_TOTAL_KG).toFixed(2);
-const EXPLORER_COMPARE_PER_KG = +(EXPLORER_COMPARE_TOTAL / EXPLORER_TOTAL_KG).toFixed(2);
-
-function ExplorerCard({ lang, t }: { lang: Lang; t: CopyPerLang }) {
+function ExplorerCard({ lang, t, offer }: { lang: Lang; t: CopyPerLang; offer?: Awaited<ReturnType<typeof cartOffers>>["explorer"] }) {
   const { addItem } = useCart();
-  const { campaign, error } = useRewards();
-  const [quantity, setQuantity] = useState(1);
+  const { campaign } = useRewards();
+  const [qty, setQuantity] = useState(1);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("");
   const view = useRef<HTMLElement>(null);
-  const rewards = !error && campaign?.state === "active" && !!campaign.ticketMode;
-  const qty = rewards ? quantity : 1;
-  const cartItem: KMCartItem = {
-    id: "Explorer-16", shopifyId: EXPLORER_SHOPIFY_ID, title: t.explorerTitle, tier: "Premium", weightKg: EXPLORER_TOTAL_KG,
-    pricePerKg: EXPLORER_PRICE_PER_KG, qty, image: "/videos/packs/ExplorerBox.jpg",
+  const cartItem: KMCartItem | undefined = offer && {
+    id: "Explorer-16", shopifyId: offer.id, title: t.explorerTitle, tier: "Premium", weightKg: EXPLORER_TOTAL_KG,
+    pricePerKg: offer.price / EXPLORER_TOTAL_KG, qty, image: "/videos/packs/ExplorerBox.jpg",
   };
   useProductView(cartItem, !campaign?.demo, view);
 
-  function handleAdd() {
-    addItem(cartItem);
-    if (!campaign?.demo) trackAddToCart(cartItem, qty);
+  async function handleAdd() {
+    if (!cartItem || !offer?.available || busy) return;
+    setBusy(true); setStatus("");
+    try {
+      const latest = (await cartOffers()).explorer;
+      if (latest?.available && latest.id === offer.id && latest.price === offer.price) {
+        addItem(cartItem);
+        if (!campaign?.demo) trackAddToCart(cartItem, qty);
+      } else setStatus(SHOWROOM_COPY[lang].changed);
+    } catch { setStatus(SHOWROOM_COPY[lang].error); }
+    finally { setBusy(false); }
   }
 
   return (
@@ -452,17 +422,7 @@ function ExplorerCard({ lang, t }: { lang: Lang; t: CopyPerLang }) {
 
             <div className="flex-1 space-y-3 p-2 md:p-0">
               <ul className="text-sm text-white/80 space-y-1">
-                <li>
-                  {lang === "it"
-                    ? "• Mix di lotti Standard e Premium"
-                    : lang === "en"
-                    ? "• Mix of Standard and Premium lots"
-                    : lang === "es"
-                    ? "• Mix de lotes Standard y Premium"
-                    : lang === "fr"
-                    ? "• Mix de lots Standard et Premium"
-                    : "• Mix aus Standard- und Premium-Posten"}
-                </li>
+
                 <li>
                   {lang === "it"
                     ? "• Pensata per un unboxing lungo e condiviso"
@@ -509,26 +469,27 @@ function ExplorerCard({ lang, t }: { lang: Lang; t: CopyPerLang }) {
                   </div>
 
                   <div className="text-3xl font-extrabold">
-                    {(EXPLORER_PRICE_TOTAL * qty).toLocaleString("it-IT", {
+                    {offer ? (offer.price * qty).toLocaleString("it-IT", {
                       style: "currency",
                       currency: "EUR",
-                    })}
+                    }) : "—"}
                   </div>
 
                   <div className="text-xs text-white/60">
-                    ≈ {EXPLORER_PRICE_PER_KG.toFixed(2)} €/kg{" "}
+                    ≈ {offer ? (offer.price / EXPLORER_TOTAL_KG).toFixed(2) : "—"} €/kg{" "}
                     <span className="line-through ml-1 text-white/45">
                       {EXPLORER_COMPARE_PER_KG.toFixed(2)} €/kg
                     </span>
                   </div>
                 </div>
 
-                <button type="button" onClick={handleAdd} className="btn btn-brand px-6 py-3">
+                <button type="button" onClick={handleAdd} disabled={!offer?.available || busy} className="btn btn-brand px-6 py-3">
                   {t.explorerCta}
                 </button>
               </div>
-              {rewards && <RewardsQuantity value={quantity} onChange={setQuantity} />}
-              <RewardsEstimate lang={lang} lines={[{ variantId: EXPLORER_SHOPIFY_ID, quantity: qty }]} />
+              {status && <p role="status">{status}</p>}
+              {offer?.available && <RewardsQuantity value={qty} onChange={setQuantity} disabled={busy} />}
+              {offer && <RewardsEstimate lang={lang} lines={[{ variantId: offer.id, quantity: qty }]} />}
             </div>
           </div>
         </div>
@@ -556,57 +517,33 @@ export default function ProductsPage({ params }: { params: { lang: string } }) {
   const lang: Lang = normalizeLang(params?.lang);
   const t = PRODUCTS_COPY[lang] ?? PRODUCTS_COPY.it;
   const listTrackedRef = useRef<string>("");
-
+  const offers = useCartOffers();
+  const explorer = offers?.explorer;
+  const [variants, setVariants] = useState<ShowroomVariant[]>([]);
+  const { campaign } = useRewards();
   useEffect(() => {
-    const key = `products-page:${lang}`;
-    if (listTrackedRef.current === key) return;
-    listTrackedRef.current = key;
-
-    trackViewItemList("ProductsPage", [
-      {
-        id: "Explorer-16",
-        shopifyId: EXPLORER_SHOPIFY_ID,
-        title: t.explorerTitle,
-        tier: "Premium",
-        weightKg: EXPLORER_TOTAL_KG,
-        pricePerKg: EXPLORER_PRICE_PER_KG,
-        qty: 1,
-        image: "/videos/packs/ExplorerBox.jpg",
-      },
-    ] as any);
-  }, [lang, t]);
+    const abort = new AbortController();
+    void fetch("/api/showroom/catalog", { signal: abort.signal }).then(r => r.ok ? r.json() : null)
+      .then(data => setVariants(data?.variants ?? [])).catch(() => {});
+    return () => abort.abort();
+  }, []);
+  useEffect(() => {
+    if (!explorer || campaign?.demo || listTrackedRef.current === explorer.id) return;
+    listTrackedRef.current = explorer.id;
+    trackViewItemList("ProductsPage", [{ id:"Explorer-16", shopifyId:explorer.id, title:t.explorerTitle,
+      tier:"Premium", weightKg:16, pricePerKg:explorer.price / 16, qty:1 }]);
+  }, [campaign?.demo, explorer, t.explorerTitle]);
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.kilomystery.com";
   const pageUrl = `${siteUrl}/${lang}/products`;
-  const offerUrlStd10 = `${pageUrl}#buy-standard-10`;
-
-  const productJsonLd = useMemo(
-    () => ({
-      "@context": "https://schema.org",
-      "@type": "Product",
-      name:
-        lang === "it"
-          ? "Mystery box al kg KiloMystery"
-          : lang === "en"
-          ? "KiloMystery mystery boxes by the kilo"
-          : lang === "es"
-          ? "Mystery box al kilo KiloMystery"
-          : lang === "fr"
-          ? "Mystery box au kilo KiloMystery"
-          : "Mystery Box zum Kilo-Preis KiloMystery",
-      brand: { "@type": "Brand", name: "KiloMystery" },
-      url: pageUrl,
-      offers: {
-        "@type": "AggregateOffer",
-        priceCurrency: "EUR",
-        lowPrice: "25.90",
-        highPrice: "225.90",
-        availability: "https://schema.org/InStock",
-        url: offerUrlStd10,
-      },
-    }),
-    [lang, pageUrl, offerUrlStd10]
-  );
+  const productJsonLd = {
+    "@context": "https://schema.org", "@type": "Product", name: BOX_NAME, url: pageUrl,
+    brand: { "@type": "Brand", name: "KiloMystery" },
+    ...(!campaign?.demo && variants.length > 0 && { offers: variants.map(variant => ({
+      "@type": "Offer", url: `${pageUrl}#buy-${variant.kg}`, price: variant.price.toFixed(2), priceCurrency: "EUR",
+      availability: `https://schema.org/${variant.available ? "InStock" : "OutOfStock"}`,
+    })) }),
+  };
 
   const webPageJsonLd = useMemo(
     () => ({
@@ -682,18 +619,13 @@ export default function ProductsPage({ params }: { params: { lang: string } }) {
             "@type": "Product",
             name: t.explorerTitle,
             brand: { "@type": "Brand", name: "KiloMystery" },
-            offers: {
-              "@type": "Offer",
-              priceCurrency: "EUR",
-              price: EXPLORER_PRICE_TOTAL.toFixed(2),
-              availability: "https://schema.org/InStock",
-              url: pageUrl,
-            },
+            ...(!campaign?.demo && explorer && { offers: { "@type": "Offer", priceCurrency: "EUR", price: explorer.price.toFixed(2),
+              availability: `https://schema.org/${explorer.available ? "InStock" : "OutOfStock"}`, url: `${pageUrl}#explorer-box` } }),
           },
         },
       ],
     }),
-    [lang, pageUrl, t.explorerTitle]
+    [lang, pageUrl, t.explorerTitle, campaign?.demo, explorer]
   );
 
   return (
@@ -708,7 +640,7 @@ export default function ProductsPage({ params }: { params: { lang: string } }) {
       <main className="container py-10 mb-16 space-y-10">
         <section className="km-catalog-hero">
           <header className="space-y-4">
-            <p className="section-kicker">STANDARD / PREMIUM — 01–10 KG</p>
+            <p className="section-kicker">KILOMYSTERY BOX — 01–10 KG</p>
             <h1 className="text-3xl md:text-4xl font-extrabold">
               <span className="bg-gradient-to-r from-[#7A20FF] via-white to-[#20D27A] bg-clip-text text-transparent">
                 {t.heroTitleHighlight}
@@ -731,7 +663,7 @@ export default function ProductsPage({ params }: { params: { lang: string } }) {
               </a>
             </div>
           </header>
-          <div className="km-catalog-visual" aria-hidden="true"><MysteryPackage tier="premium" /></div>
+          <div className="km-catalog-visual" aria-hidden="true"><MysteryPackage /></div>
         </section>
 
         <MysteryShowroom lang={lang} />
@@ -809,17 +741,14 @@ export default function ProductsPage({ params }: { params: { lang: string } }) {
           </div>
 
           <div className="flex flex-col gap-2 w-full md:w-auto">
-            <a href="#buy-standard-10" className="btn btn-silver">
-              {t.wheelCtaStd}
-            </a>
-            <a href="#buy-premium-10" className="btn btn-gold">
+            <a href="#buy-10" className="btn btn-gold">
               {t.wheelCtaPrm}
             </a>
           </div>
         </section>
 
 
-        <ExplorerCard lang={lang} t={t} />
+        <ExplorerCard lang={lang} t={t} offer={explorer} />
 
         <SectionInsideBox lang={lang} />
 
