@@ -16,7 +16,7 @@ Il ramo `release/kilomystery-catalog` parte dal commit Production `9bdf40e3d841a
 
 Shopify espone una nuova immagine pubblicata per la KiloMystery Box, condivisa dalle cinque varianti. Lo Storefront legge prezzi, disponibilità, descrizione e immagini direttamente da Shopify. Il sito usa i nuovi nomi dei prodotti. Nel checkout ospitato da Shopify possono comparire i titoli impostati dal commerciante per Explorer ed extra kg. Questi due titoli contengono ancora le denominazioni precedenti.
 
-Gli ID Standard e l'extra Standard da 19,90 € vengono rimossi dai carrelli memorizzati e rifiutati al checkout. Gli ID degli altri articoli restano invariati. I vecchi link alle pezzature aprono la stessa pezzatura del nuovo catalogo. La ruota promozionale del carrello è disattivata. La pagina di conferma ordini continua a usare il percorso storico `/[lang]/reward`.
+Gli ID Standard e l'extra Standard da 19,90 € vengono rimossi dai carrelli memorizzati e rifiutati al checkout. Gli ID degli altri articoli restano invariati. I vecchi link alle pezzature aprono la stessa pezzatura del nuovo catalogo. Il candidato rimuove la ruota promozionale del carrello e i suoi due endpoint legacy. La pagina di conferma ordini continua a usare il percorso storico `/[lang]/reward`.
 
 ## Pubblicazione
 
