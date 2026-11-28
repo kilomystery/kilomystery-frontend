@@ -65,8 +65,7 @@
 .track { position:relative; height:.63rem; border-radius:1rem; background:#392b4a; box-shadow:inset 0 1px 5px #0d0a16; }
 .trackFill { height:100%; min-width:0; display:block; border-radius:inherit; background:linear-gradient(90deg,#9fce40,#ddff81); box-shadow:0 0 10px #c9ff5373; transition:width .72s cubic-bezier(.19,.7,.28,1); }
 .trackMark { position:absolute; top:0; height:100%; width:1px; background:#f5e9ffa6; }
-.milestones { display:flex; justify-content:space-between; padding-left:25%; margin:.23rem 0 .28rem; list-style:none; font-size:.61rem; color:#c5b5d2; }
-.milestones li:first-child { translate:-50% 0; }
+.milestones { display:flex; justify-content:space-between; padding:0; margin:.23rem 0 .28rem; list-style:none; font-size:.67rem; color:#c5b5d2; }
 .remaining { color:#eee5f4; font-size:.78rem; }
 .progressMeta { display:flex; flex-wrap:wrap; gap:.18rem .8rem; color:#c1b3cf; font-size:.68rem; margin:.18rem 0 0; }
 .promoActions { display:flex; flex-wrap:wrap; align-items:center; gap:.48rem .9rem; margin-top:.65rem; }
@@ -214,3 +213,17 @@
 .scene[data-motion-paused=true] .stageFloat { animation:none; }
 .pauseMotion { display:grid; place-items:center; width:26px; height:26px; border:1px solid #aa80bf78; color:#ebd5f3; background:#181020e6; border-radius:50%; font-size:.57rem; }
 @media (prefers-reduced-motion:reduce) { .pauseMotion { display:none; } }
+.landingHero .promoHeading h1,.homePromo .promoHeading h2 { text-transform:uppercase; }
+.clock { display:grid; gap:.45rem; margin-top:1rem; }
+.clock p { margin:0; font-weight:750; }
+.clockDigits { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.4rem; }
+.clockDigits span { display:grid; justify-items:center; padding:.45rem .1rem; border:1px solid #5d476c; border-radius:.65rem; background:#261638; }
+.clockDigits strong { color:#d8ff83; font-size:clamp(1.1rem,4vw,2rem); line-height:1.1; font-variant-numeric:tabular-nums; }
+.clockDigits small { color:#f1e8f8; font-size:.68rem; }
+.milestones { flex-wrap:wrap; gap:.28rem .5rem; }
+.milestones li[data-reached="true"] { color:#dbff98; font-weight:800; }
+.milestones li[data-celebration="true"] { border-radius:.35rem; animation:rewardMilestone 680ms ease-out both; }
+@keyframes rewardMilestone {
+  30% { background:#d8ff83; color:#211633; transform:translateY(-2px); }
+}
+@media (prefers-reduced-motion:reduce) { .milestones li[data-celebration="true"] { animation:none; } }

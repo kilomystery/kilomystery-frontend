@@ -255,7 +255,9 @@ export function RewardsFAQ({ campaign, lang }: { campaign: PublicCampaign; lang:
     ["Come funziona KiloMystery Rewards?", "Le Mystery Box aderenti acquistate online contribuiscono all’obiettivo e possono assegnare ticket secondo le condizioni dell’edizione."],
     ["Come ricevo i miei ticket?", "Le partecipazioni vengono associate agli acquisti idonei. Se previsto per l’edizione, riceverai i codici all’indirizzo email dell’ordine."],
     ["Quando si conclude la campagna?", `La raccolta termina al raggiungimento di ${kg(campaign.goal)} kg o alla data massima prevista dal regolamento.`],
-    [`Cosa succede se non vengono raggiunti i ${kg(campaign.goal)} kg entro la scadenza?`, <>La raccolta si chiude alla data massima. Per verifica e assegnazione si applicano le condizioni dell’edizione. {regulation}</>],
+    [`Cosa succede se non vengono raggiunti i ${kg(campaign.goal)} kg entro la scadenza?`, <>La raccolta si chiude alla data massima. {campaign.prizeGuaranteed
+      ? "Il premio è garantito secondo il regolamento dell’edizione."
+      : "Per verifica e assegnazione si applicano le condizioni dell’edizione."} {regulation}</>],
     ["Dove posso controllare le mie partecipazioni?", campaign.ticketAccess ? <>Accedi a <Link className={styles.textLink} href={`/${lang}/rewards/tickets`}>I miei ticket</Link> con l’email associata all’ordine.</> : "L’area I miei ticket sarà accessibile quando prevista dall’edizione."],
     ["Cosa succede se annullo o restituisco un ordine?", <>Annullamenti e resi possono modificare il contributo all’obiettivo e comportare la revoca dei ticket secondo il regolamento. {regulation}</>],
     ["Come viene assegnato il premio?", <>Dopo la verifica delle partecipazioni, il premio viene assegnato secondo la procedura ufficiale dell’edizione. {regulation}</>],

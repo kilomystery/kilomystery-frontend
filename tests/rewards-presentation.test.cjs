@@ -27,7 +27,7 @@ test("Demo and presentation fixtures are explicit and independent of official to
   assert.equal(REWARDS_DEMO_CAMPAIGN.prize,"iPhone 18 Pro");
   assert.equal(REWARDS_DEMO_CAMPAIGN.grams,0);
   assert.equal(REWARDS_DEMO_CAMPAIGN.simulation,true);
-  assert.deepEqual(DEMO_REWARDS_STOPS.map(kg),["0","500","1.387","1.900","2.000"]);
+  assert.deepEqual(DEMO_REWARDS_STOPS.map(kg),["0","500","1.000","1.387","1.500","1.800","1.900","2.000"]);
   assert.equal(estimate(REWARDS_DEMO_CAMPAIGN,[{variantId:"52089141363026",quantity:1}]).tickets,50);
   assert.deepEqual(demoPrizeImages('["javascript:bad","https://assets.example/front.webp","https://assets.example/back.webp"]'),["https://assets.example/front.webp"]);
 });

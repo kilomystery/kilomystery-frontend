@@ -9,6 +9,7 @@ import { estimate, type Line } from "@/app/lib/rewards/rules";
 import { day, edition, kg, number, states } from "@/app/lib/rewards/format";
 import { trackRewards } from "@/app/lib/tracking";
 import { DEMO_REWARDS_STOPS } from "@/app/lib/rewards/demo-presentation";
+import { campaignPace, daysBetweenRome, defaultDurationDays, milestoneGrams } from "@/app/lib/rewards/timing";
 import base from "./rewards.module.css";
 import styles from "./campaign.module.css";
 
@@ -140,7 +141,51 @@ export function PrizeScene({ campaign, miniature = false, priority = false }: { 
   </div>;
 }
 
+function CampaignClock({ campaign }: { campaign: PublicCampaign }) {
+  const [now, setNow] = useState<number | null>(null);
+  const demoStart = useRef<number | null>(null);
+  useEffect(() => {
+    demoStart.current ??= Date.now();
+    const tick = () => setNow(Date.now());
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const demoEnd = campaign.simulation && demoStart.current !== null
+    ? demoStart.current + (campaign.durationDays ?? defaultDurationDays) * 86_400_000 : null;
+  const ends = campaign.ends ? Date.parse(campaign.ends) : demoEnd;
+  const scheduled = campaign.state === "scheduled" && !!campaign.starts;
+  const deadline = scheduled ? Date.parse(campaign.starts!) : ends;
+  if (now === null || deadline === null || (campaign.state !== "active" && !scheduled)) return null;
+  const seconds = Math.max(0, Math.ceil((deadline - now) / 1000));
+  const timing = ends && !scheduled && campaign.starts && campaign.grams !== null
+    ? campaignPace(campaign.grams, campaign.goal, Date.parse(campaign.starts), ends, now) : null;
+  const groups = [["Giorni", Math.floor(seconds / 86400)], ["Ore", Math.floor(seconds / 3600) % 24],
+    ["Minuti", Math.floor(seconds / 60) % 60], ["Secondi", seconds % 60]] as const;
+  return <div className={styles.clock}>
+    <p>{scheduled ? "Apertura tra" : campaign.simulation ? "Tempo rimanente · simulazione" : "Tempo rimanente"}</p>
+    <div className={styles.clockDigits} role="timer">{groups.map(([label, value]) => <span key={label}>
+      <strong>{String(value).padStart(2, "0")}</strong><small>{label}</small>
+    </span>)}</div>
+    {timing?.gramsPerDay != null && <small>Per arrivare all’obiettivo: {kg(timing.gramsPerDay)} kg/giorno</small>}
+    {timing?.forecast != null && <small>Traguardo stimato: {day(new Date(timing.forecast))}</small>}
+  </div>;
+}
+
 function CampaignProgress({ campaign, unavailable }: { campaign: PublicCampaign; unavailable: boolean }) {
+  const milestones = [...milestoneGrams.filter(mark => mark < campaign.goal), campaign.goal];
+  const weight = campaign.grams;
+  const before = useRef({ edition: campaign.edition, weight });
+  const [celebration, setCelebration] = useState<number | null>(null);
+  useEffect(() => {
+    if (before.current.edition === campaign.edition && before.current.weight !== null && weight !== null && weight > before.current.weight) {
+      const crossed = [...milestoneGrams.filter(mark => mark < campaign.goal), campaign.goal]
+        .filter(mark => mark > before.current.weight! && mark <= weight).at(-1);
+      if (crossed) setCelebration(crossed);
+    }
+    if (before.current.edition !== campaign.edition || (weight !== null && celebration !== null && weight < celebration)) setCelebration(null);
+    before.current = { edition: campaign.edition, weight };
+  }, [weight, campaign.edition, campaign.goal, celebration]);
   return <div className={styles.progressCard}>
     <div className={styles.progressStatus}><span aria-hidden="true" />{states[campaign.state]}</div>
     {unavailable ? <p role="status">Aggiornamento del contatore temporaneamente non disponibile.</p> :
@@ -152,13 +197,12 @@ function CampaignProgress({ campaign, unavailable }: { campaign: PublicCampaign;
         <div className={styles.track} role="progressbar" aria-label="Obiettivo Rewards" aria-valuemin={0} aria-valuemax={100}
           aria-valuenow={campaign.percent} aria-valuetext={`${kg(campaign.grams)} kg su ${kg(campaign.goal)} kg`}>
           <span className={styles.trackFill} style={{ width: `${campaign.percent}%` }} />
-          {[25, 50, 75].map(mark => <span className={styles.trackMark} aria-hidden="true" key={mark} style={{ left: `${mark}%` }} />)}
+          {milestones.slice(0, -1).map(mark => <span className={styles.trackMark} aria-hidden="true" key={mark} style={{ left: `${100 * mark / campaign.goal}%` }} />)}
         </div>
         <ul className={styles.milestones} aria-label="Soglie dell’obiettivo">
-          {[25, 50, 75, 100].map(mark => <li key={mark} title={`${mark}% · ${kg(campaign.goal * mark / 100)} kg`}>
-            <span aria-hidden="true">{mark}%</span><span className="sr-only">{mark}% dell’obiettivo, {kg(campaign.goal * mark / 100)} kg</span>
-          </li>)}
+          {milestones.map(mark => <li key={mark} data-reached={campaign.grams! >= mark} data-celebration={celebration === mark}>{kg(mark)} kg</li>)}
         </ul>
+        {celebration !== null && <p className="sr-only" role="status">Soglia di {kg(celebration)} kg raggiunta</p>}
         <p className={styles.remaining}>{campaign.remaining > 0 ? `Mancano ${kg(campaign.remaining)} kg all’obiettivo.` : "Obiettivo raggiunto."}</p>
       </>}
     <div className={styles.progressMeta}>
@@ -167,6 +211,7 @@ function CampaignProgress({ campaign, unavailable }: { campaign: PublicCampaign;
       {!unavailable && campaign.updated && campaign.grams !== null && <span>Aggiornato <time dateTime={campaign.updated}>{day(campaign.updated)}</time></span>}
       {campaign.simulation && !campaign.ends && <span>Scadenza da confermare</span>}
     </div>
+    {!unavailable && <CampaignClock campaign={campaign} />}
   </div>;
 }
 
@@ -185,6 +230,7 @@ export function RewardsPanel({ lang, landing = false, initial, failed = false }:
   const Heading = landing ? "h1" : "h2";
   const headingId = landing ? "rewards-title" : "home-rewards-title";
   const rules = campaign.rules.url;
+  const duration = campaign.durationDays || daysBetweenRome(campaign.starts, campaign.ends) || defaultDurationDays;
   const hasSelector = source.state === "active" && !!source.ticketMode && Object.keys(source.variants).length > 0;
   const purchaseTarget = hasSelector ? "#mystery-box" : `/${lang}#prodotti`;
   const purchaseHref = landing ? purchaseTarget : "#prodotti";
@@ -199,7 +245,7 @@ export function RewardsPanel({ lang, landing = false, initial, failed = false }:
       <div className={styles.promoHeading}>
         <p className={styles.eyebrow}>{campaign.title} <span>—</span> Edizione {edition(campaign.edition)}</p>
         {campaign.demo && <p className={styles.demoLabel}>{campaign.simulation ? "Simulazione · Condizioni dimostrative" : "Preview riservata · Collaudo"}</p>}
-        <Heading id={headingId}>{source.state === "active" ? "La prossima sorpresa" : "KiloMystery Rewards"}{source.state === "active" && <em>potrebbe essere tua.</em>}</Heading>
+        <Heading id={headingId}>{source.state === "active" ? <>{duration} giorni. {kg(campaign.goal)} kg. <em>{campaign.winners === 1 ? "Un vincitore." : `${campaign.winners} vincitori.`}</em></> : "KiloMystery Rewards"}</Heading>
         <p className={styles.prizeTitle}>{source.state === "active" ? "In palio" : "Premio dell’edizione"} <strong>{campaign.prize}</strong></p>
       </div>
       <PrizeScene campaign={campaign} priority={landing} />

@@ -31,6 +31,7 @@ type TicketReceipt = {
   codes: { code: string; status: "provisional" | "valid" | "winning" | "revoked" }[];
   ticketsUrl: string;
   rulesUrl: string;
+  demo?: boolean;
 };
 
 export function ticketReceipt(data: TicketReceipt) {
@@ -39,6 +40,7 @@ export function ticketReceipt(data: TicketReceipt) {
   const list = (tickets: TicketReceipt["codes"]) => `<ul>${tickets.map(ticket =>
     `<li style="overflow-wrap:anywhere"><strong>${escapeMail(ticket.code)}</strong> · ${ticketStates[ticket.status]}</li>`).join("")}</ul>`;
   return rewardsEmail(data.prize, `
+    ${data.demo ? '<p style="color:#d3fb65">Invio dimostrativo. I codici di prova non danno diritto a partecipare.</p>' : ""}
     <p style="color:#d3fb65;font-weight:bold">Ordine ${escapeMail(data.order)}</p>
     <table role="presentation" width="100%" style="background:#322047;color:#fff;border-radius:8px">
       <tr><td style="padding:14px"><strong>${kg(data.grams)} kg</strong><br>Peso utile dell’ordine</td>
@@ -48,5 +50,5 @@ export function ticketReceipt(data: TicketReceipt) {
     ${current.length ? `<h2 style="font-size:18px">I tuoi codici di partecipazione</h2>${list(current)}` : "<p>Nessun ticket attivo per questo ordine.</p>"}
     ${revoked.length ? `<h2 style="font-size:18px">Codici revocati</h2>${list(revoked)}` : ""}
     <p>${mailButton("Apri l’area privata dei ticket", data.ticketsUrl)}</p>
-    <p><a style="color:#d0fa60" href="${escapeMail(data.rulesUrl)}">Consulta il regolamento ufficiale</a></p>`);
+    <p><a style="color:#d0fa60" href="${escapeMail(data.rulesUrl)}">${data.demo ? "Consulta le condizioni dimostrative" : "Consulta il regolamento ufficiale"}</a></p>`);
 }

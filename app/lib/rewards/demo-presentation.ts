@@ -1,5 +1,6 @@
 import { SHOPIFY_VARIANTS } from "@/app/config/shopifyProducts";
 import type { PublicCampaign } from "./public";
+import { defaultDurationDays, defaultGoalGrams, milestoneGrams } from "./timing";
 
 const ticketTable = {
   "1000": 1, "2000": 3, "3000": 5, "4000": 7, "5000": 10,
@@ -15,11 +16,11 @@ const variants: PublicCampaign["variants"] = Object.fromEntries(
 );
 variants["52089141363026"] = { label: "Explorer 15+1 kg", grams: 15000, bonusGrams: 1000, ticketKey: "explorer" };
 
-export const DEMO_REWARDS_STOPS = [0, 500_000, 1_387_000, 1_900_000, 2_000_000] as const;
+export const DEMO_REWARDS_STOPS = [0, ...milestoneGrams, 1_387_000].sort((a, b) => a - b);
 export const REWARDS_DEMO_CAMPAIGN: PublicCampaign = {
   edition: 1, state: "active", title: "KiloMystery Rewards", description: "",
-  prize: "iPhone 18 Pro", winners: 1, images: [], goal: 2_000_000,
-  grams: 0, remaining: 2_000_000, percent: 0, updated: "", starts: null, ends: null,
+  prize: "iPhone 18 Pro", winners: 1, images: [], goal: defaultGoalGrams,
+  grams: 0, remaining: defaultGoalGrams, percent: 0, updated: "", starts: null, ends: null, durationDays: defaultDurationDays,
   rules: { version: "", url: "" }, ticketMode: "per_box",
   variants, ticketTable, ticketAccess: false, demo: true, simulation: true,
 };

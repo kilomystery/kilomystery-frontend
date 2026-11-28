@@ -30,6 +30,8 @@ const { digest } = require("../app/lib/rewards/crypto.ts");
 const { runCommand, adminCommand } = require("../app/lib/rewards/admin.ts");
 const { runWorker } = require("../app/lib/rewards/worker.ts");
 const { ticketReceipt } = require("../app/lib/rewards/mail.ts");
+const { emailTestAllowed, sendTestEmail, refreshTestEmail, testEmailOverview } = require("../app/lib/rewards/test-email.ts");
+const { fromRomeInput, closeInRome, romeInput, campaignPace } = require("../app/lib/rewards/timing.ts");
 const webhook = require("../app/api/rewards/webhook/route.ts");
 const customer = require("../app/api/rewards/customer/route.ts");
 const campaign = require("../app/api/rewards/campaign/route.ts");
@@ -120,6 +122,7 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
     await db.exec(migration("001_schema.sql"));
     await db.exec(migration("002_edition_001.sql"));
     await db.exec(migration("003_infrastructure.sql"));
+    await db.exec(migration("004_test_email.sql"));
     await db.query("INSERT INTO rewards_environment(environment,shop) VALUES ('local',$1)",[process.env.SHOPIFY_STORE_DOMAIN]);
     const seeded = (await db.query("SELECT config,state,grams FROM rewards_campaigns")).rows[0];
     assert.equal(seeded.state,"draft");
@@ -412,9 +415,52 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
       const configured={...config,description:"Campagna per collaudo",prizeValueCents:150000,images:[`/api/rewards/assets/${hash(png)}.png`],
         rules:{version:"test-v1",url:`/api/rewards/assets/${hash(pdf)}.pdf`,sha256:hash(pdf)}};
       await runCommand({action:"save",id,edition:1,config:configured,opensAt:date(90),endsAt:date(120)});
+      await assert.rejects(runCommand({action:"authorize",id,reference:"Procedura di test",confirmed:true}), /gestione del premio/);
+      await runCommand({action:"save",id,edition:1,config:{...configured,prizeGuarantee:"guaranteed",durationDays:30},opensAt:date(90),endsAt:null});
       await runCommand({action:"authorize",id,reference:"Procedura di test",confirmed:true});
       assert.equal((await ledger()).state,"scheduled");
+      const saved = (await db.query("SELECT opens_at,ends_at,config FROM rewards_campaigns WHERE id=$1",[id])).rows[0];
+      assert.equal(+saved.ends_at,+closeInRome(saved.opens_at,30));
+      assert.equal(saved.config.prizeGuarantee,"guaranteed");
       await assert.rejects(runCommand({action:"save",id,edition:1,config:configured,opensAt:date(90),endsAt:date(120)}));
+    });
+    await t.test("Email di prova isolata con retry idempotente e stato del provider",async () => {
+      const saved = { ...process.env };
+      const sendId = "df05fa48-1a45-41bf-8140-1712b11232a0";
+      const provider = "8e162ae2-88eb-466e-be8a-ae486c1511d6";
+      const requests = [];
+      try {
+        Object.assign(process.env,{VERCEL_ENV:"preview",VERCEL_GIT_COMMIT_REF:"feature/kilomystery-rewards",REWARDS_DEMO:"true",REWARDS_ENABLED:"false",
+          REWARDS_RESEND_API_KEY:"fixture-only",REWARDS_EMAIL_FROM:"Rewards <rewards@kilomystery.com>",
+          REWARDS_PREVIEW_EMAIL_ALLOWLIST:"fixture@example.test,client@example.test",VERCEL_BRANCH_URL:"fixture.vercel.app"});
+        assert.equal(emailTestAllowed(),true);
+        assert.equal((await sendTestEmail(sendId)).status,409);
+        process.env.REWARDS_PREVIEW_EMAIL_ALLOWLIST="fixture@example.test";
+        global.fetch=async (url,init)=>{
+          if (url.endsWith(provider)) return Response.json({ last_event:"delivered" });
+          assert.equal(url,"https://api.resend.com/emails");
+          requests.push([init.headers["Idempotency-Key"],init.body]);
+          return requests.length===1 ? new Response(null,{status:503}) : Response.json({id:provider});
+        };
+        assert.equal((await sendTestEmail(sendId)).status,502);
+        assert.equal((await testEmailOverview()).sends[0].state,"failed");
+        assert.equal((await sendTestEmail(sendId)).status,200);
+        assert.equal((await sendTestEmail(sendId)).status,200);
+        assert.equal(requests.length,2);
+        assert.deepEqual(requests[0],requests[1]);
+        const mail=JSON.parse(requests[1][1]);
+        assert.equal(mail.to,"fixture@example.test");
+        assert.equal((mail.html.match(/DEMO-\d{4}/g)||[]).length,10);
+        assert.match(mail.html,/fixture\.vercel\.app\/it\/rewards\/email-demo/);
+        assert.equal((await refreshTestEmail(sendId)).status,200);
+        assert.equal((await testEmailOverview()).sends[0].state,"delivered");
+        process.env.VERCEL_ENV="production";
+        assert.equal(emailTestAllowed(),false);
+      } finally {
+        global.fetch=originalFetch;
+        for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key];
+        Object.assign(process.env,saved);
+      }
     });
     await t.test("Accesso amministrativo separato, blocco del PIN online, rate limit e revoca",async () => {
       const password="fixture-administrator-long-password";
@@ -484,4 +530,19 @@ test("Ricevuta Rewards con stati validi e revocati distinti", () => {
   assert.match(html,/<h2[^>]*>Codici revocati<\/h2>.*KM-REVOKED.*Revocato/);
   assert.match(html,/href="https:\/\/fixture.test\/it\/rewards\/tickets"/);
   assert.match(html,/href="https:\/\/fixture.test\/regolamento.pdf"/);
+});
+
+test("Durata in giorni di Roma e previsione dalle vendite effettive", () => {
+  const spring = fromRomeInput("2027-03-12T10:30");
+  assert.equal(spring.toISOString(),"2027-03-12T09:30:00.000Z");
+  const closure = closeInRome(spring,30);
+  assert.equal(romeInput(closure),"2027-04-11T10:30");
+  assert.equal(closure.toISOString(),"2027-04-11T08:30:00.000Z");
+  assert.throws(()=>fromRomeInput("2027-03-28T02:30"),/cambio d’ora/);
+  assert.throws(()=>fromRomeInput("2027-10-31T02:30"),/cambio d’ora/);
+  const day=86400000;
+  assert.deepEqual(campaignPace(500000,2000000,0,30*day,5*day),
+    {daysLeft:25,gramsPerDay:60000,forecast:20*day});
+  assert.equal(campaignPace(0,2000000,0,30*day,5*day).forecast,null);
+  assert.equal(campaignPace(1000,2000000,0,30*day,31*day).gramsPerDay,null);
 });

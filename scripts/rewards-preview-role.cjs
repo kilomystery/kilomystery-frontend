@@ -5,13 +5,13 @@ const grants = {
   SELECT: [
     "admin_sessions", "assets", "audit", "campaigns", "customer_sessions", "environment",
     "events", "magic", "migrations", "movements", "orders", "outbox", "rate",
-    "results", "snapshots", "sync", "tickets",
+    "results", "snapshots", "sync", "tickets", "test_email",
   ],
   INSERT: [
     "admin_sessions", "assets", "audit", "campaigns", "customer_sessions", "events",
-    "magic", "movements", "orders", "outbox", "rate", "results", "snapshots", "tickets",
+    "magic", "movements", "orders", "outbox", "rate", "results", "snapshots", "tickets", "test_email",
   ],
-  UPDATE: ["campaigns", "events", "orders", "outbox", "rate", "results", "sync", "tickets"],
+  UPDATE: ["campaigns", "events", "orders", "outbox", "rate", "results", "sync", "tickets", "test_email"],
   DELETE: ["admin_sessions", "customer_sessions", "magic", "rate"],
 };
 

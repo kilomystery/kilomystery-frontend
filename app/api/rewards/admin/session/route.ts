@@ -1,15 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { adminCookie, adminTtlSeconds, authenticateAdmin, isLoopback, revokeAdmin } from "@/app/lib/rewards/admin-session";
+import { adminCookie, adminTtlSeconds, authenticateAdmin, isLoopback, revokeAdmin, validAdminOrigin } from "@/app/lib/rewards/admin-session";
 import { flag, noStore } from "@/app/lib/rewards/db";
 
 export const dynamic = "force-dynamic";
-
-function isSameOrigin(request: NextRequest) {
-  const host = request.headers.get("host") ?? "";
-  const origin = request.headers.get("origin");
-  if (request.headers.get("sec-fetch-site") === "cross-site") return false;
-  return origin === `https://${host}` || (isLoopback(host) && origin === `http://${host}`);
-}
 
 function options(request: NextRequest, maxAge: number) {
   return { httpOnly: true, secure: !isLoopback(request.headers.get("host") ?? ""),
@@ -18,7 +11,7 @@ function options(request: NextRequest, maxAge: number) {
 
 export async function POST(request: NextRequest) {
   if (!flag("ADMIN")) return new Response(null, { status: 404, headers: noStore });
-  if (!isSameOrigin(request)) return new Response(null, { status: 403, headers: noStore });
+  if (!validAdminOrigin(request)) return new Response(null, { status: 403, headers: noStore });
   if (!request.headers.get("content-type")?.startsWith("application/json") ||
       Number(request.headers.get("content-length")) > 2048) return new Response(null, { status: 400, headers: noStore });
   try {
@@ -42,7 +35,7 @@ export async function POST(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   if (!flag("ADMIN")) return new Response(null, { status: 404, headers: noStore });
-  if (!isSameOrigin(request)) return new Response(null, { status: 403, headers: noStore });
+  if (!validAdminOrigin(request)) return new Response(null, { status: 403, headers: noStore });
   try {
     await revokeAdmin(request.cookies.get(adminCookie)?.value);
     const response = NextResponse.json({ ok: true }, { headers: noStore });

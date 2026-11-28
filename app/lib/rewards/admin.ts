@@ -5,6 +5,7 @@ import { digest, lookupKey, normalizeEmail } from "./crypto";
 import { audit } from "./ledger";
 import { campaignConfig, type Campaign } from "./rules";
 import { orderIdPattern } from "./shopify";
+import { closeInRome } from "./timing";
 
 export class AdminError extends Error {}
 
@@ -34,15 +35,20 @@ export async function runCommand(command: z.infer<typeof adminCommand>) {
     switch (command.action) {
       case "save": {
         if (campaign && campaign.state !== "draft") deny("La configurazione è bloccata dopo l’autorizzazione.");
-        if (command.opensAt && command.endsAt && command.opensAt >= command.endsAt) deny("La chiusura deve seguire l’apertura.");
+        let endsAt = command.endsAt;
+        if (command.config.durationDays) {
+          try { endsAt = command.opensAt ? closeInRome(command.opensAt, command.config.durationDays) : null; }
+          catch (error) { deny(error instanceof RangeError ? error.message : "Data di chiusura non valida."); }
+        }
+        if (command.opensAt && endsAt && command.opensAt >= endsAt) deny("La chiusura deve seguire l’apertura.");
         await db.query(`INSERT INTO rewards_campaigns (id,edition,config,opens_at,ends_at) VALUES ($1,$2,$3,$4,$5)
           ON CONFLICT (id) DO UPDATE SET edition=excluded.edition,config=excluded.config,opens_at=excluded.opens_at,
-          ends_at=excluded.ends_at,updated_at=now()`, [id, command.edition, command.config, command.opensAt, command.endsAt]);
+          ends_at=excluded.ends_at,updated_at=now()`, [id, command.edition, command.config, command.opensAt, endsAt]);
         break;
       }
       case "duplicate": {
         const newId = randomUUID();
-        const config = { ...campaign.config, rules: { version: "", url: "", sha256: "" } };
+        const config = { ...campaign.config, prizeGuarantee: undefined, rules: { version: "", url: "", sha256: "" } };
         await db.query("INSERT INTO rewards_campaigns (id,edition,config) VALUES ($1,$2,$3)", [newId, command.edition, config]);
         await audit(db, newId, "duplicate", "rewards-admin", { from: id });
         return newId;
@@ -64,6 +70,7 @@ export async function runCommand(command: z.infer<typeof adminCommand>) {
         if (imageRows.rowCount !== images.length) deny("Una o più immagini del premio sono mancanti.");
         const { rowCount } = await db.query("SELECT 1 FROM rewards_assets WHERE name=$1 AND type='application/pdf' AND sha256=$2", [match![1], c.rules.sha256]);
         if (!rowCount) deny("L’impronta del PDF approvato non corrisponde.");
+        if (!c.prizeGuarantee) deny("Conferma nel regolamento la gestione del premio se l’obiettivo non viene raggiunto.");
         await db.query("UPDATE rewards_campaigns SET state='scheduled',authorized_at=now(),authorization_ref=$2,updated_at=now() WHERE id=$1", [id, command.reference]);
         break;
       }

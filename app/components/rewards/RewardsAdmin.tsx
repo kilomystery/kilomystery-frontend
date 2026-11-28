@@ -5,13 +5,14 @@ import type { AdminOverview } from "@/app/lib/rewards/admin";
 import { filterCatalog, type RewardsCatalogVariant } from "@/app/lib/rewards/catalog";
 import type { Campaign, Config } from "@/app/lib/rewards/rules";
 import { day, edition, euro, kg, number, states, ticketStates } from "@/app/lib/rewards/format";
+import { campaignPace, closeInRome, daysBetweenRome, defaultDurationDays, defaultGoalGrams, fromRomeInput, milestoneGrams, romeInput } from "@/app/lib/rewards/timing";
 import { RewardsGraphics } from "./RewardsGraphics";
+import { RewardsTestEmail } from "./RewardsTestEmail";
 import styles from "./rewards.module.css";
 
 const endpoint = "/api/rewards/admin";
 const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
-const asDate = (form: FormData, name: string) => text(form, name) || null;
-const inputDate = (value: Date | null) => value ? new Date(value).toISOString() : "";
+const asRomeDate = (form: FormData, name: string) => text(form, name) ? fromRomeInput(text(form, name)).toISOString() : null;
 const eur = (value: number) => Math.round(value * 100);
 const grams = (value: number) => Math.round(value * 1000);
 const summaryError = (data: {error?: string; fields?: object}) => [data.error, ...Object.entries(data.fields ?? {}).map(([field, details]) => `${field} · ${details}`)].filter(Boolean).join(" ");
@@ -35,6 +36,13 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
   const [catalogSource, setCatalogSource] = useState<"snapshot" | "shopify" | "loading" | "error">("loading");
   const [catalogTerm, setCatalogTerm] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [opening, setOpening] = useState(romeInput(campaign.opens_at));
+  const [duration, setDuration] = useState(campaign.config.durationDays || daysBetweenRome(campaign.opens_at, campaign.ends_at) || defaultDurationDays);
+  let closing = "";
+  if (opening && Number.isInteger(duration) && duration > 0 && duration <= 366) {
+    try { closing = day(closeInRome(fromRomeInput(opening), duration)); }
+    catch (error) { closing = error instanceof RangeError ? error.message : "Data non valida."; }
+  }
   const c = config;
   const configured = { ...campaign.config.variants, ...c.variants };
   const catalogIds = new Set(catalog.map(variant => variant.id));
@@ -62,7 +70,11 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
 
   function startFresh() {
     setFresh(true);
-    setConfig({ ...campaign.config, images: [], rules: { version: "", url: "", sha256: "" }, description: "", title: "KiloMystery Rewards", prize: "", prizeCostCents: 0, prizeValueCents: 0, overflow: null, ticketMode: null, reviewHours: null });
+    setOpening("");
+    setDuration(defaultDurationDays);
+    setConfig({ ...campaign.config, goalGrams: defaultGoalGrams, durationDays: defaultDurationDays, prizeGuarantee: undefined,
+      adBudgetCents: 0, thresholds: milestoneGrams, images: [], rules: { version: "", url: "", sha256: "" },
+      description: "", title: "KiloMystery Rewards", prize: "", prizeCostCents: 0, prizeValueCents: 0, overflow: null, ticketMode: null, reviewHours: null });
   }
   async function upload(file?: File) {
     if (!file || uploading) return;
@@ -100,6 +112,8 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
         ...c, title: text(f, "title"), description: text(f, "description"), prize: text(f, "prize"),
         prizeValueCents: eur(Number(f.get("value"))), prizeCostCents: eur(Number(f.get("cost"))),
         goalGrams: grams(Number(f.get("goal"))), winners: Number(f.get("winners")), reviewHours: Number(f.get("review")) || null,
+        durationDays: duration, adBudgetCents: eur(Number(f.get("adBudget"))),
+        prizeGuarantee: (text(f, "prizeGuarantee") || undefined) as Config["prizeGuarantee"],
         channels: text(f, "channels").split(",").map(value => value.trim()).filter(Boolean),
         thresholds: text(f, "thresholds").split(",").filter(value => value.trim()).map(value => grams(Number(value))),
         refundMode: text(f, "refundMode") as Config["refundMode"],
@@ -110,8 +124,8 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
         ticketTable: Object.fromEntries(Object.keys(c.ticketTable).map(key => [key, Number(f.get(`ticket:${key}`))])),
       };
       void act({ action: "save", id: fresh ? undefined : campaign.id, edition: Number(f.get("edition")), config: conf,
-        opensAt: asDate(f, "opens"), endsAt: asDate(f, "ends") });
-    } catch { report("Impossibile salvare la bozza. Controlla i valori della campagna."); }
+        opensAt: opening ? fromRomeInput(opening).toISOString() : null, endsAt: null });
+    } catch (error) { report(error instanceof RangeError ? error.message : "Impossibile salvare la bozza. Controlla i valori della campagna."); }
   }
 
   return <div className={styles.stack}>
@@ -127,9 +141,16 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
         <label>Obiettivo kg<input name="goal" type="number" step=".001" min="1" required defaultValue={c.goalGrams / 1000} /></label>
         <label>Valore commerciale EUR<input name="value" type="number" step=".01" min="0" defaultValue={c.prizeValueCents / 100} /></label>
         <label>Costo aziendale EUR<input name="cost" type="number" step=".01" min="0" defaultValue={c.prizeCostCents / 100} /></label>
+        <label>Budget pubblicitario EUR<input name="adBudget" type="number" step=".01" min="0" defaultValue={(c.adBudgetCents ?? 0) / 100} /></label>
         <label>Vincitori<input name="winners" type="number" min="1" max="50" defaultValue={c.winners} required /></label>
-        <label>Apertura ISO 8601<input name="opens" placeholder="2027-01-15T09:00:00+01:00" defaultValue={fresh ? "" : inputDate(campaign.opens_at)} /></label>
-        <label>Chiusura ISO 8601<input name="ends" placeholder="2027-03-31T23:59:00+02:00" defaultValue={fresh ? "" : inputDate(campaign.ends_at)} /></label>
+        <label>Apertura (ora di Roma)<input name="opens" type="datetime-local" value={opening} onChange={event => setOpening(event.target.value)} /></label>
+        <label>Durata in giorni<input name="duration" type="number" min="1" max="366" required value={duration || ""} onChange={event => setDuration(Number(event.target.value))} /></label>
+        <label>Chiusura massima (ora di Roma)<output>{closing || "Seleziona l’apertura"}</output></label>
+        <label>Premio con obiettivo non raggiunto<select name="prizeGuarantee" defaultValue={c.prizeGuarantee ?? ""}>
+          <option value="">Da confermare prima dell’autorizzazione</option>
+          <option value="guaranteed">Premio garantito, come da regolamento</option>
+          <option value="according_to_rules">Secondo le altre condizioni del regolamento</option>
+        </select></label>
         <label>Ore di verifica<input name="review" type="number" min="1" defaultValue={c.reviewHours ?? ""} /></label>
         <label>Canali Shopify separati da virgola<input name="channels" defaultValue={c.channels.join(", ")} required /></label>
         <label>Soglie email in kg<input name="thresholds" defaultValue={c.thresholds.map(value => value / 1000).join(", ")} /></label>
@@ -187,19 +208,21 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
 }
 
 function Simulator({ campaign }: { campaign: Campaign }) {
-  const [v, set] = useState([15,5,campaign.config.prizeCostCents / 100,0,0,0,0,22,0]);
+  const [v, set] = useState([15,5,campaign.config.prizeCostCents / 100,(campaign.config.adBudgetCents ?? 0) / 100,0,0,0,22,0]);
   const labels = ["Prezzo EUR/kg","Costo merce EUR/kg","Costo premio EUR","Budget Ads EUR","Commissioni EUR","Spedizioni EUR","Altri costi EUR","IVA ipotizzata %","Ordini acquisiti via Ads"];
   const [price, cost, prize, ads, fees, shipping, other, vat, orders] = v;
   const weight = campaign.config.goalGrams / 1000;
   const gross = weight * price;
   const taxable = gross / (1 + vat / 100);
+  const margin = taxable - cost * weight - prize - ads - fees - shipping - other;
   return <div className={styles.form}>
     <p>Simulazione a obiettivo raggiunto. Inserisci i costi complessivi, al netto dell’IVA quando applicabile. Il rapporto ricavi/Ads usa il fatturato complessivo stimato.</p>
     <div className={styles.grid}>{labels.map((label, index) => <label key={label}>{label}<input type="number" min="0" step={index === 8 ? "1" : ".01"}
       value={v[index]} onChange={e => set(previous => previous.map((value, i) => i === index ? Math.max(0, Number(e.target.value)) : value))} /></label>)}</div>
     <dl className={styles.metrics}>
       {[
-        ["Fatturato lordo", euro(eur(gross))], ["Imponibile", euro(eur(taxable))],
+        ["Fatturato previsto", euro(eur(gross))], ["Imponibile", euro(eur(taxable))],
+        ["Costo premio", euro(eur(prize))], ["Budget pubblicitario", euro(eur(ads))], ["Margine stimato", euro(eur(margin))],
         ["Margine stimato", euro(eur(taxable - cost * weight - prize - ads - fees - shipping - other))],
         ["Incidenza premio", taxable > 0 ? `${number(100 * prize / taxable)}%` : "—"],
         ["ROAS indicativo", ads > 0 ? `${number(gross / ads)}×` : "—"],
@@ -276,14 +299,24 @@ export function RewardsAdmin() {
   const net = data.stats.net;
   const orders = data.stats.orders;
   const remaining = Math.max(0, campaign.config.goalGrams - campaign.grams);
-  const days = campaign.opens_at ? Math.max(1, ((campaign.admission_closed_at ? +new Date(campaign.admission_closed_at) : Date.now()) - +new Date(campaign.opens_at)) / 86400000) : 1;
+  const now = Date.now();
+  const days = campaign.opens_at ? Math.max(1, ((campaign.admission_closed_at ? +new Date(campaign.admission_closed_at) : now) - +new Date(campaign.opens_at)) / 86400000) : 1;
   const avg = campaign.grams / days;
-  const projection = campaign.state === "active" && avg > 0 && remaining > 0 ? day(new Date(Date.now() + remaining / avg * 86400000)) : "—";
+  const forecast = campaign.state === "active" && campaign.opens_at && campaign.ends_at
+    ? campaignPace(campaign.grams, campaign.config.goalGrams, +new Date(campaign.opens_at), +new Date(campaign.ends_at), now) : null;
+  const projectedRevenue = forecast && campaign.grams > 0 ? Number(data.stats.gross) *
+    (campaign.grams + Math.min(remaining, avg * forecast.daysLeft)) / campaign.grams : null;
+  const adBudget = campaign.config.adBudgetCents ?? 0;
   const metrics = [
     ["Kg venduti", kg(campaign.grams)], ["Kg mancanti", kg(remaining)],
     ["Completamento", `${number(Math.min(100, campaign.grams * 100 / campaign.config.goalGrams))}%`],
+    ["Giorni rimanenti", forecast ? Math.ceil(forecast.daysLeft) : "—"],
+    ["Kg giornalieri necessari", forecast?.gramsPerDay != null ? kg(forecast.gramsPerDay) : "—"],
     ["Kg oggi", kg(data.stats.today)], ["Kg ultimi 7 giorni", kg(data.stats.week)],
-    ["Media kg/giorno", kg(avg)], ["Obiettivo · data stimata", projection],
+    ["Media kg/giorno", kg(avg)], ["Obiettivo · data stimata", forecast?.forecast != null ? day(new Date(forecast.forecast)) : "—"],
+    ["Fatturato previsto", projectedRevenue !== null ? euro(projectedRevenue) : "—"],
+    ["Budget pubblicitario", euro(adBudget)],
+    ["Incidenza premio su fatturato previsto", projectedRevenue && projectedRevenue > 0 ? `${number(100 * campaign.config.prizeCostCents / projectedRevenue)}%` : "—"],
     ["Ordini", orders], ["Partecipanti", data.stats.participants],
     ["Ticket validi", data.stats.valid], ["Ticket provvisori", data.stats.provisional], ["Ticket revocati", data.stats.revoked],
     ["Incassato lordo Shopify", euro(data.stats.gross)], ["Netto rimborsi Shopify", euro(net)],
@@ -293,7 +326,8 @@ export function RewardsAdmin() {
   const maxChart = Math.max(1, ...data.daily.map(row => Math.max(Math.abs(row.grams), row.cumulative)));
   function send(event: FormEvent<HTMLFormElement>, build: (form: FormData) => object) {
     event.preventDefault();
-    void act(build(new FormData(event.currentTarget)));
+    try { void act(build(new FormData(event.currentTarget))); }
+    catch (error) { setStatus(error instanceof RangeError ? error.message : "Controlla i dati inseriti."); }
   }
   const nextEdition = Math.max(...data.campaigns.map(row => row.edition)) + 1;
   return <div className={styles.stack} aria-busy={busy}>
@@ -307,6 +341,7 @@ export function RewardsAdmin() {
       <p>Ultima scansione completata {data.sync.last_success_at ? day(data.sync.last_success_at) : "—"} · Ultimo tentativo {data.sync.last_attempt_at ? day(data.sync.last_attempt_at) : "—"}</p>
       <p>{data.sync.pending} eventi in coda · {data.sync.errors} errori eventi · {data.sync.email_errors} errori email{data.sync.last_error ? " · Riconciliazione in errore" : ""}</p>
     </div>
+    <RewardsTestEmail />
     <Details title="Vendite e avanzamento giornaliero">
       <p>Viola · movimento netto del giorno. Lime · totale progressivo.</p>
       <div className={styles.chart}>{data.daily.slice(-45).map(row => <div key={row.day} title={`${row.day} · ${kg(row.grams)} kg · ${kg(row.cumulative)} kg totali`}>
@@ -353,13 +388,14 @@ export function RewardsAdmin() {
         <p>Consegna snapshot, impronta, regolamento e verbale di verifica al soggetto incaricato dell’assegnazione. Registra gli esiti a procedura conclusa.</p>
         {campaign.state !== "archived" && <form className={styles.form} onSubmit={event => send(event, f => ({
           action:"result", id, code:text(f,"code").toUpperCase(), role:text(f,"role"), reference:text(f,"reference"),
-          acceptedAt:asDate(f,"accepted"), deliveredAt:asDate(f,"delivered"), publicName:f.has("public") ? text(f,"publicName") || null : null,
+          acceptedAt:asRomeDate(f,"accepted"), deliveredAt:asRomeDate(f,"delivered"), publicName:f.has("public") ? text(f,"publicName") || null : null,
         }))}>
           <div className={styles.grid}>
             <label>Codice ticket<input name="code" required /></label>
             <label>Esito<select name="role"><option value="winner">Vincitore</option><option value="reserve">Riserva</option><option value="withdrawn">Rinuncia del vincitore</option></select></label>
             <label>Riferimento verbale<input name="reference" required minLength={10} /></label>
-            <label>Accettazione ISO 8601<input name="accepted" /></label><label>Consegna ISO 8601<input name="delivered" /></label>
+            <label>Accettazione (ora di Roma)<input name="accepted" type="datetime-local" /></label>
+            <label>Consegna (ora di Roma)<input name="delivered" type="datetime-local" /></label>
             <label>Nome da pubblicare, se autorizzato<input name="publicName" maxLength={120} /></label>
           </div>
           <label className={styles.check}><input name="public" type="checkbox" /> Autorizzazione alla pubblicazione del nome verificata.</label>

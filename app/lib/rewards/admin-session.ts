@@ -22,6 +22,13 @@ export function isLoopback(host: string) {
   return /^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(host);
 }
 
+export function validAdminOrigin(request: Request) {
+  const host = request.headers.get("host") ?? "";
+  const origin = request.headers.get("origin");
+  return request.headers.get("sec-fetch-site") !== "cross-site" &&
+    (origin === `https://${host}` || (isLoopback(host) && origin === `http://${host}`));
+}
+
 export async function authenticateAdmin(password: string, host: string, ip: string) {
   const demo = localDemo() && isLoopback(host);
   const hash = process.env.REWARDS_ADMIN_PASSWORD_HASH || "";

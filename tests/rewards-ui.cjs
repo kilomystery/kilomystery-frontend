@@ -122,6 +122,11 @@ async function until(test, message) {
     await until(()=>evaluate(`document.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')==="100"`),"Obiettivo simulato assente");
     await clickText('fieldset button[aria-pressed]',"500 kg");
     await until(()=>evaluate(`document.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')==="25"`),"Diminuzione del valore non mostrata");
+    await until(()=>evaluate(`document.querySelector('[role="timer"]')?.textContent.includes("Secondi")`),"Countdown mobile assente");
+    assert.equal(await evaluate(`[...document.querySelectorAll('[aria-label="Soglie dell’obiettivo"] li')].map(n=>n.textContent).join(",")`),
+      "500 kg,1.000 kg,1.500 kg,1.800 kg,1.900 kg,2.000 kg");
+    const clock = await evaluate(`document.querySelector('[role="timer"]').textContent`);
+    await until(()=>evaluate(`document.querySelector('[role="timer"]').textContent!==${JSON.stringify(clock)}`),"Il countdown non avanza");
     const liveDemo = await (await fetch(origin+"/api/rewards/campaign")).json();
     assert.equal(liveDemo.campaign.grams,0);
     await clickText("#selettore-ticket fieldset button","5 kg");
@@ -187,6 +192,8 @@ async function until(test, message) {
     await until(()=>evaluate(`document.body.textContent.includes("iPhone 18 Pro") && document.body.textContent.includes("Audit log")`),"Dashboard autenticata non disponibile");
     assert.equal(await evaluate(`document.documentElement.scrollWidth <= innerWidth`),true);
     await clickText("details summary","Configurazione e pubblicazione");
+    assert.equal(await evaluate(`document.querySelector('input[name="opens"]').type`),"datetime-local");
+    assert.equal(await evaluate(`document.querySelector('input[name="duration"]').value`),"30");
     await until(()=>evaluate(`!!document.querySelector('input[aria-label="Aderente: Explorer · 15 kg + 1 kg omaggio"]') && document.body.textContent.includes("329,90")`),"Catalogo con prezzo e checkbox non disponibile");
     const explorerCheckbox = 'input[aria-label="Aderente: Explorer · 15 kg + 1 kg omaggio"]';
     assert.equal(await evaluate(`document.querySelector(${JSON.stringify(explorerCheckbox)}).checked`),true);
@@ -219,6 +226,22 @@ async function until(test, message) {
     assert.equal(await evaluate(`document.querySelector('canvas[aria-label="Anteprima della grafica social"]').height`),1920);
     assert.equal(await evaluate(`document.querySelector('canvas[aria-label="Anteprima della grafica social"]').toDataURL("image/png").startsWith("data:image/png;base64,")`),true);
     console.log("PASS errore API, accessi protetti, dashboard autenticata e grafica PNG.");
+    await navigate("/api/rewards/admin/test-email?sample=1");
+    await until(()=>evaluate(`document.body.textContent.includes("DEMO-KM-5KG")`),"Anteprima email non caricata");
+    for (const width of [320, 390, 1440]) {
+      await viewport(width, 850, width < 768);
+      assert.equal(await evaluate(`document.documentElement.scrollWidth <= innerWidth`),true,`Overflow email a ${width}px`);
+      assert.equal(await evaluate(`document.querySelectorAll('strong').length >= 10 && document.body.textContent.includes("5 kg")`),true);
+      assert.equal(await evaluate(`getComputedStyle(document.querySelector('a')).backgroundColor === 'rgb(208, 250, 96)' &&
+        getComputedStyle(document.body).backgroundColor === 'rgb(21, 14, 30)'`),true);
+    }
+    const emailLinks = await evaluate(`[...document.querySelectorAll('a')].map(node => node.href)`);
+    assert.deepEqual(emailLinks,[origin+"/it/rewards/email-demo",origin+"/it/rewards#faq-rewards"]);
+    await navigate("/it/rewards/email-demo");
+    await until(()=>evaluate(`document.querySelectorAll('main li code').length===10`),"Link ticket dimostrativo non disponibile");
+    await navigate("/it/rewards#faq-rewards");
+    await until(()=>evaluate(`!!document.querySelector('#faq-rewards')`),"Link condizioni dimostrative non disponibile");
+    console.log("PASS anteprima email viola/lime con 10 codici e link funzionanti a 320, 390 e 1440 px.");
   } finally {
     socket?.close();
     chrome.kill();
