@@ -119,10 +119,10 @@ export async function sendMetaPurchase(params: SendPurchaseParams) {
   }
 
   const res = await fetch(
-    `https://graph.facebook.com/v22.0/${META_PIXEL_ID}/events?access_token=${encodeURIComponent(META_CAPI_ACCESS_TOKEN)}`,
+    `https://graph.facebook.com/v22.0/${META_PIXEL_ID}/events`,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${META_CAPI_ACCESS_TOKEN}` },
       body: JSON.stringify(payload),
       cache: "no-store",
     }
@@ -131,7 +131,7 @@ export async function sendMetaPurchase(params: SendPurchaseParams) {
   const data = await res.json();
 
   if (!res.ok) {
-    throw new Error(`Meta CAPI error: ${JSON.stringify(data)}`);
+    throw new Error(`Meta CAPI request failed (HTTP ${res.status})`);
   }
 
   return data;

@@ -244,3 +244,15 @@ export function trackInitiateCheckout(items: KMCartItem[], extra?: Record<string
 }
 
 export { initAttributionStorage };
+
+export function trackRewards(action: "View" | "CTA" | "Rules" | "TicketTable" | "EligibleVariant", edition: number) {
+  if (!hasConsent()) return;
+  const value = { edition, ...cleanAttribution() };
+  gaEvent(`rewards_${action.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`).slice(1)}`, value);
+  if (TRACKING_IDS.META) queueMetaEvent(`Rewards${action}`, value, false);
+}
+
+export function trackPaidMetaPurchase({ eventId, value, currency }: { eventId: string; value: number; currency: string }) {
+  if (!hasConsent() || !TRACKING_IDS.META || !Number.isFinite(value)) return;
+  queueMetaEvent("Purchase", { value, currency }, true, eventId);
+}

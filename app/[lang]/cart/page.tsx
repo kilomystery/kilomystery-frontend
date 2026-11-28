@@ -1,5 +1,7 @@
 "use client";
 
+import { checkoutAttributionQuery } from "@/app/lib/attribution";
+import { RewardsEstimate } from "@/app/components/rewards/PublicRewards";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Header from "@/app/components/Header";
 import Footer from "@/app/components/Footer";
@@ -372,8 +374,7 @@ export default function CartPage({ params }: { params: { lang: string } }) {
     const orderNote =
       wheelBonusKg > 0 ? `🎁 Bonus ruota: ${wheelBonusKg.toFixed(2)} kg` : "";
 
-    const originQuery =
-      typeof window !== "undefined" ? window.location.search : "";
+    const originQuery = checkoutAttributionQuery();
 
     const returnUrl =
       typeof window !== "undefined"
@@ -439,6 +440,7 @@ export default function CartPage({ params }: { params: { lang: string } }) {
           <p className="text-white/70">{t.empty}</p>
         ) : (
           <>
+            <RewardsEstimate lang={lang} lines={mainItems.map(item => ({ variantId: item.shopifyId || "", quantity: item.qty }))} />
             {!hasMainProduct && items.length > 0 && (
               <section className="rounded-2xl border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm text-red-100">
                 {t.upsellOnlyError}

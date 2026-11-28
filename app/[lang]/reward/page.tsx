@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { trackPaidMetaPurchase } from "@/app/lib/tracking";
 import { Lang, normalizeLang } from "@/i18n/lang";
 
 const WHEEL_LOCK_KEY = "km_wheel_can_play";
@@ -11,6 +12,7 @@ type RewardOrder = {
   name: string;
   value: number;
   currency: string;
+  metaPurchase?: { eventId: string; value: number; currency: string } | null;
   items: Array<{
     title: string;
     quantity: number;
@@ -23,6 +25,7 @@ export default function RewardPage({ params }: { params: { lang: string } }) {
   const searchParams = useSearchParams();
 
   const [order, setOrder] = useState<RewardOrder | null>(null);
+  const trackedPurchase = useRef<string>();
 
   const sid = useMemo(() => {
     return searchParams?.get("sid") || "";
@@ -56,6 +59,19 @@ export default function RewardPage({ params }: { params: { lang: string } }) {
 
     loadOrder();
   }, [sid]);
+
+  useEffect(() => {
+    const purchase = order?.metaPurchase;
+    if (!purchase) return;
+    function track() {
+      if (!purchase || trackedPurchase.current === purchase.eventId || window.__kmConsentChoice !== "accept") return;
+      trackedPurchase.current = purchase.eventId;
+      trackPaidMetaPurchase(purchase);
+    }
+    track();
+    window.addEventListener("km:consent", track);
+    return () => window.removeEventListener("km:consent", track);
+  }, [order]);
 
   return (
     <div className="container py-20 text-center">

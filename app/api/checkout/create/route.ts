@@ -63,8 +63,9 @@ export async function POST(req: NextRequest) {
     const bodyLang = typeof body?.lang === "string" ? body.lang : "it";
     const shopifyLocale = LOCALE_MAP[bodyLang] ?? "it";
 
+    const trackingConsent = req.cookies.get("km_cookie_consent")?.value === "accept";
     const originQuery =
-      typeof body?.originQuery === "string" ? body.originQuery : "";
+      trackingConsent && typeof body?.originQuery === "string" ? body.originQuery : "";
 
     const orderNote =
       typeof body?.orderNote === "string" ? body.orderNote : "";
@@ -170,6 +171,8 @@ export async function POST(req: NextRequest) {
       { key: "sid", value: sid },
     ];
 
+    if (trackingConsent) cartAttributes.push({ key: "kmMarketingConsent", value: "granted" });
+
     if (returnUrl) {
       cartAttributes.push({ key: "returnUrl", value: String(returnUrl) });
     }
@@ -178,19 +181,19 @@ export async function POST(req: NextRequest) {
       cartAttributes.push({ key: "orderNote", value: orderNote });
     }
 
-    if (clientFbp) {
+    if (trackingConsent && clientFbp) {
       cartAttributes.push({ key: "_fbp", value: clientFbp });
     }
 
-    if (clientFbc) {
+    if (trackingConsent && clientFbc) {
       cartAttributes.push({ key: "_fbc", value: clientFbc });
     }
 
-    if (clientUserAgent) {
+    if (trackingConsent && clientUserAgent) {
       cartAttributes.push({ key: "clientUserAgent", value: clientUserAgent });
     }
 
-    if (clientIp) {
+    if (trackingConsent && clientIp) {
       cartAttributes.push({ key: "clientIp", value: clientIp });
     }
 

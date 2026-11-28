@@ -1,45 +1,9 @@
 import { NextResponse } from "next/server";
-import crypto from "crypto";
+import { randomBytes } from "node:crypto";
+import { validHmac } from "@/app/lib/rewards/crypto";
 import { sendMetaPurchase } from "@/app/lib/meta-capi";
 
 export const runtime = "nodejs";
-
-function verifyShopifyHmac(rawBody: string, hmacHeader: string | null) {
-  const secret = process.env.SHOPIFY_WEBHOOK_SECRET;
-
-  if (!secret || !hmacHeader) {
-    console.error("[ORDER-PAID] missing HMAC inputs", {
-      hasSecret: !!secret,
-      hasHeader: !!hmacHeader,
-    });
-    return false;
-  }
-
-  const digest = crypto
-    .createHmac("sha256", secret)
-    .update(rawBody, "utf8")
-    .digest("base64");
-
-  try {
-    const isValid = crypto.timingSafeEqual(
-      Buffer.from(digest),
-      Buffer.from(hmacHeader)
-    );
-
-    if (!isValid) {
-      console.error("[ORDER-PAID] invalid HMAC", {
-        expectedPrefix: digest.slice(0, 8),
-        receivedPrefix: hmacHeader.slice(0, 8),
-        sameLength: digest.length === hmacHeader.length,
-      });
-    }
-
-    return isValid;
-  } catch (err) {
-    console.error("[ORDER-PAID] HMAC compare failed", err);
-    return false;
-  }
-}
 
 function todayYMD(d = new Date()) {
   const yyyy = String(d.getFullYear());
@@ -56,7 +20,7 @@ function parseSkuToCode(skuRaw: string) {
 }
 
 function rand4() {
-  return crypto.randomBytes(2).toString("hex").toUpperCase();
+  return randomBytes(2).toString("hex").toUpperCase();
 }
 
 function extractSidFromNote(note?: string | null) {
@@ -110,7 +74,7 @@ export async function POST(req: Request) {
   const hmac = req.headers.get("x-shopify-hmac-sha256");
   const rawBody = await req.text();
 
-  if (!verifyShopifyHmac(rawBody, hmac)) {
+  if (!validHmac(Buffer.from(rawBody), hmac, process.env.SHOPIFY_WEBHOOK_SECRET)) {
     return NextResponse.json({ error: "Invalid HMAC" }, { status: 401 });
   }
 
@@ -125,7 +89,6 @@ export async function POST(req: Request) {
       line_items_count: Array.isArray(order?.line_items)
         ? order.line_items.length
         : 0,
-      note: order?.note || null,
     });
 
     const orderGid: string | undefined = order?.admin_graphql_api_id;
@@ -245,12 +208,18 @@ export async function POST(req: Request) {
     // -----------------------------
     // 3) META CAPI PURCHASE
     // -----------------------------
-    const sid = extractSidFromNote(order?.note) || getOrderAttribute(order, "sid");
+    const sid = getOrderAttribute(order, "sid") || extractSidFromNote(order?.note);
 
     let metaResult: any = null;
     let metaSkippedReason = "";
 
-    if (!sid) {
+    if (process.env.META_PURCHASE_OWNER === "shopify") {
+      metaSkippedReason = "Purchase gestito dall’integrazione Shopify";
+    } else if (req.headers.get("x-shopify-topic") !== "orders/paid" || order?.financial_status !== "paid" || order?.test || order?.cancelled_at) {
+      metaSkippedReason = "Pagamento Shopify non confermato";
+    } else if (getOrderAttribute(order, "kmMarketingConsent") !== "granted") {
+      metaSkippedReason = "Consenso marketing assente";
+    } else if (!sid) {
       metaSkippedReason = "Missing SID";
       console.warn("[ORDER-PAID] Meta skipped: missing SID");
     } else {
@@ -326,10 +295,8 @@ export async function POST(req: Request) {
           orderId: order?.name || String(order?.id || ""),
         });
       } catch (err: any) {
-        metaSkippedReason = err?.message || "Meta send failed";
-        console.error("[ORDER-PAID] Meta send failed", {
-          message: err?.message || "Unknown error",
-        });
+        metaSkippedReason = "Errore di invio Meta";
+        console.error("[ORDER-PAID] Meta send failed");
       }
     }
 

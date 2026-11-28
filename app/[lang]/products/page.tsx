@@ -3,6 +3,7 @@
 
 /* eslint-disable react/no-unescaped-entities */
 
+import { RewardsEstimate } from "@/app/components/rewards/PublicRewards";
 import { useEffect, useMemo, useRef } from "react";
 import Image from "next/image";
 import Header from "../../components/Header";
@@ -525,6 +526,7 @@ function ExplorerCard({ lang, t }: { lang: Lang; t: CopyPerLang }) {
                 <button type="button" onClick={handleAdd} className="btn btn-brand px-6 py-3">
                   {t.explorerCta}
                 </button>
+                <RewardsEstimate lang={lang} lines={[{ variantId: EXPLORER_SHOPIFY_ID, quantity: 1 }]} />
               </div>
             </div>
           </div>

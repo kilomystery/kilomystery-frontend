@@ -1,0 +1,315 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { readFileSync, mkdtempSync, rmdirSync } = require("node:fs");
+const { createHmac, createHash } = require("node:crypto");
+const path = require("node:path");
+const os = require("node:os");
+const ts = require("typescript");
+const Module = require("node:module");
+const { PGlite } = require("@electric-sql/pglite");
+const { PGLiteSocketServer } = require("@electric-sql/pglite-socket");
+const { NextRequest } = require("next/server");
+const root = path.resolve(__dirname, "..");
+require.extensions[".ts"] = (module, filename) => module._compile(ts.transpileModule(readFileSync(filename,"utf8"), {
+  compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true},
+}).outputText,filename);
+const originalLoad = Module._load;
+let adminAuthenticated = false;
+
+Module._load = function(name, parent, main) {
+  if (name === "next/headers") return {
+    cookies: () => ({get: name => name === "poporama_session" && adminAuthenticated ? {value:adminAuthenticated} : undefined}),
+    headers: () => new Headers(),
+  };
+  return originalLoad.call(this, name.startsWith("@/") ? path.join(root,name.slice(2)) : name,parent,main);
+};
+const { database, transaction } = require("../app/lib/rewards/db.ts");
+const { campaignConfig, estimate, allocation } = require("../app/lib/rewards/rules.ts");
+const { syncOrder, advanceClock } = require("../app/lib/rewards/ledger.ts");
+const { digest } = require("../app/lib/rewards/crypto.ts");
+const { runCommand, adminCommand } = require("../app/lib/rewards/admin.ts");
+const { runWorker } = require("../app/lib/rewards/worker.ts");
+const webhook = require("../app/api/rewards/webhook/route.ts");
+const customer = require("../app/api/rewards/customer/route.ts");
+const campaign = require("../app/api/rewards/campaign/route.ts");
+const admin = require("../app/api/rewards/admin/route.ts");
+const cron = require("../app/api/rewards/cron/route.ts");
+
+const origin = "http://localhost:3101";
+const id = "e0c79620-315b-4c97-8c9f-29c35e824001";
+const standard = ["52045370360146","52045370458450","52045370491218"];
+const explorer = "52089141363026";
+const orderId = order => `gid://shopify/Order/${order}`;
+const now = Date.now();
+const minute = 60_000;
+const date = offset => new Date(now + offset * minute);
+const migration = name => readFileSync(path.join(root,"db/rewards",name),"utf8");
+const asLines = (id,quantity=1) => [{variantId:id,quantity}];
+const order = (n, lines, changes={}) => ({
+  id:orderId(n),name:`#${n}`,createdAt:date(-45),updatedAt:date(-44),paidAt:date(-44),email:"ticket@example.test",
+  customerId:"gid://shopify/Customer/1",channel:"297072918529",eligiblePayment:true,allowsIncrease:true,grossCents:9000,netCents:9000,lines,...changes,
+});
+const rawRequest = (n, event, topic="orders/paid", signature) => {
+  const raw = topic === "refunds/create" ? `{"id":3,"order_id":${n}}` : `{"admin_graphql_api_id":"${orderId(n)}","id":${n}}`;
+  return new Request(origin+"/api/rewards/webhook", {method:"POST",headers:{
+    "x-shopify-hmac-sha256":signature ?? createHmac("sha256","fixture-hmac").update(raw).digest("base64"),
+    "x-shopify-shop-domain":"rewards-fixture.myshopify.com","x-shopify-topic":topic,"x-shopify-event-id":event,
+  },body:raw});
+};
+const postCustomer = (input, headers={}) => customer.POST(new NextRequest(origin+"/api/rewards/customer",{
+  method:"POST",headers:{host:"localhost:3101",origin,"content-type":"application/json",...headers},body:JSON.stringify(input),
+}));
+
+test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email", async t => {
+  const nativeUrl = process.env.REWARDS_TEST_LOCAL_DATABASE_URL;
+  let db, server, temp;
+  if (nativeUrl) {
+    const url = new URL(nativeUrl);
+    assert.ok(["localhost", "127.0.0.1"].includes(url.hostname) && url.pathname === "/rewards_fixture");
+    const { Client } = require("pg");
+    const client = new Client({ connectionString: nativeUrl });
+    await client.connect();
+    assert.equal((await client.query("SELECT to_regclass('rewards_campaigns') AS table_name")).rows[0].table_name, null);
+    db = { query: client.query.bind(client), exec: client.query.bind(client), close: client.end.bind(client) };
+  } else {
+    db = await PGlite.create();
+    temp = mkdtempSync(path.join(os.tmpdir(),"km-rw-"));
+    server = new PGLiteSocketServer({db,path:path.join(temp,".s.PGSQL.5432"),maxConnections:12});
+    await server.start();
+  }
+  Object.assign(process.env,{
+    VERCEL_ENV:"preview",REWARDS_DATABASE_URL:nativeUrl || `postgresql:///postgres?host=${encodeURIComponent(temp)}&user=fixture&sslmode=disable`,
+    REWARDS_DATA_KEY:"89".repeat(32),REWARDS_ADMIN:"true",REWARDS_ENABLED:"true",REWARDS_SHOPIFY_NONPRODUCTION:"true",
+    REWARDS_PUBLISH:"true",REWARDS_TICKETS:"true",REWARDS_COUNTER:"true",REWARDS_SHOPIFY_WEBHOOK_SECRET:"fixture-hmac",
+    REWARDS_SHOPIFY_READ_EMAIL:"true",SHOPIFY_SHOP:"rewards-fixture",SHOPIFY_STORE_DOMAIN:"rewards-fixture.myshopify.com",
+    SHOPIFY_ADMIN_ACCESS_TOKEN:"fixture-administration", REWARDS_SITE_URL:origin,
+    POPORAMA_ACCESS_PIN:"test-fixture-pin",POPORAMA_SESSION_SECRET:"test-fixture-key".repeat(3), CRON_SECRET:"c".repeat(35),
+  });
+  const originalFetch = global.fetch;
+  let config;
+  const ledger = () => db.query("SELECT grams,state FROM rewards_campaigns WHERE id=$1",[id]).then(r=>r.rows[0]);
+  let count = 0;
+  function record(o) {
+    const eventId = "test:" + (++count);
+    return transaction(async client => {
+      await client.query("INSERT INTO rewards_events(id,topic,shopify_id,processed_at) VALUES ($1,'test',$2,now())",[eventId,o.id]);
+      await syncOrder(client,eventId,o);
+    });
+  }
+  async function restart(options={}) {
+    await db.exec("TRUNCATE rewards_movements,rewards_results,rewards_snapshots,rewards_tickets,rewards_orders,rewards_events,rewards_audit,rewards_outbox,rewards_campaigns,rewards_assets CASCADE");
+    config = campaignConfig.parse(config);
+    await db.query(`INSERT INTO rewards_campaigns(id,edition,config,opens_at,ends_at,authorized_at,state,grams)
+      VALUES($1,1,$2,$3,$4,$5,$6,$7)`,[id,{...config,...options.config},
+      options.opens ?? date(-60),options.ends ?? date(60),options.state==="draft"?null:date(-70),options.state??"active",options.grams??0]);
+  }
+
+  try {
+    await db.exec(migration("001_schema.sql"));
+    await db.exec(migration("002_edition_001.sql"));
+    const seeded = (await db.query("SELECT config,state,grams FROM rewards_campaigns")).rows[0];
+    assert.equal(seeded.state,"draft");
+    assert.equal(seeded.grams,0);
+    assert.equal(seeded.config.goalGrams,2_000_000);
+    assert.equal(seeded.config.prize,"iPhone 18 Pro");
+    config = {...seeded.config,ticketMode:"per_box",overflow:"include",reviewHours:1};
+
+    await t.test("1 kg, 5 kg, più confezioni, SKU Explorer e aggregazione esplicita", () => {
+      for (const [lines, wanted] of [
+        [asLines(standard[0]),[1000,1]], [asLines(standard[1]),[5000,10]],
+        [[...asLines(standard[1],2),...asLines(standard[0])],[11000,21]],
+        [[{variantId:"",sku:"EXP-15KG",quantity:1}],[15000,50]],
+      ]) {
+        const result=estimate(config,lines);
+        assert.deepEqual([result.grams,result.tickets],wanted);
+      }
+      assert.equal(estimate({...config,ticketMode:"combined_weight"},asLines(standard[1],2)).tickets,30);
+      assert.deepEqual(allocation(5000,10,2000,"prorate_tickets"),{grams:2000,tickets:4});
+    });
+
+    await t.test("Ordini fuori campagna, POS, test, non pagati e non aderenti", async () => {
+      await restart();
+      for (const item of [
+        order(101,asLines(standard[0]),{eligiblePayment:false}),
+        order(102,asLines(standard[1]),{allowsIncrease:false}),
+        order(103,asLines(standard[1]),{channel:"pos"}),
+        order(104,asLines(standard[1]),{createdAt:date(-65)}),
+        order(105,asLines("123456")),
+      ]) await record(item);
+      assert.equal((await ledger()).grams,0);
+      assert.equal((await db.query("SELECT count(*)::int AS n FROM rewards_orders")).rows[0].n,0);
+    });
+
+    await t.test("HMAC, duplicati, ID oltre precisione JS e accesso cron", async () => {
+      assert.equal((await webhook.POST(rawRequest(100,"bad","orders/paid","bad"))).status,401);
+      assert.equal((await webhook.POST(rawRequest("9007199254740999","refund1","refunds/create"))).status,202);
+      assert.equal((await webhook.POST(rawRequest("9007199254740999","refund1","refunds/create"))).status,202);
+      assert.deepEqual((await db.query("SELECT shopify_id FROM rewards_events WHERE id LIKE 'webhook:%'")).rows,
+        [{shopify_id:orderId("9007199254740999")}]);
+      assert.equal((await cron.GET(new Request(origin))).status,401);
+    });
+
+    await t.test("Modifica, rimborso parziale e totale, annullamento e consegna fuori sequenza", async () => {
+      await restart();
+      await record(order(201,asLines(standard[1],2)));
+      assert.equal((await ledger()).grams,10000);
+      await record(order(201,asLines(standard[1]),{updatedAt:date(-43),netCents:4500}));
+      await record(order(201,asLines(standard[1],2)));
+      assert.equal((await ledger()).grams,5000);
+      await record(order(201,[...asLines(standard[1]),...asLines(standard[0])],{updatedAt:date(-42)}));
+      assert.equal((await ledger()).grams,6000);
+      await record(order(201,[],{updatedAt:date(-41),eligiblePayment:false,netCents:0}));
+      assert.equal((await ledger()).grams,0);
+      await record(order(202,asLines(standard[0])));
+      await record(order(202,asLines(standard[0]),{updatedAt:date(-40),eligiblePayment:false}));
+      assert.equal((await ledger()).grams,0);
+      const {rows:[tickets]} = await db.query("SELECT count(DISTINCT code)::int AS unique,count(*)::int AS total,count(*) FILTER(WHERE status='revoked')::int AS revoked FROM rewards_tickets");
+      assert.deepEqual(tickets,{unique:22,total:22,revoked:22});
+      await assert.rejects(db.query("UPDATE rewards_movements SET grams_delta=999"));
+    });
+
+    await t.test("2.000 kg esatti, concorrenza e configurazione eccedenze", async () => {
+      await restart({grams:1_999_000});
+      if (nativeUrl) {
+        await Promise.all([record(order(301,asLines(standard[0]))),record(order(302,asLines(standard[0])))]);
+      } else {
+        await record(order(301,asLines(standard[0])));
+        await record(order(302,asLines(standard[0])));
+      }
+      assert.deepEqual(await ledger(),{grams:2_000_000,state:"goal_reached"});
+      assert.equal((await db.query("SELECT count(*)::int AS n FROM rewards_orders")).rows[0].n,1);
+      await restart({grams:1_999_000,config:{overflow:"include"}});
+      await record(order(303,asLines(standard[1])));
+      assert.equal((await ledger()).grams,2_004_000);
+      await restart({grams:1_999_000,config:{overflow:"prorate_tickets"}});
+      await record(order(304,asLines(standard[1])));
+      assert.equal((await ledger()).grams,2_000_000);
+      assert.equal((await db.query("SELECT count(*)::int AS n FROM rewards_tickets")).rows[0].n,2);
+      await record(order(304,[],{updatedAt:date(-39),eligiblePayment:false,netCents:0}));
+      assert.deepEqual(await ledger(),{grams:1_999_000,state:"goal_reached"});
+    });
+
+    await t.test("Scadenza, freeze, snapshot e risultato ufficiale", async () => {
+      await restart({opens:date(-300),ends:date(-90),config:{rules:{version:"fixture-v1",url:"/fixture.pdf",sha256:""}}});
+      await transaction(advanceClock);
+      assert.equal((await ledger()).state,"verification");
+      await record(order(401,asLines(explorer),{createdAt:date(-180),paidAt:date(-160),updatedAt:date(-160),returnPending:true}));
+      await record(order(402,asLines(explorer),{createdAt:date(-120),paidAt:date(-85),updatedAt:date(-85)}));
+      assert.equal((await ledger()).grams,15000);
+      await assert.rejects(runCommand({action:"freeze",id,reference:"Verbale di prova standard"}));
+      await db.query("UPDATE rewards_sync SET watermark=$1",[date(-10)]);
+      await assert.rejects(runCommand({action:"freeze",id,reference:"Verbale di prova standard"}), /resi in corso/);
+      await record(order(401,asLines(explorer),{createdAt:date(-180),paidAt:date(-160),updatedAt:date(-60),returnPending:false}));
+      await runCommand({action:"freeze",id,reference:"Verbale di prova standard"});
+      const {rows:[snapshot]} = await db.query("SELECT body,sha256 FROM rewards_snapshots");
+      assert.equal(digest(snapshot.body),snapshot.sha256);
+      const ticket=JSON.parse(snapshot.body).tickets[0];
+      assert.equal(ticket.status,"valid");
+      await runCommand({action:"result",id,code:ticket.code,role:"winner",reference:"Esito ufficiale di test",
+        acceptedAt:date(-5),deliveredAt:date(-1),publicName:"Nome dimostrativo"});
+      assert.equal((await ledger()).state,"awarded");
+      await record(order(401,[],{eligiblePayment:false}));
+      assert.equal((await ledger()).grams,15000);
+      await assert.rejects(db.query("UPDATE rewards_campaigns SET config='{}' WHERE id=$1",[id]));
+    });
+
+    await t.test("Protezione dashboard, campagna spenta e assenza di dati riservati pubblici", async () => {
+      assert.equal((await admin.GET(new Request(origin+"/api/rewards/admin"))).status,401);
+      assert.equal((await admin.POST(new Request(origin+"/api/rewards/admin",{method:"POST",body:"{}"}))).status,401);
+      assert.equal((await customer.GET(new NextRequest(origin+"/api/rewards/customer?email=ticket@example.test"))).status,401);
+      assert.equal((await postCustomer({action:"request",email:"ticket@example.test"},{origin:"https://other.test"})).status,403);
+      let response=await campaign.GET();
+      assert.equal(response.status,200);
+      const shared=(await response.json()).campaign;
+      assert.equal(shared.grams,15000);
+      assert.equal(shared.state,"awarded");
+      assert.equal(shared.config,undefined);
+      process.env.REWARDS_PUBLISH="false";
+      assert.deepEqual(await (await campaign.GET()).json(),{campaign:null});
+      process.env.REWARDS_PUBLISH="true";
+      assert.equal(adminCommand.safeParse({action:"authorize",id,confirmed:false,reference:"Verbale di esempio"}).success,false);
+    });
+
+    await t.test("Ordine Shopify autorevole, email con retry stabile e magic link monouso", async () => {
+      await restart();
+      Object.assign(process.env,{REWARDS_EMAIL:"true",RESEND_API_KEY:"re_fixture",REWARDS_EMAIL_FROM:"rewards@example.test"});
+      let shouldFail=true;
+      const emails=[];
+      let reads=0;
+      global.fetch=async (url,options) => {
+        if (url==="https://api.resend.com/emails") {
+          emails.push([options.headers["Idempotency-Key"],options.body]);
+          return new Response(null,{status:shouldFail ? 503:200});
+        }
+        assert.match(url,/rewards-fixture\.myshopify\.com\/admin\/api\/2026-07/);
+        const {query,variables}=JSON.parse(options.body);
+        if (query.includes("RewardsReconcile")) return Response.json({data:{orders:{nodes:[],pageInfo:{hasNextPage:false,endCursor:null}}}});
+        assert.equal(variables.id,orderId(501));
+        reads++;
+        const money=amount=>({shopMoney:{amount,currencyCode:"EUR"}});
+        return Response.json({data:{order:{
+          id:orderId(501),name:"#501",createdAt:date(-45).toISOString(),updatedAt:date(-44).toISOString(),
+          cancelledAt:null,email:"ticket@example.test",sourceName:"297072918529",test:false,displayFinancialStatus:"PAID",
+          totalReceivedSet:money("90.00"),totalRefundedSet:money("0.00"),customer:{id:"gid://shopify/Customer/501"},
+          transactions:[{status:"SUCCESS",kind:"SALE",processedAt:date(-44).toISOString()}],
+          lineItems:{nodes:[{sku:"STD-5KG",currentQuantity:1}],pageInfo:{hasNextPage:false}},
+        }}});
+      };
+      assert.equal((await webhook.POST(rawRequest(501,"paid-order"))).status,202);
+      await runWorker();
+      assert.equal((await ledger()).grams,5000);
+      assert.equal(emails.length,1);
+      await db.query("UPDATE rewards_outbox SET retry_at=now() WHERE last_error IS NOT NULL");
+      shouldFail=false;
+      await runWorker();
+      assert.equal(reads,1);
+      assert.equal(emails.length,2);
+      assert.deepEqual(emails[0],emails[1]);
+      assert.match(JSON.parse(emails[1][1]).html,/KM-[A-F0-9]{32}/);
+      assert.equal((await postCustomer({action:"request",email:"absent@example.test"})).status,202);
+      assert.equal((await postCustomer({action:"request",email:"ticket@example.test"})).status,202);
+      await runWorker();
+      assert.equal(emails.length,3);
+      const access = /accesso#([\w-]{32})/.exec(JSON.parse(emails[2][1]).html)[1];
+      const result = await postCustomer({action:"redeem",token:access});
+      assert.equal(result.status,200);
+      assert.equal((await postCustomer({action:"redeem",token:access})).status,401);
+      const cookie=result.headers.get("set-cookie").split(";")[0];
+      const ticketResponse=await customer.GET(new NextRequest(origin+"/api/rewards/customer?email=absent@example.test",{headers:{cookie}}));
+      const tickets=(await ticketResponse.json()).tickets;
+      assert.equal(tickets.length,10);
+      assert.ok(tickets.every(ticket=>ticket.order_name==="#501" && ticket.status==="provisional"));
+      assert.equal((await postCustomer({action:"logout"},{cookie})).status,200);
+      assert.equal((await customer.GET(new NextRequest(origin+"/api/rewards/customer",{headers:{cookie}}))).status,401);
+    });
+
+    await t.test("Autorizzazione vincolata a file immutabili, validazione e sessione amministrativa",async () => {
+      await restart({state:"draft",opens:date(90),ends:date(120)});
+      await assert.rejects(runCommand({action:"authorize",id,reference:"Procedura di test",confirmed:true}));
+      const {createPoporamaSession}=require("../app/lib/poporama-session.ts");
+      if (!global.crypto) global.crypto=require("node:crypto").webcrypto;
+      adminAuthenticated=(await createPoporamaSession()).value;
+      const dashboard=await admin.GET(new Request(origin+"/api/rewards/admin"));
+      assert.equal(dashboard.status,200);
+      assert.equal((await dashboard.json()).selected.state,"draft");
+      const hash = value => createHash("sha256").update(value).digest("hex");
+      const pdf = Buffer.from("%PDF-1.7 fixture");
+      const png = Buffer.from("89504e470d0a1a0a","hex");
+      for (const [file,ext,type] of [[pdf,"pdf","application/pdf"],[png,"png","image/png"]]) {
+        await db.query("INSERT INTO rewards_assets(name,type,sha256,body) VALUES($1,$2,$3,$4)",[`${hash(file)}.${ext}`,type,hash(file),file]);
+      }
+      const configured={...config,description:"Campagna per collaudo",prizeValueCents:150000,images:[`/api/rewards/assets/${hash(png)}.png`],
+        rules:{version:"test-v1",url:`/api/rewards/assets/${hash(pdf)}.pdf`,sha256:hash(pdf)}};
+      await runCommand({action:"save",id,edition:1,config:configured,opensAt:date(90),endsAt:date(120)});
+      await runCommand({action:"authorize",id,reference:"Procedura di test",confirmed:true});
+      assert.equal((await ledger()).state,"scheduled");
+      await assert.rejects(runCommand({action:"save",id,edition:1,config:configured,opensAt:date(90),endsAt:date(120)}));
+    });
+  } finally {
+    global.fetch=originalFetch;
+    await database().end();
+    if (server) await server.stop();
+    await db.close();
+    if (temp) rmdirSync(temp);
+  }
+});

@@ -8,7 +8,7 @@ export async function GET(req: NextRequest) {
   try {
     const sid = req.nextUrl.searchParams.get("sid");
 
-    if (!sid) {
+    if (!sid || !/^(?:[a-f0-9-]{36}|km_[0-9]+_[a-z0-9]{1,8})$/.test(sid)) {
       return NextResponse.json({ ok: false, error: "Missing sid" }, { status: 400 });
     }
 
@@ -21,6 +21,11 @@ export async function GET(req: NextRequest) {
               name
               note
               createdAt
+              displayFinancialStatus
+              cancelledAt
+              test
+              customAttributes { key value }
+              totalPriceSet { shopMoney { amount currencyCode } }
               currentTotalPriceSet {
                 shopMoney {
                   amount
@@ -60,7 +65,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({
         ok: false,
         error: "Shopify GraphQL error",
-        details: data.errors,
+
       });
     }
 
@@ -70,9 +75,10 @@ export async function GET(req: NextRequest) {
 
     for (const edge of edges) {
       const n = edge?.node;
-      if (!n?.note) continue;
-
-      if (n.note.includes(`SID:${sid}`)) {
+      if (!n) continue;
+      const attribute = n.customAttributes?.find((value: { key: string }) => value.key === "sid")?.value;
+      const fromNote = n.note?.match(/(?:^|\s)SID:([A-Za-z0-9_-]+)(?:\s|$)/)?.[1];
+      if ((attribute || fromNote) === sid) {
         order = n;
         break;
       }
@@ -92,25 +98,32 @@ export async function GET(req: NextRequest) {
         quantity: Number(edge?.node?.quantity || 1),
       })) || [];
 
+    const metaPurchase = process.env.META_PURCHASE_OWNER === "paired" &&
+      req.cookies.get("km_cookie_consent")?.value === "accept" &&
+      order.customAttributes?.some((value: { key: string; value: string }) => value.key === "kmMarketingConsent" && value.value === "granted") &&
+      order.displayFinancialStatus === "PAID" && !order.test && !order.cancelledAt
+      ? { eventId: sid, value:Number(order.totalPriceSet.shopMoney.amount), currency:order.totalPriceSet.shopMoney.currencyCode }
+      : null;
+
     return NextResponse.json({
       ok: true,
       found: true,
       order: {
         id: order.id,
         name: order.name,
-        note: order.note,
+        metaPurchase,
         createdAt: order.createdAt,
         value: amount,
         currency,
         items,
       },
-    });
+    }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (err: any) {
     return NextResponse.json(
       {
         ok: false,
         error: "Internal server error",
-        message: err?.message || "Unknown error",
+
       },
       { status: 500 }
     );

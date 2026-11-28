@@ -1,10 +1,10 @@
 const ATTR_KEY = "km-attribution";
-const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"] as const;
+const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_id", "utm_term", "utm_content"] as const;
 
 export type AttributionData = Partial<Record<(typeof UTM_KEYS)[number] | "referrer" | "landing_page", string>>;
 
 export function initAttributionStorage() {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || window.__kmConsentChoice !== "accept") return;
   try {
     if (sessionStorage.getItem(ATTR_KEY)) return;
 
@@ -19,7 +19,7 @@ export function initAttributionStorage() {
     } else if (document.referrer) {
       data.referrer = document.referrer;
     }
-    data.landing_page = window.location.href;
+    data.landing_page = window.location.origin + window.location.pathname + window.location.search;
 
     sessionStorage.setItem(ATTR_KEY, JSON.stringify(data));
   } catch {
@@ -37,4 +37,15 @@ export function getAttributionParams(): AttributionData {
   } catch {
     return {};
   }
+}
+
+export function checkoutAttributionQuery() {
+  if (typeof window === "undefined" || window.__kmConsentChoice !== "accept") return "";
+  const current = new URLSearchParams(window.location.search);
+  const saved = getAttributionParams();
+  for (const key of UTM_KEYS) {
+    const value = saved[key];
+    if (value && !current.has(key)) current.set(key, value);
+  }
+  return current.toString();
 }

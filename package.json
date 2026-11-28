@@ -24,7 +24,13 @@
 
     "diagnose:shopify": "node scripts/poporama-shopify-diagnose.cjs",
 
-    "worker:poporama": "node --env-file-if-exists=.env.local scripts/poporama-worker.cjs"
+    "worker:poporama": "node --env-file-if-exists=.env.local scripts/poporama-worker.cjs",
+
+    "rewards:migrate": "node --env-file-if-exists=.env.local scripts/rewards-migrate.cjs",
+
+    "rewards:preview": "node scripts/rewards-preview.cjs",
+
+    "test:rewards:ui": "node tests/rewards-ui.cjs"
 
   },
 
@@ -64,6 +70,8 @@
 
     "pdfkit": "^0.17.2",
 
+    "pg": "^8.23.1",
+
     "qrcode": "^1.5.4",
 
     "react": "18.3.1",
@@ -82,6 +90,10 @@
 
   "devDependencies": {
 
+    "@electric-sql/pglite": "^0.6.1",
+
+    "@electric-sql/pglite-socket": "^0.3.1",
+
     "@tailwindcss/typography": "^0.5.19",
 
     "@types/jsonwebtoken": "9.0.10",
@@ -89,6 +101,8 @@
     "@types/node": "20.14.10",
 
     "@types/pdfkit": "^0.17.4",
+
+    "@types/pg": "^8.23.1",
 
     "@types/qrcode": "^1.5.6",
 

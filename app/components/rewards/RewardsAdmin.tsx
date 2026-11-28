@@ -1,0 +1,304 @@
+"use client";
+
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import type { AdminOverview } from "@/app/lib/rewards/admin";
+import type { Campaign, Config } from "@/app/lib/rewards/rules";
+import { day, edition, euro, kg, number, states, ticketStates } from "@/app/lib/rewards/format";
+import { RewardsGraphics } from "./RewardsGraphics";
+import styles from "./rewards.module.css";
+
+const endpoint = "/api/rewards/admin";
+const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
+const asDate = (form: FormData, name: string) => text(form, name) || null;
+const inputDate = (value: Date | null) => value ? new Date(value).toISOString() : "";
+const eur = (value: number) => Math.round(value * 100);
+const grams = (value: number) => Math.round(value * 1000);
+const summaryError = (data: {error?: string; fields?: object}) => [data.error, ...Object.entries(data.fields ?? {}).map(([field, details]) => `${field} · ${details}`)].filter(Boolean).join(" ");
+type Action = (command: object) => Promise<void>;
+
+function Details({ title, children }: { title: string; children: ReactNode }) {
+  return <details className={styles.details}><summary>{title}</summary>{children}</details>;
+}
+
+function Table({ labels, rows }: { labels: string[]; rows: ReactNode[][] }) {
+  return rows.length ? <div className={styles.tableWrap}><table className={styles.table}>
+    <thead><tr>{labels.map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
+    <tbody>{rows.map((row, i) => <tr key={i}>{row.map((cell, j) => <td key={j}>{cell}</td>)}</tr>)}</tbody>
+  </table></div> : <p>Nessun dato registrato.</p>;
+}
+
+function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campaign; nextEdition: number; act: Action; report: (message: string) => void }) {
+  const [fresh, setFresh] = useState(false);
+  const [config, setConfig] = useState(campaign.config);
+  const [variants, setVariants] = useState(JSON.stringify(config.variants, null, 2));
+  const [catalog, setCatalog] = useState<{id: string; title: string; sku?: string}[]>([]);
+  const [catalogTerm, setCatalogTerm] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const c = config;
+
+  function startFresh() {
+    setFresh(true);
+    setConfig({ ...campaign.config, images: [], rules: { version: "", url: "", sha256: "" }, description: "", title: "KiloMystery Rewards", prize: "", prizeCostCents: 0, prizeValueCents: 0, overflow: null, ticketMode: null, reviewHours: null });
+  }
+  async function upload(file?: File) {
+    if (!file || uploading) return;
+    setUploading(true);
+    try {
+      const body = new FormData();
+      body.set("asset", file);
+      const response = await fetch(endpoint, { method: "POST", body });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(summaryError(payload));
+      setConfig(old => payload.type === "application/pdf"
+        ? { ...old, rules: { ...old.rules, url: payload.url, sha256: payload.sha256 } }
+        : { ...old, images: [...new Set([...old.images, payload.url])].slice(0, 5) });
+    } catch (error) { report(error instanceof Error ? error.message : "Caricamento non riuscito."); }
+    finally { setUploading(false); }
+  }
+  async function findCatalog() {
+    try {
+      const response = await fetch(`${endpoint}?catalog=${encodeURIComponent(catalogTerm)}`);
+      const payload = await response.json();
+      if (!response.ok) throw new Error(summaryError(payload));
+      setCatalog(payload.variants);
+    } catch (error) { report(error instanceof Error ? error.message : "Catalogo temporaneamente non disponibile."); }
+  }
+  function addVariant(variant: { id: string; title: string; sku?: string }) {
+    try {
+      const values = JSON.parse(variants);
+      if (values[variant.id]) return;
+      values[variant.id] = { label: variant.title, sku: variant.sku || undefined, grams: 1000, ticketKey: "1000" };
+      setVariants(JSON.stringify(values, null, 2));
+      report("Variante aggiunta alla bozza. Verifica peso commerciale e fascia ticket.");
+    } catch { report("Correggi il JSON delle varianti prima di selezionare dal catalogo."); }
+  }
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const f = new FormData(event.currentTarget);
+    try {
+      const conf: Config = {
+        ...c, title: text(f, "title"), description: text(f, "description"), prize: text(f, "prize"),
+        prizeValueCents: eur(Number(f.get("value"))), prizeCostCents: eur(Number(f.get("cost"))),
+        goalGrams: grams(Number(f.get("goal"))), winners: Number(f.get("winners")), reviewHours: Number(f.get("review")) || null,
+        channels: text(f, "channels").split(",").map(value => value.trim()).filter(Boolean),
+        thresholds: text(f, "thresholds").split(",").filter(value => value.trim()).map(value => grams(Number(value))),
+        refundMode: text(f, "refundMode") as Config["refundMode"],
+        ticketMode: text(f, "ticketMode") as Config["ticketMode"] || null,
+        overflow: text(f, "overflow") as Config["overflow"] || null,
+        rules: { ...c.rules, version: text(f, "version") },
+        variants: JSON.parse(variants), ticketTable: JSON.parse(text(f, "table")),
+      };
+      void act({ action: "save", id: fresh ? undefined : campaign.id, edition: Number(f.get("edition")), config: conf,
+        opensAt: asDate(f, "opens"), endsAt: asDate(f, "ends") });
+    } catch { report("Le varianti e la tabella ticket devono essere oggetti JSON validi."); }
+  }
+
+  return <div className={styles.stack}>
+    {!fresh && <button type="button" className={styles.link} onClick={startFresh}>Crea una nuova campagna</button>}
+    {(fresh || campaign.state === "draft") && <form className={styles.form} key={fresh ? "new" : campaign.id} onSubmit={save}>
+      <div className={styles.grid}>
+        <label>Edizione<input type="number" name="edition" required min="1" defaultValue={fresh ? nextEdition : campaign.edition} /></label>
+        <label>Titolo<input name="title" defaultValue={c.title} required /></label>
+        <label>Premio<input name="prize" defaultValue={c.prize} required /></label>
+      </div>
+      <label>Descrizione<textarea name="description" defaultValue={c.description} /></label>
+      <div className={styles.grid}>
+        <label>Obiettivo kg<input name="goal" type="number" step=".001" min="1" required defaultValue={c.goalGrams / 1000} /></label>
+        <label>Valore commerciale EUR<input name="value" type="number" step=".01" min="0" defaultValue={c.prizeValueCents / 100} /></label>
+        <label>Costo aziendale EUR<input name="cost" type="number" step=".01" min="0" defaultValue={c.prizeCostCents / 100} /></label>
+        <label>Vincitori<input name="winners" type="number" min="1" max="50" defaultValue={c.winners} required /></label>
+        <label>Apertura ISO 8601<input name="opens" placeholder="2027-01-15T09:00:00+01:00" defaultValue={fresh ? "" : inputDate(campaign.opens_at)} /></label>
+        <label>Chiusura ISO 8601<input name="ends" placeholder="2027-03-31T23:59:00+02:00" defaultValue={fresh ? "" : inputDate(campaign.ends_at)} /></label>
+        <label>Ore di verifica<input name="review" type="number" min="1" defaultValue={c.reviewHours ?? ""} /></label>
+        <label>Canali Shopify separati da virgola<input name="channels" defaultValue={c.channels.join(", ")} required /></label>
+        <label>Soglie email in kg<input name="thresholds" defaultValue={c.thresholds.map(value => value / 1000).join(", ")} /></label>
+        <label>Attribuzione ticket<select name="ticketMode" defaultValue={c.ticketMode ?? ""}>
+          <option value="">Seleziona</option><option value="per_box">Per confezione</option><option value="combined_weight">Fascia peso esatta, altrimenti per confezione</option>
+        </select></label>
+        <label>Ultimo ordine oltre obiettivo<select name="overflow" defaultValue={c.overflow ?? ""}>
+          <option value="">Seleziona</option><option value="include">Tutti i kg e i ticket</option><option value="cap_weight">Limita i kg, mantieni i ticket</option><option value="prorate_tickets">Limita i kg, riproporziona i ticket per difetto</option>
+        </select></label>
+        <label>Trattamento rimborsi<select name="refundMode" defaultValue={c.refundMode}>
+          <option value="refunded_quantity">Ricalcola per quantità residue</option><option value="any_refund_revokes">Revoca ordine a ogni rimborso</option>
+        </select></label>
+        <label>Versione regolamento<input name="version" defaultValue={c.rules.version} /></label>
+      </div>
+      <div className={styles.grid}>
+        <label>Immagine premio<input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading} onChange={e => void upload(e.target.files?.[0])} /></label>
+        <label>PDF ufficiale approvato<input type="file" accept="application/pdf" disabled={uploading} onChange={e => void upload(e.target.files?.[0])} /></label>
+      </div>
+      {!!c.images.length && <ul>{c.images.map((image, i) => <li key={image}>
+        <a className={styles.link} href={image}>Immagine {i + 1}</a>{" · "}
+        <button type="button" className={styles.link} onClick={() => setConfig(old => ({ ...old, images: old.images.filter(item => item !== image) }))}>Rimuovi</button>
+      </li>)}</ul>}
+      {c.rules.url && <p><a className={styles.link} href={c.rules.url}>Scarica PDF</a> · SHA-256 <code>{c.rules.sha256}</code></p>}
+      <label>Cerca varianti nel catalogo Shopify<input value={catalogTerm} onChange={event => setCatalogTerm(event.target.value)} placeholder="Titolo o SKU" /></label>
+      <div><button type="button" className={styles.link} onClick={() => void findCatalog()}>Cerca nel catalogo</button></div>
+      {!!catalog.length && <ul>{catalog.map(variant => <li key={variant.id}><button type="button" className={styles.link} onClick={() => addVariant(variant)}>Aggiungi {variant.title} · {variant.id}</button></li>)}</ul>}
+      <label>Varianti aderenti per ID, con peso intero in grammi<textarea name="variants" required value={variants} onChange={e => setVariants(e.target.value)} /></label>
+      <label>Fasce ticket, con chiavi in grammi o “explorer”<textarea name="table" required defaultValue={JSON.stringify(c.ticketTable, null, 2)} /></label>
+      <div><button className={styles.cta} disabled={uploading}>Salva bozza</button></div>
+    </form>}
+  </div>;
+}
+
+function Simulator({ campaign }: { campaign: Campaign }) {
+  const [v, set] = useState([15,5,campaign.config.prizeCostCents / 100,0,0,0,0,22,0]);
+  const labels = ["Prezzo EUR/kg","Costo merce EUR/kg","Costo premio EUR","Budget Ads EUR","Commissioni EUR","Spedizioni EUR","Altri costi EUR","IVA ipotizzata %","Ordini acquisiti via Ads"];
+  const [price, cost, prize, ads, fees, shipping, other, vat, orders] = v;
+  const weight = campaign.config.goalGrams / 1000;
+  const gross = weight * price;
+  const taxable = gross / (1 + vat / 100);
+  return <div className={styles.form}>
+    <p>Simulazione a obiettivo raggiunto. Inserisci i costi complessivi, al netto dell’IVA quando applicabile. Il rapporto ricavi/Ads usa il fatturato complessivo stimato.</p>
+    <div className={styles.grid}>{labels.map((label, index) => <label key={label}>{label}<input type="number" min="0" step={index === 8 ? "1" : ".01"}
+      value={v[index]} onChange={e => set(previous => previous.map((value, i) => i === index ? Math.max(0, Number(e.target.value)) : value))} /></label>)}</div>
+    <dl className={styles.metrics}>
+      {[
+        ["Fatturato lordo", euro(eur(gross))], ["Imponibile", euro(eur(taxable))],
+        ["Margine stimato", euro(eur(taxable - cost * weight - prize - ads - fees - shipping - other))],
+        ["Incidenza premio", taxable > 0 ? `${number(100 * prize / taxable)}%` : "—"],
+        ["ROAS indicativo", ads > 0 ? `${number(gross / ads)}×` : "—"],
+        ["Costo acquisizione", ads > 0 && orders > 0 ? euro(eur(ads / orders)) : "—"],
+      ].map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+    </dl>
+  </div>;
+}
+
+export function RewardsAdmin() {
+  const [data, setData] = useState<AdminOverview>();
+  const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [revision, setRevision] = useState(0);
+
+  async function load(id?: string) {
+    try {
+      const response = await fetch(id ? `${endpoint}?id=${id}` : endpoint);
+      const body = await response.json();
+      if (!response.ok) throw new Error(summaryError(body));
+      setData(body);
+    } catch (error) { setStatus(error instanceof Error ? error.message : "Dashboard non disponibile."); }
+  }
+  useEffect(() => { void load(); }, []);
+
+  async function act(command: object) {
+    if (busy) return;
+    setBusy(true);
+    setStatus("");
+    try {
+      const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type":"application/json" }, body: JSON.stringify(command) });
+      const body = await response.json();
+      if (!response.ok) throw new Error(summaryError(body));
+      if ("action" in command && command.action === "search") setData(body);
+      else {
+        await load(body.id);
+        setRevision(value => value + 1);
+        setStatus("Operazione registrata.");
+      }
+    } catch (error) { setStatus(error instanceof Error ? error.message : "Operazione temporaneamente non disponibile."); }
+    finally { setBusy(false); }
+  }
+  const campaign = data?.selected;
+  if (!campaign || !data?.stats) return <p role="status">{status || "Caricamento del registro Rewards…"}</p>;
+  const id = campaign.id;
+  const net = data.stats.net;
+  const orders = data.stats.orders;
+  const remaining = Math.max(0, campaign.config.goalGrams - campaign.grams);
+  const days = campaign.opens_at ? Math.max(1, ((campaign.admission_closed_at ? +new Date(campaign.admission_closed_at) : Date.now()) - +new Date(campaign.opens_at)) / 86400000) : 1;
+  const avg = campaign.grams / days;
+  const projection = campaign.state === "active" && avg > 0 && remaining > 0 ? day(new Date(Date.now() + remaining / avg * 86400000)) : "—";
+  const metrics = [
+    ["Kg venduti", kg(campaign.grams)], ["Kg mancanti", kg(remaining)],
+    ["Completamento", `${number(Math.min(100, campaign.grams * 100 / campaign.config.goalGrams))}%`],
+    ["Kg oggi", kg(data.stats.today)], ["Kg ultimi 7 giorni", kg(data.stats.week)],
+    ["Media kg/giorno", kg(avg)], ["Obiettivo · data stimata", projection],
+    ["Ordini", orders], ["Partecipanti", data.stats.participants],
+    ["Ticket validi", data.stats.valid], ["Ticket provvisori", data.stats.provisional], ["Ticket revocati", data.stats.revoked],
+    ["Incassato lordo Shopify", euro(data.stats.gross)], ["Netto rimborsi Shopify", euro(net)],
+    ["Valore medio netto per ordine idoneo", orders ? euro(net / orders) : "—"],
+    ["Kg medi per ordine", orders ? kg(campaign.grams / orders) : "—"], ["Costo premio impostato", euro(campaign.config.prizeCostCents)],
+  ];
+  const maxChart = Math.max(1, ...data.daily.map(row => Math.max(Math.abs(row.grams), row.cumulative)));
+  function send(event: FormEvent<HTMLFormElement>, build: (form: FormData) => object) {
+    event.preventDefault();
+    void act(build(new FormData(event.currentTarget)));
+  }
+  const nextEdition = Math.max(...data.campaigns.map(row => row.edition)) + 1;
+  return <div className={styles.stack} aria-busy={busy}>
+    <p className={styles.toast} role="status">{status || "Registro, campagne e sincronizzazione Shopify"}</p>
+    <div className={styles.form}><label>Campagna<select value={id} onChange={event => void load(event.target.value)}>
+      {data.campaigns.map(row => <option key={row.id} value={row.id}>{edition(row.edition)} · {row.config.prize} · {states[row.state]}</option>)}
+    </select></label><div><button className={styles.link} onClick={() => void load(id)}>Aggiorna dashboard</button></div></div>
+    <dl className={styles.metrics}>{metrics.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    <div className={styles.card}>
+      <h3>Sincronizzazione Shopify</h3>
+      <p>Ultima scansione completata {data.sync.last_success_at ? day(data.sync.last_success_at) : "—"} · Ultimo tentativo {data.sync.last_attempt_at ? day(data.sync.last_attempt_at) : "—"}</p>
+      <p>{data.sync.pending} eventi in coda · {data.sync.errors} errori eventi · {data.sync.email_errors} errori email{data.sync.last_error ? " · Riconciliazione in errore" : ""}</p>
+    </div>
+    <Details title="Vendite e avanzamento giornaliero">
+      <p>Viola · movimento netto del giorno. Lime · totale progressivo.</p>
+      <div className={styles.chart}>{data.daily.slice(-45).map(row => <div key={row.day} title={`${row.day} · ${kg(row.grams)} kg · ${kg(row.cumulative)} kg totali`}>
+        <div className={styles.bars} aria-hidden="true"><span style={{ height:`${Math.abs(row.grams) * 100 / maxChart}%`, opacity:row.grams < 0 ? .45 : 1 }} /><span style={{ height:`${Math.max(0,row.cumulative) * 100 / maxChart}%` }} /></div>
+        <time dateTime={row.day}>{row.day.slice(5)}</time>
+      </div>)}</div>
+      <Table labels={["Giorno","Kg netti","Kg cumulativi"]} rows={data.daily.slice(-45).map(row => [row.day,kg(row.grams),kg(row.cumulative)])} />
+    </Details>
+    <Details title="Configurazione e pubblicazione">
+      <CampaignForm key={`${id}:${revision}`} campaign={campaign} nextEdition={nextEdition} act={act} report={setStatus} />
+      <div className={styles.actions}>
+        <button className={styles.link} disabled={busy} onClick={() => void act({ action:"duplicate", id, edition:nextEdition })}>Duplica come {edition(nextEdition)}</button>
+        {campaign.state === "awarded" && <button className={styles.link} disabled={busy} onClick={() => void act({ action:"archive",id })}>Archivia edizione</button>}
+      </div>
+      {campaign.state === "draft" && <form className={styles.form} onSubmit={event => send(event, f => ({ action:"authorize", id, confirmed:f.has("confirmed"), reference:text(f,"reference") }))}>
+        <label>Riferimento agli adempimenti e al regolamento approvato<input name="reference" required minLength={10} /></label>
+        <label className={styles.check}><input type="checkbox" name="confirmed" required /> Confermo l’approvazione del regolamento e gli adempimenti necessari alla pubblicazione.</label>
+        <div><button className={styles.cta} disabled={busy}>Autorizza e programma</button></div>
+      </form>}
+    </Details>
+    <Details title="Partecipazioni e riconciliazione">
+      <form className={styles.form} onSubmit={event => send(event, f => ({ action:"search", id, search:text(f,"search") }))}>
+        <label>Numero ordine, email o codice ticket<input name="search" maxLength={180} autoComplete="off" /></label>
+        <div><button disabled={busy} className={styles.cta}>Cerca</button></div>
+      </form>
+      <Table labels={["Ordine","Kg","Codice","Stato","Reso"]} rows={data.orders.map(row => [row.order_name,kg(row.grams),row.code,ticketStates[row.status] ?? "—",row.return_pending ? "In verifica" : "—"])} />
+      <form className={styles.form} onSubmit={event => send(event, f => ({ action:"reconcile", id, orderId:`gid://shopify/Order/${text(f,"order")}`, reason:text(f,"reason") }))}>
+        <label>ID numerico ordine Shopify<input name="order" inputMode="numeric" pattern="[1-9][0-9]{0,19}" required /></label>
+        <label>Motivo della riconciliazione<input name="reason" minLength={10} required /></label>
+        <div><button disabled={busy} className={styles.cta}>Accoda riconciliazione</button></div>
+      </form>
+      <Table labels={["Evento Shopify","Ordine","Ricevuto","Elaborato","Tentativi","Esito"]} rows={data.events.map(row => [row.topic,row.shopify_id,day(row.received_at),row.processed_at ? day(row.processed_at) : "—",row.attempts,row.last_error ?? "—"])} />
+      <div className={styles.actions}><a className={styles.link} href={`${endpoint}?id=${id}&export=registry`}>Esporta registro completo JSON</a>
+        <a className={styles.link} href={`${endpoint}?id=${id}&export=csv`}>Esporta partecipazioni CSV</a></div>
+    </Details>
+    <Details title="Registro ufficiale e assegnazione">
+      {campaign.state === "verification" && <form className={styles.form} onSubmit={event => send(event, f => ({ action:"freeze", id, reference:text(f,"reference") }))}>
+        <label>Riferimento alla verifica del registro<input name="reference" required minLength={10} /></label>
+        <div><button className={styles.cta} disabled={busy}>Congela registro</button></div>
+      </form>}
+      {data.snapshot ? <div className={styles.stack}>
+        <p>Congelato il {day(data.snapshot.created_at)}</p><code>SHA-256 {data.snapshot.sha256}</code>
+        <div className={styles.actions}><a className={styles.link} href={`${endpoint}?id=${id}&export=snapshot`}>Esporta snapshot JSON</a><a className={styles.link} href={`${endpoint}?id=${id}&export=valid`}>Esporta ticket validi CSV</a></div>
+        <p>Consegna snapshot, impronta, regolamento e verbale di verifica al soggetto incaricato dell’assegnazione. Registra gli esiti a procedura conclusa.</p>
+        {campaign.state !== "archived" && <form className={styles.form} onSubmit={event => send(event, f => ({
+          action:"result", id, code:text(f,"code").toUpperCase(), role:text(f,"role"), reference:text(f,"reference"),
+          acceptedAt:asDate(f,"accepted"), deliveredAt:asDate(f,"delivered"), publicName:f.has("public") ? text(f,"publicName") || null : null,
+        }))}>
+          <div className={styles.grid}>
+            <label>Codice ticket<input name="code" required /></label>
+            <label>Esito<select name="role"><option value="winner">Vincitore</option><option value="reserve">Riserva</option><option value="withdrawn">Rinuncia del vincitore</option></select></label>
+            <label>Riferimento verbale<input name="reference" required minLength={10} /></label>
+            <label>Accettazione ISO 8601<input name="accepted" /></label><label>Consegna ISO 8601<input name="delivered" /></label>
+            <label>Nome da pubblicare, se autorizzato<input name="publicName" maxLength={120} /></label>
+          </div>
+          <label className={styles.check}><input name="public" type="checkbox" /> Autorizzazione alla pubblicazione del nome verificata.</label>
+          <div><button className={styles.cta} disabled={busy}>Registra esito</button></div>
+        </form>}
+      </div> : <p>Lo snapshot sarà disponibile a verifica completata.</p>}
+      <Table labels={["Codice","Ruolo","Verbale","Accettato","Consegnato"]} rows={data.results.map(row => [row.code,row.role === "winner" ? "Vincitore" : row.role === "withdrawn" ? "Rinuncia" : "Riserva",row.official_ref,row.accepted_at ? day(row.accepted_at) : "—",row.delivered_at ? day(row.delivered_at) : "—"])} />
+    </Details>
+    <Details title="Audit log"><Table labels={["Data","Azione","Origine","Dettaglio"]} rows={data.audit.map(row => [day(row.at),row.action,row.actor,<code key="detail">{JSON.stringify(row.detail)}</code>])} /></Details>
+    <Details title="Simulatore economico"><Simulator key={id} campaign={campaign} /></Details>
+    <Details title="Generatore grafiche social e Ads"><RewardsGraphics campaign={campaign} /></Details>
+  </div>;
+}

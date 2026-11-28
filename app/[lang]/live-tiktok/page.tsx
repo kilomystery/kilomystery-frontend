@@ -1,6 +1,7 @@
 /* eslint-disable react/no-unescaped-entities */
 "use client";
 
+import { checkoutAttributionQuery } from "@/app/lib/attribution";
 import { useCallback, useMemo, useState } from "react";
 import Header from "@/app/components/Header";
 import Footer from "@/app/components/Footer";
@@ -690,8 +691,7 @@ export default function LiveTikTokPage({ params }: { params: { lang: string } })
 
     setLoading(true);
     try {
-      const originQuery =
-        typeof window !== "undefined" ? window.location.search : "";
+      const originQuery = checkoutAttributionQuery();
 
       const pricingRule = `kg<5:${PRICE_PER_KG_UNDER_5};kg>=5:${PRICE_PER_KG_FROM_5};ship<=5kg:${SHIPPING_UP_TO_5KG_EUR};ship>=${SHIPPING_FREE_FROM_KG}kg:0`;
       const rules = `deposit:${DEPOSIT_EUR};balance_deadline_hours:${BALANCE_DEADLINE_HOURS}`;

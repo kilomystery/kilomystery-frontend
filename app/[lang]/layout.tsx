@@ -3,6 +3,9 @@ import Script from "next/script";
 
 import CookieBanner from "../components/CookieBanner";
 import NewsletterModalDelayed from "../components/NewsletterModalDelayed";
+import { RewardsProvider } from "../components/rewards/PublicRewards";
+import { isDemo } from "../lib/rewards/db";
+import { publicAvailable } from "../lib/rewards/public";
 import CartProviderRoot from "../CartProviderRoot";
 import StorefrontTheme from "../components/StorefrontTheme";
 
@@ -105,6 +108,7 @@ export default async function LangLayout({
         }}
       />
 
+      {!isDemo() && <>
       {/* GA4: carica gtag.js (ID corretto) */}
       <Script
         src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
@@ -145,9 +149,10 @@ gtag('config', '${GA_MEASUREMENT_ID}', {
         }}
       />
 
+      </>}
       <StorefrontTheme className={`${inter.className} antialiased`} lang={lang}>
         <CartProviderRoot>
-          {children}
+          <RewardsProvider enabled={publicAvailable()}>{children}</RewardsProvider>
           <CookieBanner />
           <NewsletterModalDelayed />
         </CartProviderRoot>

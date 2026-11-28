@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { getPageMetadata } from "@/src/seo/meta";
 import { Lang, normalizeLang } from "@/i18n/lang";
+import { RewardsAnnouncement, RewardsPanel } from "../components/rewards/PublicRewards";
 import Footer from "../components/Footer";
 import PremiumHomeIntro, { PremiumHomeHeader } from "../components/home/PremiumHomeIntro";
 import MysteryShowroom from "../components/home/MysteryShowroom";
@@ -558,9 +559,11 @@ export default async function HomePage({
           : "Kostenloser Versand in Italien ab 50€ · in Europa ab 100€"}
       </div>
 
+      <RewardsAnnouncement lang={lang} />
       <PremiumHomeHeader lang={lang} />
       <main>
       <PremiumHomeIntro lang={lang} />
+      <RewardsPanel lang={lang} />
       <MysteryShowroom lang={lang} />
       <p className={styles.originNote}>{t.heroAsteriskNote}</p>
       <div className={`container space-y-16 py-10 ${styles.lower}`}>

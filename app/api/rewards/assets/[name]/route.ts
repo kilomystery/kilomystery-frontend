@@ -1,0 +1,21 @@
+import { database, flag, isLive, noStore } from "@/app/lib/rewards/db";
+import { requirePoporamaSession } from "@/app/lib/poporama-auth";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(_request: Request, { params }: { params: { name: string } }) {
+  if (!/^[a-f0-9]{64}\.(pdf|png|jpg|webp)$/.test(params.name)) return new Response(null, { status: 404 });
+  const admin = flag("ADMIN") && !await requirePoporamaSession();
+  const live = isLive() && flag("PUBLISH");
+  if (!admin && !live) return new Response(null, { status: 404 });
+  try {
+    const { rows: [asset] } = await database().query(`SELECT type,body FROM rewards_assets a WHERE name=$1
+      AND ($2 OR EXISTS(SELECT 1 FROM rewards_campaigns c WHERE authorized_at IS NOT NULL
+      AND (config->'images' ? $3 OR config->'rules'->>'url'=$3)))`,
+    [params.name, admin, `/api/rewards/assets/${params.name}`]);
+    if (!asset) return new Response(null, { status: 404 });
+    return new Response(new Uint8Array(asset.body), { headers: { ...noStore, "Content-Type": asset.type,
+      "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; sandbox",
+      ...(asset.type === "application/pdf" ? { "Content-Disposition": 'attachment; filename="regolamento-rewards.pdf"' } : {}) } });
+  } catch { return new Response(null, { status: 503, headers: noStore }); }
+}

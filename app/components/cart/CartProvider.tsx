@@ -50,6 +50,7 @@ function sanitizeCart(items: CartItem[]) {
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
+  const [hydrated, setHydrated] = useState(false);
 
   function normalize(data: any): CartItem {
     if (!data.shopifyId) {
@@ -111,17 +112,19 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       }
     } catch (e) {
       console.error("Cart load error", e);
+    } finally {
+      setHydrated(true);
     }
   }, []);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (!hydrated) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
     } catch (e) {
       console.error("Cart save error", e);
     }
-  }, [items]);
+  }, [hydrated, items]);
 
   function addItem(data: any) {
     const norm = normalize(data);

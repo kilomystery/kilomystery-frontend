@@ -1,5 +1,6 @@
 "use client";
 
+import { checkoutAttributionQuery } from "@/app/lib/attribution";
 import { useState } from "react";
 import { useCart } from "@/app/components/cart/CartProvider";
 import { trackInitiateCheckout } from "@/app/lib/tracking";
@@ -33,7 +34,7 @@ export default function CheckoutButton({ lang = "it", wheelBonusKg = 0 }: Props)
       }, 0);
 
       const returnUrl = `${window.location.origin}/${lang}/reward`;
-      const originQuery = window.location.search || "";
+      const originQuery = checkoutAttributionQuery();
 
       const bonus = Number(wheelBonusKg || 0);
       const orderNote = bonus > 0 ? `🎁 Bonus ruota: ${bonus.toFixed(2)} kg` : "";

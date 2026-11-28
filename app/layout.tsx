@@ -2,6 +2,7 @@ import "./globals.css";
 import "./storefront.css";
 import ClientTracking from "./providers/ClientTracking";
 import Script from "next/script";
+import { isDemo } from "./lib/rewards/db";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -21,7 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </Script>
       </head>
       <body>
-        <ClientTracking />
+        {!isDemo() && <ClientTracking />}
         {children}
       </body>
     </html>

@@ -1,11 +1,13 @@
 'use client';
 
 import Image from 'next/image';
+import { RewardsEstimate, useRewards } from "../rewards/PublicRewards";
+import { estimate } from "@/app/lib/rewards/rules";
 import Link from 'next/link';
 import { useEffect, useRef, useState, type PointerEvent, type KeyboardEvent } from 'react';
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'framer-motion';
 import { useCart } from '@/app/components/cart/CartProvider';
-import { trackAddToCart, trackViewItemList } from '@/app/lib/tracking';
+import { trackAddToCart, trackRewards, trackViewContent, trackViewItemList } from '@/app/lib/tracking';
 import type { Lang } from '@/i18n/lang';
 import type { Kg, Tier } from '@/app/config/shopifyProducts';
 import type { ShowroomVariant } from './types';
@@ -101,7 +103,16 @@ export default function MysteryShowroom({ lang }: { lang: Lang }) {
     window.addEventListener('hashchange', followVariantLink);
     return () => window.removeEventListener('hashchange', followVariantLink);
   }, []);
+  const { campaign: rewards, error: rewardsError } = useRewards();
   const variant = variants.find(v => v.tier === tier && v.kg === kg);
+  const lastViewed = useRef<string>();
+  useEffect(() => {
+    if (!variant || lastViewed.current === variant.id) return;
+    lastViewed.current = variant.id;
+    const kind = variant.tier === 'standard' ? 'Standard' : 'Premium';
+    trackViewContent({ id: `${kind}-${variant.kg}`, shopifyId: variant.id, title: variant.title,
+      tier: kind, weightKg: variant.kg, pricePerKg: variant.price / variant.kg, qty: 1 });
+  }, [variant]);
   const money = (price: number) => new Intl.NumberFormat(lang, { style: 'currency', currency: 'EUR' }).format(price);
 
   async function load() {
@@ -184,8 +195,27 @@ export default function MysteryShowroom({ lang }: { lang: Lang }) {
           <p className={styles.tagline}>{tier === 'standard' ? t.standard : t.premium}</p>
           {variant?.description && <p tabIndex={0} className={styles.description} aria-label={t.detail}>{variant.description}</p>}
         </motion.div></AnimatePresence>
-        <fieldset disabled={busy || state !== 'ready'} className={styles.weights}><legend>{t.weight}</legend><div>{WEIGHTS.map(weight => { const option = variants.find(v => v.tier === tier && v.kg === weight); return <button type="button" key={weight} disabled={!option?.available} aria-pressed={kg === weight} onClick={() => { setKg(weight); setNotice(''); }} aria-label={`${weight} kg${!option?.available ? ` — ${t.sold}` : ''}`}>{weight}<small> kg</small></button>; })}</div></fieldset>
+        <fieldset disabled={busy || state !== 'ready'} className={styles.weights}>
+          <legend>{t.weight}</legend>
+          <div>
+            {WEIGHTS.map(weight => {
+              const option = variants.find(v => v.tier === tier && v.kg === weight);
+              const tickets = option && !rewardsError && rewards?.state === "active" && rewards.ticketMode
+                ? estimate(rewards, [{ variantId: option.id, quantity: 1 }]).tickets : 0;
+              return <button type="button" key={weight} disabled={!option?.available} aria-pressed={kg === weight}
+                onClick={() => {
+                  setKg(weight);
+                  setNotice('');
+                  if (tickets && rewards && !rewards.demo) trackRewards("EligibleVariant", rewards.edition);
+                }}
+                aria-label={`${weight} kg${!option?.available ? ` — ${t.sold}` : ''}${tickets ? `, ${tickets} ticket` : ''}`}>
+                {weight}<small> kg</small>{tickets ? <small style={{ display: 'block' }}>{tickets} ticket</small> : null}
+              </button>;
+            })}
+          </div>
+        </fieldset>
         <div className={styles.priceRow}><strong data-testid="showroom-price">{state === 'ready' && variant ? money(variant.price) : '—'}</strong><span>{state === 'ready' && variant ? `${money(variant.price / kg)} / kg` : ''}</span><span className={styles.availability}>{state === 'ready' ? variant?.available ? `● ${t.available}` : t.sold : ''}</span></div>
+        {variant?.available && <RewardsEstimate lang={lang} lines={[{ variantId: variant.id, quantity: 1 }]} />}
         <button type="button" className={styles.buy} disabled={busy || state !== 'ready' || !variant?.available} onClick={add}>{busy ? t.checking : state === 'loading' ? t.loading : state === 'error' ? t.sold : variant?.available ? t.add : t.sold}<span>↗</span></button>
         <div className={styles.status} role="status">{notice || (state === 'error' ? t.error : '')}{state === 'error' && <button type="button" onClick={() => void load()}>{t.retry} ↻</button>}{notice === t.added && <Link href={`/${lang}/cart`}>{t.cart} →</Link>}</div>
         <div className={styles.panelLinks}><button type="button" aria-expanded={opened} onClick={() => setOpened(!opened)}>{opened ? t.close : t.discover} <span>＋</span></button><Link href={`/${lang}/policy/shipping`}>{t.shipping} ↗</Link></div>
