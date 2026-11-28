@@ -478,7 +478,7 @@ export default function MysteryBoxPage({ params }: { params: { lang: string } })
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Link
-              href={`/${lang}/mystery-box#buy-now`}
+              href={`/${lang}/products#buy-10`}
               className="btn btn-gold"
             >
               KiloMystery Box · 10 kg
