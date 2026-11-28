@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isSandbox, onlinePreview } from "@/app/lib/rewards/environment";
 import { randomUUID } from "crypto";
 
 const STOREFRONT_DOMAIN = process.env.SHOPIFY_STORE_DOMAIN;
@@ -53,6 +54,7 @@ function getClientIp(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  if (onlinePreview() && !isSandbox()) return NextResponse.json({error:"Checkout disponibile solo nello shop di collaudo."}, {status:403});
   try {
     const body = await req.json();
 

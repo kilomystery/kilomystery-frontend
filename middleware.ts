@@ -2,6 +2,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { SUPPORTED_LANGS, detectLangFromHeader, type Lang } from "./i18n/lang";
+import { protectRewardsPreview } from "./app/lib/rewards/preview-gate";
 import { UTM_LINKS } from "./src/utm-links";
 import { workerAuthorized } from "./app/lib/poporama-worker-auth";
 import { POPORAMA_COOKIE, verifyPoporamaSession } from "./app/lib/poporama-session";
@@ -31,6 +32,8 @@ function isPublicPath(pathname: string) {
 export async function middleware(req: NextRequest) {
   const url = req.nextUrl;
   const { pathname } = url;
+  const previewDenial = await protectRewardsPreview(req, pathname);
+  if (previewDenial) return previewDenial;
 
   // Prima delle esclusioni asset/API: anche handle con un punto sono privati.
   const privateApi = pathname === "/api/poporama" || pathname.startsWith("/api/poporama/");
@@ -131,7 +134,7 @@ export async function middleware(req: NextRequest) {
 
 export const config = {
   matcher: [
-    "/api/poporama/:path*",
+    "/api/:path*",
     "/:lang/poporama-test/:path*",
     // ✅ Non eseguire middleware su asset / file / km-consent-stub.js
     "/((?!api/|_next/|static/|favicon.ico|robots.txt|sitemap.xml|km-consent-stub\\.js|.*\\.(?:js|css|map|png|jpg|jpeg|svg|webp|ico|txt|xml)).*)",

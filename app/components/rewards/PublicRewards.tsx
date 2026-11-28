@@ -93,7 +93,7 @@ export function RewardsPanel({ lang, landing = false, initial, failed = false }:
   };
   return <motion.section className={styles.section} aria-labelledby={landing ? "rewards-title" : "home-rewards-title"}
     initial={landing || reduced ? false : { opacity: .75, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .2 }}>
-    {campaign.demo && <p className={styles.demo}>Anteprima dimostrativa. Dati di esempio.</p>}
+    {campaign.demo && <p className={styles.demo}>Anteprima riservata. Dati di collaudo.</p>}
     <div className={`${styles.panel} ${campaign.images.length ? styles.withImage : ""}`}>
       <div>
         <p className={styles.kicker}>{campaign.title} {edition(campaign.edition)} · {states[campaign.state]}</p>

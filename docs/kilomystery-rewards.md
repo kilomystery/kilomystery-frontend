@@ -1,5 +1,7 @@
 # KiloMystery Rewards
 
+Per credenziali, Vercel e procedure di collaudo aggiornate, vedere [Fase 2](kilomystery-rewards-fase-2.md).
+
 ## Stato di consegna
 
 Il branch `feature/kilomystery-rewards` contiene la bozza #001 con premio configurato come iPhone 18 Pro, obiettivo di 2.000 kg, contatore a zero e un vincitore. Il nome del premio è quello richiesto dal progetto. Confermare disponibilità, esatto modello, valore, costo e immagini prima di programmare la campagna. Il PDF, le date, la modalità di aggregazione, il trattamento delle eccedenze e il periodo di verifica richiedono valori espliciti.
@@ -22,9 +24,9 @@ La preview usa PostgreSQL incorporato tramite PGlite, dati temporanei in memoria
 | Cliente | `/it/rewards/tickets` |
 | Risoluzione magic link | `/it/rewards/tickets/accesso` |
 | Dashboard | `/it/rewards/admin` |
-| Login amministrativo | `/it/poporama-accesso` |
+| Login amministrativo | `/it/rewards/admin/accesso` |
 
-Per la dashboard accedere con la sessione POPORAMA e poi aprire `/it/rewards/admin`. Gli utenti del PIN condiviso hanno accesso alla dashboard se `REWARDS_ADMIN=true`. Riservare quel PIN ai responsabili autorizzati. Se il PIN è distribuito al personale operativo, configurare un controllo d'accesso nominativo a monte per le pagine e API amministrative prima di usare dati personali. Il registro identifica l'origine amministrativa come `poporama-admin`. Usare i riferimenti ai verbali per attribuire le operazioni secondo la procedura interna.
+Per la dashboard usare la credenziale Rewards dedicata. Il PIN `314159` è abilitato esclusivamente dal runner locale su loopback. La [guida fase 2](kilomystery-rewards-fase-2.md) descrive la password distinta per la preview online.
 
 La preview remota richiede un progetto Vercel e l'accesso al relativo account. Per una preview solo UI applicare `REWARDS_DEMO=true` nello scope Preview. Per una prova di integrazione separata servono un database dedicato, un negozio Shopify di test, configurazioni Resend isolate e un job esterno. In questo secondo ambiente impostare `REWARDS_DEMO=false` e `REWARDS_SHOPIFY_NONPRODUCTION=true`. La modalità demo resta indisponibile su Vercel Production. Non registrare webhook dello shop reale su una preview.
 

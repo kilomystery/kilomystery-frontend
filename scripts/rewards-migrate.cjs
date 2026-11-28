@@ -4,8 +4,18 @@ const { createHash } = require("node:crypto");
 const { Client } = require("pg");
 
 async function migrate() {
-  if (!process.env.REWARDS_DATABASE_URL) throw new Error("REWARDS_DATABASE_URL mancante");
-  const client = new Client({ connectionString: process.env.REWARDS_DATABASE_URL });
+  const environment = process.env.REWARDS_DB_ENV;
+  if (!["local","preview","production"].includes(environment)) throw new Error("Impostare REWARDS_DB_ENV a local, preview o production");
+  const connectionString = process.env.REWARDS_MIGRATION_URL || (environment === "preview" ? process.env.REWARDS_PREVIEW_DATABASE_URL : process.env.REWARDS_DATABASE_URL);
+  if (!connectionString) throw new Error("URL PostgreSQL mancante");
+  const shop = process.env.REWARDS_DB_SHOP || null;
+  if (shop && !/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/.test(shop)) throw new Error("Dominio Shopify non valido");
+  if (environment === "production" && !shop) throw new Error("Il database production richiede REWARDS_DB_SHOP");
+  if (environment === "preview" && shop === "kilomystery.myshopify.com") throw new Error("La preview richiede uno shop dedicato");
+  if (environment !== "local" && !["verify-full","verify-ca"].includes(new URL(connectionString).searchParams.get("sslmode"))) {
+    throw new Error("La connessione remota richiede sslmode=verify-full o verify-ca");
+  }
+  const client = new Client({ connectionString, connectionTimeoutMillis:8000 });
   await client.connect();
   try {
     await client.query("BEGIN");
@@ -22,6 +32,9 @@ async function migrate() {
       await client.query("INSERT INTO rewards_migrations VALUES ($1,$2)", [filename, hash]);
       console.log(filename);
     }
+    await client.query("INSERT INTO rewards_environment (environment,shop) VALUES ($1,$2) ON CONFLICT DO NOTHING", [environment,shop]);
+    const { rows: [identity] } = await client.query("SELECT environment,shop FROM rewards_environment WHERE singleton");
+    if (identity.environment !== environment || identity.shop !== shop) throw new Error("Il database appartiene a un altro ambiente o negozio");
     await client.query("COMMIT");
   } finally {
     await client.end();
@@ -29,6 +42,6 @@ async function migrate() {
 }
 
 migrate().catch(error => {
-  console.error("Migrazione Rewards non riuscita", error.code || error.message);
+  console.error("Migrazione Rewards non riuscita", error.code || (/^(Impostare|URL|Dominio|Il database|La preview|La connessione|Migrazione)/.test(error.message) ? error.message : error.name));
   process.exitCode = 1;
 });

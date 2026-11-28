@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { readFileSync, mkdtempSync, rmdirSync } = require("node:fs");
-const { createHmac, createHash } = require("node:crypto");
+const { createHmac, createHash, scryptSync } = require("node:crypto");
 const path = require("node:path");
 const os = require("node:os");
 const ts = require("typescript");
@@ -18,7 +18,7 @@ let adminAuthenticated = false;
 
 Module._load = function(name, parent, main) {
   if (name === "next/headers") return {
-    cookies: () => ({get: name => name === "poporama_session" && adminAuthenticated ? {value:adminAuthenticated} : undefined}),
+    cookies: () => ({get: name => name === "km_rewards_admin" && adminAuthenticated ? {value:adminAuthenticated} : undefined}),
     headers: () => new Headers(),
   };
   return originalLoad.call(this, name.startsWith("@/") ? path.join(root,name.slice(2)) : name,parent,main);
@@ -33,7 +33,14 @@ const webhook = require("../app/api/rewards/webhook/route.ts");
 const customer = require("../app/api/rewards/customer/route.ts");
 const campaign = require("../app/api/rewards/campaign/route.ts");
 const admin = require("../app/api/rewards/admin/route.ts");
+const adminSession = require("../app/api/rewards/admin/session/route.ts");
+const { checkAdminToken } = require("../app/lib/rewards/admin-session.ts");
+const passwordHash = password => `scrypt$${"ef".repeat(16)}$${scryptSync(password,Buffer.from("ef".repeat(16),"hex"),64).toString("hex")}`;
+const login = (password, extra={}) => adminSession.POST(new NextRequest(origin+"/api/rewards/admin/session",{
+  method:"POST",headers:{origin,host:"localhost:3101","content-type":"application/json",...extra},body:JSON.stringify({password}),
+}));
 const cron = require("../app/api/rewards/cron/route.ts");
+const health = require("../app/api/rewards/health/route.ts");
 
 const origin = "http://localhost:3101";
 const id = "e0c79620-315b-4c97-8c9f-29c35e824001";
@@ -78,7 +85,7 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
     await server.start();
   }
   Object.assign(process.env,{
-    VERCEL_ENV:"preview",REWARDS_DATABASE_URL:nativeUrl || `postgresql:///postgres?host=${encodeURIComponent(temp)}&user=fixture&sslmode=disable`,
+    VERCEL:"",VERCEL_ENV:"",REWARDS_LOCAL_DEMO:"false",REWARDS_DATABASE_URL:nativeUrl || `postgresql:///postgres?host=${encodeURIComponent(temp)}&user=fixture&sslmode=disable`,
     REWARDS_DATA_KEY:"89".repeat(32),REWARDS_ADMIN:"true",REWARDS_ENABLED:"true",REWARDS_SHOPIFY_NONPRODUCTION:"true",
     REWARDS_PUBLISH:"true",REWARDS_TICKETS:"true",REWARDS_COUNTER:"true",REWARDS_SHOPIFY_WEBHOOK_SECRET:"fixture-hmac",
     REWARDS_SHOPIFY_READ_EMAIL:"true",SHOPIFY_SHOP:"rewards-fixture",SHOPIFY_STORE_DOMAIN:"rewards-fixture.myshopify.com",
@@ -108,6 +115,8 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
   try {
     await db.exec(migration("001_schema.sql"));
     await db.exec(migration("002_edition_001.sql"));
+    await db.exec(migration("003_infrastructure.sql"));
+    await db.query("INSERT INTO rewards_environment(environment,shop) VALUES ('local',$1)",[process.env.SHOPIFY_STORE_DOMAIN]);
     const seeded = (await db.query("SELECT config,state,grams FROM rewards_campaigns")).rows[0];
     assert.equal(seeded.state,"draft");
     assert.equal(seeded.grams,0);
@@ -294,9 +303,12 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
     await t.test("Autorizzazione vincolata a file immutabili, validazione e sessione amministrativa",async () => {
       await restart({state:"draft",opens:date(90),ends:date(120)});
       await assert.rejects(runCommand({action:"authorize",id,reference:"Procedura di test",confirmed:true}));
-      const {createPoporamaSession}=require("../app/lib/poporama-session.ts");
-      if (!global.crypto) global.crypto=require("node:crypto").webcrypto;
-      adminAuthenticated=(await createPoporamaSession()).value;
+      const password="fixture-security-sixteen-characters";
+      process.env.REWARDS_ADMIN_PASSWORD_HASH=passwordHash(password);
+      const loggedIn=await login(password);
+      assert.equal(loggedIn.status,200);
+      assert.match(loggedIn.headers.get("set-cookie"),/HttpOnly; SameSite=strict/i);
+      adminAuthenticated=loggedIn.headers.get("set-cookie").split(";")[0].split("=")[1];
       const dashboard=await admin.GET(new Request(origin+"/api/rewards/admin"));
       assert.equal(dashboard.status,200);
       assert.equal((await dashboard.json()).selected.state,"draft");
@@ -313,6 +325,46 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
       assert.equal((await ledger()).state,"scheduled");
       await assert.rejects(runCommand({action:"save",id,edition:1,config:configured,opensAt:date(90),endsAt:date(120)}));
     });
+    await t.test("Accesso amministrativo separato, blocco del PIN online, rate limit e revoca",async () => {
+      const password="fixture-administrator-long-password";
+      process.env.REWARDS_LOCAL_DEMO="true";
+      process.env.REWARDS_ADMIN_PASSWORD_HASH=passwordHash("314159");
+      const secureOrigin="https://preview.example.test";
+      const online={origin:secureOrigin,host:"preview.example.test","x-vercel-forwarded-for":"192.0.2.50"};
+      assert.equal((await login("314159",online)).status,401);
+      assert.equal((await login("314159",{origin:"https://external.example.test",host:"preview.example.test"})).status,403);
+      process.env.REWARDS_LOCAL_DEMO="false";
+      process.env.REWARDS_ADMIN_PASSWORD_HASH=passwordHash(password);
+      assert.equal(await checkAdminToken(adminAuthenticated),false);
+      for (let attempt=0; attempt<7; attempt++) assert.equal((await login("wrong-password",online)).status,401);
+      assert.equal((await login(password,online)).status,429);
+      const accepted=await login(password,{...online,"x-vercel-forwarded-for":"192.0.2.51"});
+      assert.equal(accepted.status,200);
+      const cookie=accepted.headers.get("set-cookie");
+      assert.match(cookie,/Secure; HttpOnly; SameSite=strict/i);
+      const value=cookie.split(";")[0].split("=")[1];
+      assert.equal(await checkAdminToken(value),true);
+      const out=await adminSession.DELETE(new NextRequest(secureOrigin+"/api/rewards/admin/session",{method:"DELETE",
+        headers:{...online,cookie:`km_rewards_admin=${value}`}}));
+      assert.equal(out.status,200);
+      assert.equal(await checkAdminToken(value),false);
+    });
+
+    await t.test("Controllo connessione senza dati cliente e blocco identità errata del database",async () => {
+      const request = new Request(origin+"/api/rewards/health",{headers:{authorization:`Bearer ${process.env.CRON_SECRET}`}});
+      assert.equal((await health.GET(new Request(origin+"/api/rewards/health"))).status,401);
+      const first = await health.GET(request);
+      assert.equal(first.status,200);
+      assert.equal((await first.json()).ok,true);
+      await db.query("UPDATE rewards_environment SET environment='production' WHERE singleton");
+      try {
+        assert.equal((await health.GET(request)).status,503);
+        assert.equal((await webhook.POST(rawRequest(600,"wrong-environment"))).status,503);
+      } finally {
+        await db.query("UPDATE rewards_environment SET environment='local' WHERE singleton");
+      }
+    });
+
     await t.test("Database indisponibile: webhook da riprovare e contatore senza valori inventati",async () => {
       await database().end();
       poolEnded = true;

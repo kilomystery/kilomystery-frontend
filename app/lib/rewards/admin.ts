@@ -44,7 +44,7 @@ export async function runCommand(command: z.infer<typeof adminCommand>) {
         const newId = randomUUID();
         const config = { ...campaign.config, rules: { version: "", url: "", sha256: "" } };
         await db.query("INSERT INTO rewards_campaigns (id,edition,config) VALUES ($1,$2,$3)", [newId, command.edition, config]);
-        await audit(db, newId, "duplicate", "poporama-admin", { from: id });
+        await audit(db, newId, "duplicate", "rewards-admin", { from: id });
         return newId;
       }
       case "authorize": {
@@ -129,7 +129,7 @@ export async function runCommand(command: z.infer<typeof adminCommand>) {
     }
     const detail = "reference" in command ? { reference: command.reference, ...(command.action === "result" ? { code: command.code, role: command.role, prior: campaign.state, acceptedAt: command.acceptedAt, deliveredAt: command.deliveredAt, publicationAuthorized: !!command.publicName } : {}) } :
       command.action === "reconcile" ? { orderId: command.orderId, reason: command.reason } : {};
-    await audit(db, id, command.action, "poporama-admin", detail);
+    await audit(db, id, command.action, "rewards-admin", detail);
     return id;
   });
 }

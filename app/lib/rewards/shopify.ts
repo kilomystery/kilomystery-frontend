@@ -1,5 +1,6 @@
 import { graphql } from "../poporama-shopify";
 import { flag } from "./db";
+import { isSandbox } from "./environment";
 import type { Line } from "./rules";
 
 export const topics = new Set(["orders/paid", "orders/edited", "orders/updated", "orders/cancelled", "refunds/create"]);
@@ -36,7 +37,7 @@ const linesFragment = () => `lineItems(first: 100, after: $after) {
 
 async function adminGraphql(query: string, variables: Record<string, unknown>) {
   const token = process.env.REWARDS_SHOPIFY_ADMIN_TOKEN || process.env.SHOPIFY_ADMIN_ACCESS_TOKEN;
-  if (!token) return graphql(query, variables);
+  if (!token || process.env.REWARDS_SHOPIFY_AUTH === "client_credentials") return graphql(query, variables);
   const domain = process.env.SHOPIFY_STORE_DOMAIN;
   if (!domain || domain !== `${process.env.SHOPIFY_SHOP}.myshopify.com`) throw new Error("Mismatched Shopify domains");
   const response = await fetch(`https://${domain}/admin/api/2026-07/graphql.json`, {
@@ -86,7 +87,7 @@ export function normalizeOrder(order: ShopifyOrder): Order {
   const paidAt = lastPayment ? new Date(lastPayment) : null;
   const grossCents = cents(order.totalReceivedSet);
   const netCents = grossCents - cents(order.totalRefundedSet);
-  const eligiblePayment = !order.test && !order.cancelledAt && netCents > 0 &&
+  const eligiblePayment = order.test === isSandbox() && !order.cancelledAt && netCents > 0 &&
     ["PAID", "PARTIALLY_REFUNDED", "PARTIALLY_PAID", "PENDING"].includes(order.displayFinancialStatus);
   return {
     id: order.id, name: order.name, createdAt: new Date(order.createdAt), updatedAt: new Date(order.updatedAt),

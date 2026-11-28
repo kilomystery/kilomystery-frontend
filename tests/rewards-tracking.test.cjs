@@ -2,6 +2,12 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const ts = require("typescript");
+const path = require("node:path");
+const Module = require("node:module");
+const originalLoad = Module._load;
+Module._load = function(name,parent,main) {
+  return originalLoad.call(this,name.startsWith("@/") ? path.resolve(__dirname,"..",name.slice(2)) : name,parent,main);
+};
 const { NextRequest } = require("next/server");
 require.extensions[".ts"] = (module, filename) => module._compile(ts.transpileModule(readFileSync(filename,"utf8"),{
   compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true},

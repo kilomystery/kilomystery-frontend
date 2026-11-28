@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import { validHmac } from "@/app/lib/rewards/crypto";
+import { isSandbox, onlinePreview, sandboxMeta } from "@/app/lib/rewards/environment";
 import { sendMetaPurchase } from "@/app/lib/meta-capi";
 
 export const runtime = "nodejs";
@@ -80,6 +81,7 @@ export async function POST(req: Request) {
 
   try {
     const order = JSON.parse(rawBody);
+    if (onlinePreview() && (!sandboxMeta() || order.test !== true || req.headers.get("x-shopify-shop-domain") !== process.env.SHOPIFY_STORE_DOMAIN)) return new Response(null,{status:403});
 
     console.log("[ORDER-PAID] webhook received", {
       id: order?.id,
@@ -138,71 +140,73 @@ export async function POST(req: Request) {
       qtyIndex: number;
     }> = [];
 
-    for (const li of lineItems) {
-      const title = String(li?.title || "").trim();
-      const skuRaw = String(li?.sku || "").trim();
-      const qty = Math.max(1, Number(li?.quantity || 1));
-      const code = parseSkuToCode(skuRaw) || "UNKNOWN";
+    let metafieldErrors: any[] = [];
+    if (!onlinePreview()) {
+      for (const li of lineItems) {
+        const title = String(li?.title || "").trim();
+        const skuRaw = String(li?.sku || "").trim();
+        const qty = Math.max(1, Number(li?.quantity || 1));
+        const code = parseSkuToCode(skuRaw) || "UNKNOWN";
 
-      for (let i = 1; i <= qty; i++) {
-        const lotId = `KM-${ymd}-${code}-${orderSeq}-${rand4()}`;
+        for (let i = 1; i <= qty; i++) {
+          const lotId = `KM-${ymd}-${code}-${orderSeq}-${rand4()}`;
 
-        lots.push({
-          lotId,
-          title,
-          sku: skuRaw,
-          qtyIndex: i,
-        });
-      }
-    }
-
-    // -----------------------------
-    // 2) SALVATAGGIO LOTS SU ORDER METAFIELD
-    //    NON DEVE ROMPERE IL WEBHOOK
-    // -----------------------------
-    const mutation = `
-      mutation SetMetafield($metafields: [MetafieldsSetInput!]!) {
-        metafieldsSet(metafields: $metafields) {
-          metafields { id namespace key value }
-          userErrors { field message }
+          lots.push({
+            lotId,
+            title,
+            sku: skuRaw,
+            qtyIndex: i,
+          });
         }
       }
-    `;
 
-    const variables = {
-      metafields: [
-        {
-          ownerId: orderGid,
-          namespace: "kilomystery",
-          key: "lots",
-          type: "json",
-          value: JSON.stringify({
+      // -----------------------------
+      // 2) SALVATAGGIO LOTS SU ORDER METAFIELD
+      //    NON DEVE ROMPERE IL WEBHOOK
+      // -----------------------------
+      const mutation = `
+        mutation SetMetafield($metafields: [MetafieldsSetInput!]!) {
+          metafieldsSet(metafields: $metafields) {
+            metafields { id namespace key value }
+            userErrors { field message }
+          }
+        }
+      `;
+
+      const variables = {
+        metafields: [
+          {
+            ownerId: orderGid,
+            namespace: "kilomystery",
+            key: "lots",
+            type: "json",
+            value: JSON.stringify({
+              orderNumber,
+              createdAt: createdAt.toISOString(),
+              lots,
+            }),
+          },
+        ],
+      };
+
+      try {
+        const data = await shopifyGraphQL(mutation, variables);
+        metafieldErrors = data?.metafieldsSet?.userErrors || [];
+
+        if (metafieldErrors.length) {
+          console.error("[ORDER-PAID] metafieldsSet userErrors", metafieldErrors);
+        } else {
+          console.log("[ORDER-PAID] lots metafield saved", {
             orderNumber,
-            createdAt: createdAt.toISOString(),
-            lots,
-          }),
-        },
-      ],
-    };
-
-    let metafieldErrors: any[] = [];
-
-    try {
-      const data = await shopifyGraphQL(mutation, variables);
-      metafieldErrors = data?.metafieldsSet?.userErrors || [];
-
-      if (metafieldErrors.length) {
-        console.error("[ORDER-PAID] metafieldsSet userErrors", metafieldErrors);
-      } else {
-        console.log("[ORDER-PAID] lots metafield saved", {
-          orderNumber,
-          lotsCount: lots.length,
+            lotsCount: lots.length,
+          });
+        }
+      } catch (err: any) {
+        console.error("[ORDER-PAID] metafieldsSet failed but continuing", {
+          message: err?.message || "Unknown error",
         });
       }
-    } catch (err: any) {
-      console.error("[ORDER-PAID] metafieldsSet failed but continuing", {
-        message: err?.message || "Unknown error",
-      });
+
     }
 
     // -----------------------------
@@ -215,7 +219,7 @@ export async function POST(req: Request) {
 
     if (process.env.META_PURCHASE_OWNER === "shopify") {
       metaSkippedReason = "Purchase gestito dall’integrazione Shopify";
-    } else if (req.headers.get("x-shopify-topic") !== "orders/paid" || order?.financial_status !== "paid" || order?.test || order?.cancelled_at) {
+    } else if (req.headers.get("x-shopify-topic") !== "orders/paid" || order?.financial_status !== "paid" || Boolean(order?.test) !== isSandbox() || order?.cancelled_at) {
       metaSkippedReason = "Pagamento Shopify non confermato";
     } else if (getOrderAttribute(order, "kmMarketingConsent") !== "granted") {
       metaSkippedReason = "Consenso marketing assente";

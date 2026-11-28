@@ -1,5 +1,6 @@
 import 'server-only';
 import { SHOPIFY_VARIANTS, type Tier, type Kg } from '@/app/config/shopifyProducts';
+import { isSandbox, onlinePreview } from './rewards/environment';
 import type { ShowroomVariant } from '@/app/components/home/types';
 
 type VariantNode = {
@@ -12,12 +13,20 @@ type VariantNode = {
 // Use the same Storefront credentials and API version as the existing checkout.
 // Only expose the configured Mystery Box variants; never expose the access token.
 export async function getShowroomCatalog(): Promise<ShowroomVariant[]> {
+  const sandbox = isSandbox();
+  if (onlinePreview() && !sandbox) return [];
   const domain = process.env.SHOPIFY_STORE_DOMAIN;
   const token = process.env.SHOPIFY_STOREFRONT_TOKEN;
   if (!domain || !token) throw new Error('Catalog unavailable');
+  const preview = sandbox ? JSON.parse(process.env.REWARDS_PREVIEW_VARIANT_IDS || "{}") : null;
   const entries = (Object.keys(SHOPIFY_VARIANTS) as Tier[]).flatMap(tier =>
-    Object.entries(SHOPIFY_VARIANTS[tier]).map(([kg, id]) => ({ tier, kg: Number(kg) as Kg, id }))
+    Object.entries(SHOPIFY_VARIANTS[tier]).flatMap(([kg, productionId]) => {
+      const id: unknown = sandbox ? preview?.[tier]?.[kg] : productionId;
+      if (typeof id !== "string" || !/^[1-9][0-9]{0,19}$/.test(id)) return [];
+      return [{tier,kg:Number(kg) as Kg,id}];
+    })
   );
+  if (!entries.length) return [];
   const response = await fetch(`https://${domain}/api/${process.env.SHOPIFY_API_VERSION || '2024-01'}/graphql.json`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Shopify-Storefront-Access-Token': token },

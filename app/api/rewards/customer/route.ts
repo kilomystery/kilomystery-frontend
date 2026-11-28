@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { consumeLink, customerCookie, customerEnabled, customerTickets, startLogin } from "@/app/lib/rewards/customer";
 import { database, flag, noStore } from "@/app/lib/rewards/db";
+import { rewardsResendKey, sandboxRecipientAllowed } from "@/app/lib/rewards/environment";
 import { digest } from "@/app/lib/rewards/crypto";
 
 export const dynamic = "force-dynamic";
@@ -32,9 +33,9 @@ export async function POST(req: NextRequest) {
     if (input?.action === "request") {
       const email = z.string().trim().email().max(254).safeParse(input.email);
       if (!email.success) return new Response(null, { status: 400, headers: noStore });
-      if (!flag("EMAIL") || !process.env.REWARDS_EMAIL_FROM || !process.env.RESEND_API_KEY) return unavailable();
+      if (!flag("EMAIL") || !process.env.REWARDS_EMAIL_FROM || !rewardsResendKey()) return unavailable();
       const ip = req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-      await startLogin(email.data, ip);
+      if (sandboxRecipientAllowed(email.data)) await startLogin(email.data, ip);
       return Response.json({ ok: true }, { status: 202, headers: noStore });
     }
     if (input?.action === "redeem") {

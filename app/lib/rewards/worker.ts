@@ -3,6 +3,8 @@ import { database, flag, site, transaction } from "./db";
 import { decrypt, digest, encrypt } from "./crypto";
 import { advanceClock, syncOrder } from "./ledger";
 import { changedOrders, readOrder } from "./shopify";
+import { escapeMail as escape, mailButton, rewardsEmail } from "./mail";
+import { rewardsResendKey, sandboxRecipientAllowed } from "./environment";
 import type { Config } from "./rules";
 
 export async function reconcile() {
@@ -57,18 +59,17 @@ async function processEvent() {
   });
 }
 
-const escape = (value: unknown) => String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!);
 const kg = (grams: number) => (grams / 1000).toLocaleString("it-IT", { maximumFractionDigits: 3 });
 
 async function makeMail(db: PoolClient, job: { kind: string; payload: Record<string, any>; created_at: Date }) {
   const p = job.payload;
   const base = site();
-  const frame = (body: string) => `<img width="128" src="${escape(base)}/logo.png" alt="KiloMystery" />${body}`;
+  const frame = rewardsEmail;
   if (job.kind === "login") {
     if (Date.now() - job.created_at.getTime() > 15 * 60_000) return null;
     const link = `${base}/it/rewards/tickets/accesso#${decrypt(p.token)}`;
     return { to: decrypt(p.email), subject: "Accedi ai tuoi ticket KiloMystery Rewards",
-      html: frame(`<p><a href="${escape(link)}">Apri le tue partecipazioni</a></p><p>Il link scade dopo 20 minuti.</p>`) };
+      html: frame("Accedi ai tuoi ticket", `<p>${mailButton("Apri le tue partecipazioni",link)}</p><p>Il link è monouso e scade dopo 20 minuti.</p>`) };
   }
   const { rows: [campaign] } = await db.query("SELECT edition,config FROM rewards_campaigns WHERE id=$1", [p.campaignId]);
   const config: Config = campaign.config;
@@ -76,23 +77,23 @@ async function makeMail(db: PoolClient, job: { kind: string; payload: Record<str
     if (!process.env.REWARDS_ALERT_TO) return null;
     const { rows: [stats] } = await db.query("SELECT count(*) AS orders FROM rewards_orders WHERE campaign_id=$1 AND grams>0", [p.campaignId]);
     return { to: process.env.REWARDS_ALERT_TO, subject: `KiloMystery Rewards #${campaign.edition} · ${kg(p.grams)} kg`,
-      html: frame(`<p>${kg(p.grams)} kg raggiunti · ${kg(Math.max(0, config.goalGrams - p.grams))} kg mancanti · ${(p.grams * 100 / config.goalGrams).toFixed(2)}% · ${stats.orders} ordini attualmente idonei.</p>
-        <p>Valuta un aggiornamento delle creatività pubblicitarie.</p><a href="${escape(base)}/it/rewards/admin">Apri dashboard</a>`) };
+      html: frame("Soglia raggiunta", `<p>${kg(p.grams)} kg raggiunti · ${kg(Math.max(0, config.goalGrams - p.grams))} kg mancanti · ${(p.grams * 100 / config.goalGrams).toFixed(2)}% · ${stats.orders} ordini attualmente idonei.</p>
+        <p>Valuta un aggiornamento delle creatività pubblicitarie.</p>${mailButton("Apri dashboard",`${base}/it/rewards/admin`)}`) };
   }
   const { rows: [order] } = await db.query("SELECT * FROM rewards_orders WHERE campaign_id=$1 AND shopify_id=$2", [p.campaignId, p.orderId]);
   if (!order?.email_cipher || order.revision !== p.revision) return null;
   const { rows: codes } = await db.query("SELECT code,status FROM rewards_tickets WHERE campaign_id=$1 AND shopify_id=$2 AND status IN ('provisional','valid','winning') ORDER BY code", [p.campaignId, p.orderId]);
   const states: Record<string, string> = { provisional: "Provvisorio", valid: "Valido", winning: "Vincente" };
   return { to: decrypt(order.email_cipher), subject: p.revision === 1 ? "I tuoi ticket KiloMystery Rewards sono arrivati!" : "Aggiornamento dei tuoi ticket KiloMystery Rewards",
-    html: frame(`<h1>${escape(config.prize)}</h1><p>Ordine ${escape(order.order_name)} · ${kg(order.grams)} kg conteggiati · ${codes.length} partecipazioni attuali.</p>
+    html: frame(config.prize, `<p>Ordine ${escape(order.order_name)} · ${kg(order.grams)} kg conteggiati · ${codes.length} partecipazioni attuali.</p>
       <ul>${order.boxes.map((box: { label: string; quantity: number }) => `<li>${escape(box.label)} × ${box.quantity}</li>`).join("")}</ul>
       <ul>${codes.map(ticket => `<li>${escape(ticket.code)} · ${states[ticket.status]}</li>`).join("")}</ul>
-      <p><a href="${escape(base)}/it/rewards">Rewards</a> · <a href="${escape(base)}/it/rewards/tickets">I miei ticket</a> ·
+      <p>${mailButton("I miei ticket",`${base}/it/rewards/tickets`)}</p><p><a style="color:#d0fa60" href="${escape(base)}/it/rewards">Rewards</a> ·
       <a href="${escape(new URL(config.rules.url, base).href)}">Regolamento</a></p>`) };
 }
 
 async function dispatchEmail() {
-  const key = process.env.RESEND_API_KEY;
+  const key = rewardsResendKey();
   const from = process.env.REWARDS_EMAIL_FROM;
   if (!flag("EMAIL") || !key || !from) return false;
   const prepared = await transaction(async db => {
@@ -105,7 +106,7 @@ async function dispatchEmail() {
     let mailCipher: string | undefined = job.payload.mailCipher;
     if (!expired && !mailCipher) {
       const mail = await makeMail(db, job);
-      if (mail) mailCipher = encrypt(JSON.stringify({ ...mail, from }));
+      if (mail && sandboxRecipientAllowed(mail.to)) mailCipher = encrypt(JSON.stringify({ ...mail, from }));
     }
     if (expired || !mailCipher) {
       await db.query("UPDATE rewards_outbox SET discarded_at=now(),payload='{}'::jsonb WHERE id=$1", [job.id]);
@@ -149,5 +150,6 @@ export async function runWorker() {
   await database().query("DELETE FROM rewards_magic WHERE expires_at<now()");
   await database().query("DELETE FROM rewards_rate WHERE expires_at<now()");
   await database().query("DELETE FROM rewards_customer_sessions WHERE expires_at<now()");
+  await database().query("DELETE FROM rewards_admin_sessions WHERE expires_at<now()");
   return { reconciled, events, emails };
 }

@@ -1,4 +1,5 @@
 import { database, flag, isDemo, isLive } from "./db";
+import { isSandbox } from "./environment";
 import type { Campaign, Config, State } from "./rules";
 
 export type PublicCampaign = {
@@ -27,7 +28,7 @@ export function publicView(row: Campaign, options: { counter: boolean; tickets: 
     starts: row.opens_at?.toISOString() ?? null, ends: row.ends_at?.toISOString() ?? null, updated: row.updated_at.toISOString(),
     rules: { version: c.rules.version, url: c.rules.url }, ticketMode: options.tickets ? c.ticketMode : null,
     variants: options.tickets ? c.variants : {}, ticketTable: options.tickets ? c.ticketTable : {},
-    ticketAccess: options.tickets && !options.demo, demo: options.demo,
+    ticketAccess: options.tickets, demo: options.demo,
   };
 }
 
@@ -49,7 +50,7 @@ export async function getPublicCampaign() {
   const { rows: [row] } = await database().query<Campaign>(`SELECT * FROM rewards_campaigns
     WHERE authorized_at IS NOT NULL AND state NOT IN ('draft','archived')
     ORDER BY (state IN ('active','scheduled','goal_reached','verification')) DESC, edition DESC LIMIT 1`);
-  return row ? publicView(row, { counter: flag("COUNTER"), tickets: flag("TICKETS"), demo: false }) : null;
+  return row ? publicView(row, { counter: flag("COUNTER"), tickets: flag("TICKETS"), demo: isSandbox() }) : null;
 }
 
 export async function getHistory(): Promise<History[]> {

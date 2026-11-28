@@ -99,8 +99,8 @@ async function until(test, message) {
     assert.equal(denied.status,401);
     assert.equal((await fetch(origin+"/api/rewards/customer")).status,404);
     await navigate("/it/rewards/admin");
-    await until(()=>evaluate(`location.pathname.endsWith("/poporama-accesso")`),"Pagina amministrativa accessibile senza sessione");
-    const login=await evaluate(`fetch("/api/poporama/session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin:${JSON.stringify(process.env.REWARDS_PREVIEW_PIN || "314159")}})}).then(r=>r.status)`);
+    await until(()=>evaluate(`location.pathname.endsWith("/rewards/admin/accesso")`),"Pagina amministrativa accessibile senza sessione");
+    const login=await evaluate(`fetch("/api/rewards/admin/session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:${JSON.stringify(process.env.REWARDS_PREVIEW_PIN || "314159")}})}).then(r=>r.status)`);
     assert.equal(login,200);
     await navigate("/it/rewards/admin");
     await until(()=>evaluate(`document.body.textContent.includes("iPhone 18 Pro") && document.body.textContent.includes("Audit log")`),"Dashboard autenticata non disponibile");

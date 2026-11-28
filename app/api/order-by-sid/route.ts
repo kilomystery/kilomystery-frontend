@@ -1,3 +1,4 @@
+import { isSandbox, onlinePreview, sandboxMeta } from "@/app/lib/rewards/environment";
 import { NextRequest, NextResponse } from "next/server";
 
 const SHOPIFY_STORE_DOMAIN = process.env.SHOPIFY_STORE_DOMAIN;
@@ -5,6 +6,7 @@ const SHOPIFY_ADMIN_ACCESS_TOKEN = process.env.SHOPIFY_ADMIN_ACCESS_TOKEN;
 const API_VERSION = process.env.SHOPIFY_API_VERSION || "2024-01";
 
 export async function GET(req: NextRequest) {
+  if (onlinePreview() && !sandboxMeta()) return new Response(null,{status:404});
   try {
     const sid = req.nextUrl.searchParams.get("sid");
 
@@ -101,7 +103,7 @@ export async function GET(req: NextRequest) {
     const metaPurchase = process.env.META_PURCHASE_OWNER === "paired" &&
       req.cookies.get("km_cookie_consent")?.value === "accept" &&
       order.customAttributes?.some((value: { key: string; value: string }) => value.key === "kmMarketingConsent" && value.value === "granted") &&
-      order.displayFinancialStatus === "PAID" && !order.test && !order.cancelledAt
+      order.displayFinancialStatus === "PAID" && Boolean(order.test) === isSandbox() && !order.cancelledAt
       ? { eventId: sid, value:Number(order.totalPriceSet.shopMoney.amount), currency:order.totalPriceSet.shopMoney.currencyCode }
       : null;
 
