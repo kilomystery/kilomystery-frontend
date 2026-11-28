@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { prizeKeys } from "./mega";
 
 const count = z.number().int().min(0).max(100_000_000);
 const label = z.string().trim().min(1).max(180);
@@ -18,6 +19,10 @@ export const campaignConfig = z.object({
   prizeGuarantee: z.enum(["guaranteed", "according_to_rules"]).optional(),
   adBudgetCents: count.optional(),
   showDemoPrize: z.boolean().optional(),
+  prizeLevels: z.array(z.object({ key: z.enum(prizeKeys), grams: count, prize: label,
+    image: z.union([asset, z.literal("")]), winners: z.number().int().min(1).max(50),
+    valueCents: count.nullable(), costCents: count.nullable(),
+  })).length(7).optional(),
   channels: z.array(z.string().regex(/^[a-z0-9_-]{1,80}$/)).min(1).max(20),
   ticketMode: z.enum(["per_box", "combined_weight"]).nullable(),
   refundMode: z.enum(["refunded_quantity", "any_refund_revokes"]),
@@ -30,6 +35,11 @@ export const campaignConfig = z.object({
   explorer: z.object({ grams: count.min(1), bonusGrams: count, ticketKey: label }),
 }).superRefine((config, ctx) => {
   const usedSkus = new Set<string>();
+  if (config.prizeLevels && config.prizeLevels.some((level, index, all) =>
+    level.key !== prizeKeys[index] || (index === 0 ? level.grams !== 0 : level.grams <= all[index - 1].grams) ||
+    (level.key === "tmax" && level.winners !== 1))) {
+    ctx.addIssue({ code: "custom", path: ["prizeLevels"], message: "Servono sette livelli in ordine crescente, premio base a 0 kg e un vincitore per il TMAX." });
+  }
   for (const variant of Object.values(config.variants)) {
     if (variant.sku) {
       if (usedSkus.has(variant.sku)) ctx.addIssue({ code: "custom", path: ["variants"], message: "Gli SKU aderenti devono essere univoci" });

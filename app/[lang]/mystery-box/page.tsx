@@ -1,7 +1,6 @@
 // app/[lang]/mystery-box/page.tsx
 import type { Metadata } from "next";
 import Link from "next/link";
-import Header from "../../components/Header";
 import Footer from "../../components/Footer";
 import ProductsTabs from "../../components/ProductsTabs"; // ✅ aggiunto
 
@@ -384,7 +383,7 @@ export default function MysteryBoxPage({ params }: { params: { lang: string } })
 
   return (
     <>
-      <Header lang={lang} />
+
 
       <main className="container py-10 space-y-10">
         {/* JSON-LD */}

@@ -1,7 +1,6 @@
 /* eslint-disable react/no-unescaped-entities */
 import type { Metadata } from "next";
 import { getPageMetadata } from "@/src/seo/meta";
-import Header from "@/app/components/Header";
 import Footer from "@/app/components/Footer";
 import { Lang, normalizeLang } from "@/i18n/lang";
 
@@ -270,7 +269,7 @@ export default async function HowItWorks({
 
   return (
     <>
-      <Header lang={lang} />
+
 
       <main className="container py-10 space-y-10">
         {/* HERO colorato */}

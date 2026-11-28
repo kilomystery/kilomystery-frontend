@@ -25,6 +25,7 @@ Module._load = function(name, parent, main) {
 };
 const { database, transaction } = require("../app/lib/rewards/db.ts");
 const { campaignConfig, estimate, allocation } = require("../app/lib/rewards/rules.ts");
+const { defaultPrizeLevels, prizeProgress } = require("../app/lib/rewards/mega.ts");
 const { syncOrder, advanceClock } = require("../app/lib/rewards/ledger.ts");
 const { digest } = require("../app/lib/rewards/crypto.ts");
 const { runCommand, adminCommand } = require("../app/lib/rewards/admin.ts");
@@ -289,6 +290,32 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
       assert.equal((await db.query("SELECT count(*)::int AS n FROM rewards_tickets")).rows[0].n,2);
       await record(order(304,[],{updatedAt:date(-39),eligiblePayment:false,netCents:0}));
       assert.deepEqual(await ledger(),{grams:1_999_000,state:"goal_reached"});
+    });
+
+    await t.test("Mega oltre 10.000 kg, rimborso, scadenza e montepremi congelato", async () => {
+      const opening = date(-300);
+      const paid = date(-160);
+      await restart({opens:opening, ends:date(-90), grams:9_990_000, config:{
+        prizeLevels:defaultPrizeLevels, goalGrams:10_000_000, durationDays:30,
+      }});
+      await record(order(410,asLines(standard[2],201),{createdAt:date(-180),paidAt:paid,updatedAt:paid}));
+      assert.deepEqual(await ledger(),{grams:12_000_000,state:"active"});
+      assert.equal(prizeProgress(defaultPrizeLevels,(await ledger()).grams).current.key,"tmax");
+      assert.equal((await db.query("SELECT count(*)::int AS n FROM rewards_tickets")).rows[0].n,6030);
+      await transaction(advanceClock);
+      assert.equal((await ledger()).state,"verification");
+      await record(order(410,[],{createdAt:date(-180),paidAt:paid,updatedAt:date(-70),eligiblePayment:false,netCents:0}));
+      assert.deepEqual(await ledger(),{grams:9_990_000,state:"verification"});
+      await db.query("UPDATE rewards_sync SET watermark=$1",[date(-10)]);
+      await runCommand({action:"freeze",id,reference:"Verbale Mega dimostrativo"});
+      const {rows:[snapshot]} = await db.query("SELECT body,sha256 FROM rewards_snapshots");
+      const report=JSON.parse(snapshot.body);
+      assert.equal(digest(snapshot.body),snapshot.sha256);
+      assert.equal(report.schema,2);
+      assert.equal(report.campaign.finalPrize.key,"iphone4");
+      assert.equal(report.campaign.finalPrize.winners,4);
+      assert.equal(report.tickets.length,6030);
+      assert.ok(report.tickets.every(ticket => ticket.status === "revoked"));
     });
 
     await t.test("Scadenza, freeze, snapshot e risultato ufficiale", async () => {

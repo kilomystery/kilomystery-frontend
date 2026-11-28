@@ -19,18 +19,32 @@ Module._load = function(name,parent,main) {
 
 const catalog = require("../app/api/rewards/catalog/route.ts");
 const { DEMO_REWARDS_STOPS, REWARDS_DEMO_CAMPAIGN, demoPrizeImages } = require("../app/lib/rewards/demo-presentation.ts");
+const { defaultPrizeLevels, prizeProgress } = require("../app/lib/rewards/mega.ts");
 const { estimate } = require("../app/lib/rewards/rules.ts");
 const { getRewardsReels } = require("../app/lib/rewards/editorial-media.ts");
 const { kg } = require("../app/lib/rewards/format.ts");
 
 test("Demo and presentation fixtures are explicit and independent of official totals", () => {
-  assert.equal(REWARDS_DEMO_CAMPAIGN.prize,"iPhone 18 Pro");
+  assert.equal(REWARDS_DEMO_CAMPAIGN.prize,"AirPods Pro");
   assert.equal(REWARDS_DEMO_CAMPAIGN.grams,0);
   assert.equal(REWARDS_DEMO_CAMPAIGN.simulation,true);
-  assert.deepEqual(DEMO_REWARDS_STOPS.map(kg),["0","500","1.000","1.387","1.500","1.800","1.900","2.000"]);
+  assert.deepEqual(DEMO_REWARDS_STOPS.map(kg),["0","500","999","1.000","1.387","1.999","2.000","3.999","4.000","6.000","8.000","9.999","10.000","12.000"]);
   assert.equal(estimate(REWARDS_DEMO_CAMPAIGN,[{variantId:"52089141363026",quantity:1}]).tickets,50);
   assert.equal(estimate(REWARDS_DEMO_CAMPAIGN,[{variantId:"52045370458450",quantity:2}]).tickets,30);
   assert.deepEqual(demoPrizeImages('["javascript:bad","https://assets.example/front.webp","https://assets.example/back.webp"]'),["https://assets.example/front.webp"]);
+});
+
+test("Mega selects one prize and counts all seven boundaries inclusively", () => {
+  for (const [kg, key, winners] of [
+    [0,"airpods",1], [999,"airpods",1], [1000,"ps5",1], [1999,"ps5",1], [2000,"iphone",1],
+    [3999,"iphone",1], [4000,"iphone2",2], [6000,"iphone3",3], [8000,"iphone4",4], [9999,"iphone4",4],
+    [10000,"tmax",1], [12000,"tmax",1],
+  ]) {
+    const { current, next } = prizeProgress(defaultPrizeLevels, kg * 1000);
+    assert.deepEqual([current.key, current.winners], [key,winners], String(kg));
+    if (kg >= 10000) assert.equal(next, undefined);
+  }
+  assert.equal(prizeProgress(defaultPrizeLevels, 999_000).next.key, "ps5");
 });
 
 test("Rewards catalog only returns configured EUR variants and avoids Shopify in a remote demo",async t => {

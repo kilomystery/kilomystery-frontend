@@ -1,4 +1,3 @@
-import Header from "../../../components/Header";
 import Footer from "../../../components/Footer";
 import { normalizeLang, type Lang } from "@/i18n/lang";
 import { getPressPostBySlug, getAllPressPostsMeta } from "@/lib/press";
@@ -104,7 +103,7 @@ export default async function PressPostPage({
   if (!post) {
     return (
       <>
-        <Header lang={lang} />
+
         <main className="container py-10 mb-16">
           <div className="card p-6">
             <h1 className="text-2xl font-extrabold">
@@ -145,7 +144,7 @@ export default async function PressPostPage({
 
   return (
     <>
-      <Header lang={lang} />
+
 
       <main className="container py-10 mb-16 space-y-6">
         <header className="space-y-3">

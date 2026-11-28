@@ -46,7 +46,9 @@ export function RewardsSteps({ campaign }: { campaign: PublicCampaign }) {
         <li><div className={styles.stepVisual}><TicketArt /></div>
           <div><span className={styles.stepNumber}>02</span><h3>Ricevi i tuoi ticket</h3><p>Ricevi le partecipazioni digitali associate al tuo acquisto idoneo.</p></div></li>
         <li><div className={styles.stepVisual}><PrizeScene campaign={campaign} miniature /></div>
-          <div><span className={styles.stepNumber}>03</span><h3>Segui l’assegnazione</h3><p>Segui il contatore e scopri quando termina la raccolta delle partecipazioni.</p></div></li>
+          <div><span className={styles.stepNumber}>03</span><h3>Segui l’assegnazione</h3><p>{campaign.prizeLevels
+            ? "Tutti i ticket validi dell’edizione concorrono al montepremi finale dopo i 30 giorni e la riconciliazione."
+            : "Segui il contatore e scopri quando termina la raccolta delle partecipazioni."}</p></div></li>
       </ol>
     </Reveal>
   </section>;
@@ -265,7 +267,8 @@ export function RewardsFAQ({ campaign, lang }: { campaign: PublicCampaign; lang:
   const entries: [string, ReactNode][] = [
     ["Come funziona KiloMystery Rewards?", "Le Mystery Box aderenti acquistate online contribuiscono all’obiettivo e possono assegnare ticket secondo le condizioni dell’edizione."],
     ["Come ricevo i miei ticket?", "Le partecipazioni vengono associate agli acquisti idonei. Se previsto per l’edizione, riceverai i codici all’indirizzo email dell’ordine."],
-    ["Quando si conclude la campagna?", `La raccolta termina al raggiungimento di ${kg(campaign.goal)} kg o alla data massima prevista dal regolamento.`],
+    ["Quando si conclude la campagna?", campaign.prizeLevels ? "La raccolta termina dopo 30 giorni, anche se il livello massimo viene raggiunto prima."
+      : `La raccolta termina al raggiungimento di ${kg(campaign.goal)} kg o alla data massima prevista dal regolamento.`],
     [`Cosa succede se non vengono raggiunti i ${kg(campaign.goal)} kg entro la scadenza?`, <>La raccolta si chiude alla data massima. {campaign.prizeGuaranteed
       ? "Il premio è garantito secondo il regolamento dell’edizione."
       : "Per verifica e assegnazione si applicano le condizioni dell’edizione."} {regulation}</>],

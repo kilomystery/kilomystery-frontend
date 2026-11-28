@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { getPageMetadata } from "@/src/seo/meta";
 import { Lang, normalizeLang } from "@/i18n/lang";
-import { RewardsAnnouncement, RewardsPanel } from "../components/rewards/PublicRewards";
+import { RewardsPanel } from "../components/rewards/PublicRewards";
 import Footer from "../components/Footer";
-import PremiumHomeIntro, { PremiumHomeHeader } from "../components/home/PremiumHomeIntro";
+import PremiumHomeIntro from "../components/home/PremiumHomeIntro";
 import MysteryShowroom from "../components/home/MysteryShowroom";
 import styles from "../components/home/home.module.css";
 import ContactForm from "../components/ContactForm";
@@ -547,20 +547,6 @@ export default async function HomePage({
 
   return (
     <div className={styles.page}>
-      <div className="border-b border-white/10 bg-[#141218] py-2 text-center text-[11px] sm:text-xs font-medium text-white">
-        {lang === "it"
-          ? "Spedizione gratuita in Italia da 50€ · in Europa da 100€"
-          : lang === "en"
-          ? "Free shipping in Italy from €50 · in Europe from €100"
-          : lang === "es"
-          ? "Envío gratis en Italia desde 50€ · en Europa desde 100€"
-          : lang === "fr"
-          ? "Livraison gratuite en Italie dès 50€ · en Europe dès 100€"
-          : "Kostenloser Versand in Italien ab 50€ · in Europa ab 100€"}
-      </div>
-
-      <RewardsAnnouncement lang={lang} />
-      <PremiumHomeHeader lang={lang} />
       <main>
       <PremiumHomeIntro lang={lang} />
       <RewardsPanel lang={lang} />

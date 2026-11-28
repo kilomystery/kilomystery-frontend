@@ -6,6 +6,7 @@ import { audit } from "./ledger";
 import { campaignConfig, type Campaign } from "./rules";
 import { orderIdPattern } from "./shopify";
 import { closeInRome } from "./timing";
+import { megaDuration, prizeProgress, publicPrizeLevel } from "./mega";
 
 export class AdminError extends Error {}
 
@@ -35,15 +36,20 @@ export async function runCommand(command: z.infer<typeof adminCommand>) {
     switch (command.action) {
       case "save": {
         if (campaign && campaign.state !== "draft") deny("La configurazione è bloccata dopo l’autorizzazione.");
+        const levels = command.config.prizeLevels;
+        const config = levels ? { ...command.config, durationDays: megaDuration, overflow: "include" as const,
+          prizeGuarantee: "guaranteed" as const, goalGrams: levels.at(-1)!.grams, prize: levels[0].prize,
+          winners: levels[0].winners, images: levels[0].image ? [levels[0].image] : [],
+          thresholds: levels.slice(1).map(level => level.grams) } : command.config;
         let endsAt = command.endsAt;
-        if (command.config.durationDays) {
-          try { endsAt = command.opensAt ? closeInRome(command.opensAt, command.config.durationDays) : null; }
+        if (config.durationDays) {
+          try { endsAt = command.opensAt ? closeInRome(command.opensAt, config.durationDays) : null; }
           catch (error) { deny(error instanceof RangeError ? error.message : "Data di chiusura non valida."); }
         }
         if (command.opensAt && endsAt && command.opensAt >= endsAt) deny("La chiusura deve seguire l’apertura.");
         await db.query(`INSERT INTO rewards_campaigns (id,edition,config,opens_at,ends_at) VALUES ($1,$2,$3,$4,$5)
           ON CONFLICT (id) DO UPDATE SET edition=excluded.edition,config=excluded.config,opens_at=excluded.opens_at,
-          ends_at=excluded.ends_at,updated_at=now()`, [id, command.edition, command.config, command.opensAt, endsAt]);
+          ends_at=excluded.ends_at,updated_at=now()`, [id, command.edition, config, command.opensAt, endsAt]);
         break;
       }
       case "duplicate": {
@@ -56,16 +62,23 @@ export async function runCommand(command: z.infer<typeof adminCommand>) {
       case "authorize": {
         if (!isLive() || !flag("PUBLISH") || !flag("TICKETS") || !flag("SHOPIFY_READ_EMAIL")) deny("Abilita pubblicazione, ticket e lettura autorizzata dell’email Shopify nel deployment.");
         const c = campaign.config;
+        const levels = c.prizeLevels;
         if (campaign.state !== "draft" || !campaign.opens_at || campaign.opens_at <= new Date() || !campaign.ends_at) deny("Imposta una data futura di apertura e una data massima di chiusura.");
+        if (levels && !flag("MEGA_LEGAL_APPROVED")) deny("La validazione legale e gli adempimenti Mega Rewards devono essere confermati prima di autorizzare.");
+        if (levels && (c.durationDays !== megaDuration || +closeInRome(campaign.opens_at!, megaDuration) !== +campaign.ends_at! ||
+          levels.some(level => !level.image || !level.valueCents || level.costCents === null))) {
+          deny("Completa dati, valori, costi e immagini per tutti i livelli e verifica la finestra esatta di 30 giorni.");
+        }
         if (!c.ticketMode || !c.overflow || !c.reviewHours || !c.rules.url || !c.rules.version || !c.rules.sha256 ||
-            !Object.keys(c.variants).length || !c.images.length || !c.description || !c.prizeValueCents) {
+            !Object.keys(c.variants).length || !c.description || (!levels && (!c.images.length || !c.prizeValueCents))) {
           deny("Completa dati del premio, immagini, varianti, regolamento e condizioni prima di autorizzare.");
         }
         if (!flag("SHOPIFY_VARIANT_IDS") && Object.values(c.variants).some(variant => !variant.sku)) deny("Indica uno SKU Shopify verificato per ogni variante.");
         const match = /^\/api\/rewards\/assets\/([\w.-]+)$/.exec(c.rules.url);
         if (!match) deny("Carica il PDF approvato dalla dashboard.");
-        const images = c.images.map(image => /^\/api\/rewards\/assets\/([a-f0-9]{64}\.(?:jpg|png|webp))$/.exec(image)?.[1]);
-        if (images.some(image => !image) || new Set(images).size !== images.length) deny("Carica immagini del premio dalla dashboard.");
+        const images = [...new Set((levels ? levels.map(level => level.image) : c.images)
+          .map(image => /^\/api\/rewards\/assets\/([a-f0-9]{64}\.(?:jpg|png|webp))$/.exec(image)?.[1]))];
+        if (images.some(image => !image)) deny("Carica immagini del premio dalla dashboard.");
         const imageRows = await db.query("SELECT name FROM rewards_assets WHERE name=ANY($1::text[]) AND type LIKE 'image/%'", [images]);
         if (imageRows.rowCount !== images.length) deny("Una o più immagini del premio sono mancanti.");
         const { rowCount } = await db.query("SELECT 1 FROM rewards_assets WHERE name=$1 AND type='application/pdf' AND sha256=$2", [match![1], c.rules.sha256]);
@@ -94,12 +107,15 @@ export async function runCommand(command: z.infer<typeof adminCommand>) {
         const { rowCount: openReturns } = await db.query("SELECT 1 FROM rewards_orders WHERE campaign_id=$1 AND grams>0 AND return_pending LIMIT 1", [id]);
         if (openReturns) deny("Risolvi gli ordini con resi in corso su Shopify e riconciliali prima di congelare.");
         await db.query("UPDATE rewards_tickets SET status='valid' WHERE campaign_id=$1 AND status='provisional'", [id]);
+        const finalPrize = campaign.config.prizeLevels ? publicPrizeLevel(prizeProgress(campaign.config.prizeLevels, campaign.grams).current) : null;
         const bodyQuery = await db.query(`SELECT jsonb_build_object(
-          'schema',1,'campaign',jsonb_build_object('id',c.id,'edition',c.edition,'grams',c.grams,'rules',c.config->'rules'),
+          'schema',CASE WHEN $2::jsonb IS NULL THEN 1 ELSE 2 END,
+          'campaign',jsonb_build_object('id',c.id,'edition',c.edition,'grams',c.grams,'rules',c.config->'rules')
+            || CASE WHEN $2::jsonb IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('finalPrize',$2::jsonb) END,
           'tickets',coalesce((SELECT jsonb_agg(jsonb_build_object('code',t.code,'orderId',t.shopify_id,
             'status',t.status,'assignedAt',t.assigned_at,'ruleVersion',t.rule_version) ORDER BY t.code)
             FROM rewards_tickets t WHERE t.campaign_id=c.id),'[]'::jsonb))::text AS body
-          FROM rewards_campaigns c WHERE id=$1`, [id]);
+          FROM rewards_campaigns c WHERE id=$1`, [id, finalPrize]);
         const body: string = bodyQuery.rows[0].body;
         await db.query("INSERT INTO rewards_snapshots (campaign_id,body,sha256) VALUES ($1,$2,$3)", [id, body, digest(body)]);
         await db.query("UPDATE rewards_campaigns SET state='closed',frozen_at=now(),updated_at=now() WHERE id=$1", [id]);
@@ -122,14 +138,29 @@ export async function runCommand(command: z.infer<typeof adminCommand>) {
         }
         if (result && result.role !== command.role && !(result.role === "reserve" && command.role === "winner")) deny("Il ruolo ufficiale è già registrato.");
         const { rows: [stats] } = await db.query("SELECT count(*)::int AS winners FROM rewards_results WHERE campaign_id=$1 AND role='winner' AND code<>$2", [id, command.code]);
-        if (command.role === "winner" && stats.winners >= campaign.config.winners) deny("Il numero di vincitori autorizzato è già raggiunto.");
+        let winners = campaign.config.winners;
+        if (campaign.config.prizeLevels && command.role === "winner") {
+          const { rows: [snapshot] } = await db.query(`SELECT (body::jsonb #>> '{campaign,finalPrize,winners}')::int AS winners
+            FROM rewards_snapshots WHERE campaign_id=$1`, [id]);
+          if (!snapshot?.winners) deny("Il montepremi finale non è stato congelato.");
+          winners = snapshot.winners;
+          const { rowCount: duplicate } = await db.query(`SELECT 1 FROM rewards_tickets candidate
+            JOIN rewards_orders source USING(campaign_id,shopify_id)
+            JOIN rewards_results r ON r.campaign_id=source.campaign_id AND r.role='winner' AND r.code<>candidate.code
+            JOIN rewards_tickets winning ON winning.campaign_id=r.campaign_id AND winning.code=r.code
+            JOIN rewards_orders winner ON winner.campaign_id=winning.campaign_id AND winner.shopify_id=winning.shopify_id
+            WHERE candidate.campaign_id=$1 AND candidate.code=$2 AND (winner.shopify_id=source.shopify_id OR
+              winner.customer_id=source.customer_id OR winner.email_key=source.email_key) LIMIT 1`, [id, command.code]);
+          if (duplicate) deny("Questa persona risulta già vincitrice per l’edizione.");
+        }
+        if (command.role === "winner" && stats.winners >= winners) deny("Il numero di vincitori autorizzato è già raggiunto.");
         await db.query(`INSERT INTO rewards_results (campaign_id,code,role,official_ref,accepted_at,delivered_at,public_name)
           VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (campaign_id,code) DO UPDATE SET
           role=excluded.role,official_ref=excluded.official_ref,accepted_at=excluded.accepted_at,delivered_at=excluded.delivered_at,public_name=excluded.public_name`,
         [id, command.code, command.role, command.reference, command.acceptedAt, command.deliveredAt, command.publicName]);
         if (command.role === "winner") {
           await db.query("UPDATE rewards_tickets SET status='winning' WHERE campaign_id=$1 AND code=$2", [id, command.code]);
-          if (stats.winners + 1 === campaign.config.winners) {
+          if (stats.winners + 1 === winners) {
             await db.query("UPDATE rewards_campaigns SET state='awarded',awarded_at=coalesce(awarded_at,now()),updated_at=now() WHERE id=$1", [id]);
           }
         }

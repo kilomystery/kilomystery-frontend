@@ -2,7 +2,6 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import Header from '@/app/components/Header';
 import Footer from '@/app/components/Footer';
 import { Lang, normalizeLang } from '@/i18n/lang';
 
@@ -334,7 +333,7 @@ export default function ContactPage({ params }: { params: { lang: string } }) {
 
   return (
     <>
-      <Header lang={lang} />
+
 
       <main className="container py-10 space-y-8">
         <header className="space-y-2 max-w-2xl">

@@ -32,6 +32,9 @@ type CartContextValue = {
   clearUpsellsIfNoMain: () => void;
   totalQty: number;
   subtotal: number;
+  cartOpen: boolean;
+  openCart: () => void;
+  closeCart: () => void;
 };
 
 const CartContext = createContext<CartContextValue | undefined>(undefined);
@@ -51,6 +54,7 @@ function sanitizeCart(items: CartItem[]) {
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [hydrated, setHydrated] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
 
   function normalize(data: any): CartItem {
     if (!data.shopifyId) {
@@ -139,6 +143,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
       return sanitizeCart(next);
     });
+    setCartOpen(true);
   }
 
   function removeItem(id: string) {
@@ -184,6 +189,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         clearUpsellsIfNoMain,
         subtotal,
         totalQty,
+        cartOpen,
+        openCart: () => setCartOpen(true),
+        closeCart: () => setCartOpen(false),
       }}
     >
       {children}

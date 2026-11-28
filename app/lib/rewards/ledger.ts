@@ -33,7 +33,8 @@ export async function syncOrder(db: PoolClient, eventId: string, order: Order) {
     const retainedAfterRefund = campaign.config.refundMode !== "any_refund_revokes" || order.grossCents === order.netCents;
     const eligible = order.eligiblePayment && retainedAfterRefund && campaign.config.channels.includes(order.channel);
     const paidAt = prior?.paid_at ?? order.paidAt;
-    const goalClosed = campaign.goal_at !== null;
+    const mega = !!campaign.config.prizeLevels;
+    const goalClosed = !mega && campaign.goal_at !== null;
     if (!paidAt || (!prior && (goalClosed || !eligible || !order.allowsIncrease || !withinWindow(campaign, order.createdAt, paidAt)))) continue;
 
     const counted = estimate(campaign.config, eligible ? order.lines : []);
@@ -52,14 +53,14 @@ export async function syncOrder(db: PoolClient, eventId: string, order: Order) {
       WHERE campaign_id=$1 AND shopify_id=$2 AND status IN ('provisional','valid')
       ORDER BY assigned_at,code`, [campaign.id, order.id]);
     const remaining = campaign.config.goalGrams - campaign.grams + (prior?.grams ?? 0);
-    const allotment = goalClosed ? { grams: counted.grams, tickets: counted.tickets }
+    const allotment = mega || goalClosed ? { grams: counted.grams, tickets: counted.tickets }
       : allocation(counted.grams, counted.tickets, Math.max(0, remaining), campaign.config.overflow);
     const beforeDeadline = !campaign.ends_at || order.updatedAt < campaign.ends_at;
     const allowIncrease = order.allowsIncrease && !goalClosed && (!prior || beforeDeadline);
     const grams = Math.min(allotment.grams, prior?.max_grams ?? Infinity, allowIncrease ? Infinity : prior?.grams ?? 0);
     const ticketCount = Math.min(allotment.tickets, prior?.max_tickets ?? Infinity, allowIncrease ? Infinity : tickets.length);
     const newTotal = campaign.grams + grams - (prior?.grams ?? 0);
-    const reached = !goalClosed && newTotal >= campaign.config.goalGrams;
+    const reached = !mega && !goalClosed && newTotal >= campaign.config.goalGrams;
     const revision = (prior?.revision ?? 0) + 1;
     await db.query(`INSERT INTO rewards_orders
       (campaign_id,shopify_id,order_name,customer_id,email_key,email_cipher,paid_at,shopify_updated_at,record_hash,

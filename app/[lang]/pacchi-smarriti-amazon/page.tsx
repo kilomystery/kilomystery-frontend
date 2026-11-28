@@ -1,7 +1,6 @@
 // app/[lang]/pacchi-smarriti-amazon/page.tsx
 import type { Metadata } from "next";
 import Link from "next/link";
-import Header from "../../components/Header";
 import Footer from "../../components/Footer";
 import ProductsTabs from "../../components/ProductsTabs";
 
@@ -809,7 +808,7 @@ export default function PacchiSmarritiAmazonPage({
 
   return (
     <>
-      <Header lang={lang} />
+
 
       <main className="container py-10 space-y-10">
         {/* JSON-LD */}

@@ -125,10 +125,11 @@ export default function Header({ lang = "it" as Lang }) {
   const headerRef = useRef<HTMLElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const home = pathname === `/${currentLang}`;
+  const rewards = pathname === `/${currentLang}/rewards`;
   const langLinks = useMemo(() => Object.fromEntries(SUPPORTED.map(code => [code, replaceLang(pathname, code)])), [pathname]);
   const primary = [
     [home ? '#prodotti' : `/${currentLang}/products`, labels.navProducts],
-    [home ? '#come-funziona' : `/${currentLang}/how-it-works`, labels.navHow],
+    [home ? '#come-funziona' : rewards ? '#come-partecipare' : `/${currentLang}/how-it-works`, labels.navHow],
     [`/${currentLang}/unboxing-experience`, 'Unboxing ↗'],
   ];
   const secondary = [
@@ -147,12 +148,12 @@ export default function Header({ lang = "it" as Lang }) {
       if (!headerRef.current?.contains(event.target as Node)) { setOpen(false); setOpenLang(false); }
     }
     function escape(event: KeyboardEvent) {
-      if (event.key === 'Escape') { setOpen(false); setOpenLang(false); menuButton.current?.focus(); }
+      if (event.key === 'Escape' && (open || openLang)) { setOpen(false); setOpenLang(false); menuButton.current?.focus(); }
     }
     document.addEventListener('pointerdown', outside);
     document.addEventListener('keydown', escape);
     return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape); };
-  }, []);
+  }, [open, openLang]);
 
   return (
     <header ref={headerRef} className={styles.header}>

@@ -1,4 +1,3 @@
-import Header from "@/app/components/Header";
 import Footer from "@/app/components/Footer";
 import Link from "next/link";
 
@@ -307,7 +306,7 @@ export default function VerifyResultPage({ params }: { params: { lang: string; i
 
   return (
     <>
-      <Header lang={lang} />
+
 
       <main className="container py-10">
         <div className="card border-white/15 bg-[#0b0f14]/60 p-6 md:p-8">

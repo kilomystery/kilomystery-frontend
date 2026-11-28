@@ -1,5 +1,4 @@
 // app/[lang]/press/page.tsx
-import Header from "../../components/Header";
 import Footer from "../../components/Footer";
 import type { Lang } from "@/i18n/lang";
 import type { Metadata } from "next";
@@ -45,7 +44,7 @@ export default function PressPage({ params }: { params: { lang: string } }) {
 
   return (
     <>
-      <Header lang={lang} />
+
 
       <main className="container py-10 mb-16 space-y-10">
         {/* HERO */}

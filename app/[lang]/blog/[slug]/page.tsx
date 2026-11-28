@@ -1,4 +1,3 @@
-import Header from "../../../components/Header";
 import Footer from "../../../components/Footer";
 import { normalizeLang, type Lang } from "@/i18n/lang";
 import { getPostBySlug, getAllPostsMeta } from "@/lib/blog";
@@ -120,7 +119,7 @@ export default async function BlogPostPage({
   if (!post) {
     return (
       <>
-        <Header lang={lang} />
+
         <main className="container py-10 mb-16">
           <div className="card p-6">
             <h1 className="text-2xl font-extrabold">
@@ -194,7 +193,6 @@ export default async function BlogPostPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
       />
 
-      <Header lang={lang} />
 
       <main className="container py-10 mb-16 space-y-6">
         <header className="space-y-3">

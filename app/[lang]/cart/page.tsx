@@ -1,9 +1,8 @@
 "use client";
 
 import { checkoutAttributionQuery } from "@/app/lib/attribution";
-import { RewardsAnnouncement, RewardsEstimate, useRewards } from "@/app/components/rewards/PublicRewards";
+import { RewardsEstimate, useRewards } from "@/app/components/rewards/PublicRewards";
 import { useEffect, useMemo, useRef, useState } from "react";
-import Header from "@/app/components/Header";
 import Footer from "@/app/components/Footer";
 import { useCart } from "@/app/components/cart/CartProvider";
 import { normalizeLang, Lang } from "@/i18n/lang";
@@ -437,8 +436,8 @@ export default function CartPage({ params }: { params: { lang: string } }) {
 
   return (
     <>
-      <RewardsAnnouncement lang={lang} />
-      <Header lang={lang} />
+
+
 
       <main className="container py-10 space-y-8">
         <h1 className="text-3xl font-extrabold mb-4">{t.title}</h1>

@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Image from "next/image";
 import { cache } from "react";
 import { getHistory, getPublicCampaign } from "@/app/lib/rewards/public";
 import { day, edition } from "@/app/lib/rewards/format";
 import { normalizeLang } from "@/i18n/lang";
-import { RewardsAnnouncement, RewardsFinalCTA, RewardsLandingTracking, RewardsMobilePurchase, RewardsPanel } from "@/app/components/rewards/PublicRewards";
+import { RewardsFinalCTA, RewardsLandingTracking, RewardsMobilePurchase, RewardsPanel } from "@/app/components/rewards/PublicRewards";
 import { RewardsLink } from "@/app/components/rewards/RewardsLink";
 import { getRewardsReels } from "@/app/lib/rewards/editorial-media";
 import { Reveal, RewardsFAQ, RewardsReels, RewardsShop, RewardsSteps } from "@/app/components/rewards/RewardsStory";
@@ -36,12 +35,7 @@ export default async function RewardsPage({ params }: { params: { lang: string }
   const { campaign, history, failed } = await load();
   const reels = campaign ? await getRewardsReels() : [];
   return <main className={styles.landing}>
-    <RewardsAnnouncement lang={lang} />
-    <nav className={styles.landingNav} aria-label="KiloMystery Rewards">
-      <RewardsLink href={`/${lang}`} className={styles.landingBrand}><Image src="/logo.svg" width={100} height={33} alt="KiloMystery" /></RewardsLink>
-      {campaign?.ticketAccess ? <Link className={styles.textLink} href={`/${lang}/rewards/tickets`}>I miei ticket</Link>
-        : <a className={styles.textLink} href="#accesso-ticket-rewards">I miei ticket</a>}
-    </nav>
+
     <RewardsPanel lang={lang} landing initial={campaign} failed={failed} />
     {!campaign && <section className={styles.storySection}><div className={styles.sectionHeading}><h1>KiloMystery Rewards</h1>
       {!failed && <p>Al momento non ci sono campagne attive.</p>}</div>
@@ -66,7 +60,8 @@ export default async function RewardsPage({ params }: { params: { lang: string }
         <section id="regolamento-rewards" className={styles.resource} aria-labelledby="rules-title">
           <h2 id="rules-title">Regolamento ufficiale</h2>
           {campaign.rules.url ? <a className={styles.textLink} href={campaign.rules.url}>Leggi il regolamento {campaign.rules.version}</a>
-            : <p>Il regolamento ufficiale sarà disponibile dopo l’approvazione.</p>}
+            : <><p>Bozza non approvata, non valida per partecipazioni reali.</p>
+              {campaign.prizeLevels && <RewardsLink className={styles.textLink} href={`/${lang}/rewards/regolamento`}>Leggi la bozza delle condizioni</RewardsLink>}</>}
         </section>
         <section id="accesso-ticket-rewards" className={styles.resource} aria-labelledby="private-tickets-title">
           <h2 id="private-tickets-title">I miei ticket</h2>

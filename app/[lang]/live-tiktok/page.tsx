@@ -3,7 +3,6 @@
 
 import { checkoutAttributionQuery } from "@/app/lib/attribution";
 import { useCallback, useMemo, useState } from "react";
-import Header from "@/app/components/Header";
 import Footer from "@/app/components/Footer";
 import { Lang, normalizeLang } from "@/i18n/lang";
 
@@ -735,7 +734,7 @@ export default function LiveTikTokPage({ params }: { params: { lang: string } })
 
   return (
     <>
-      <Header lang={lang} />
+
 
       <main className="container py-10 space-y-8">
         {/* HERO */}

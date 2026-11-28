@@ -14,7 +14,9 @@ export async function GET(_request: Request, { params }: { params: { name: strin
   try {
     const { rows: [asset] } = await database().query(`SELECT type,body FROM rewards_assets a WHERE name=$1
       AND ($2 OR EXISTS(SELECT 1 FROM rewards_campaigns c WHERE authorized_at IS NOT NULL
-      AND (config->'images' ? $3 OR config->'rules'->>'url'=$3)))`,
+      AND (config->'images' ? $3 OR config->'rules'->>'url'=$3 OR EXISTS (
+        SELECT 1 FROM jsonb_array_elements(coalesce(config->'prizeLevels','[]'::jsonb)) level WHERE level->>'image'=$3
+      ))))`,
       [params.name, admin || demoAsset, path]);
     if (!asset) return new Response(null, { status: 404 });
     return new Response(new Uint8Array(asset.body), { headers: { ...noStore, "Content-Type": asset.type,

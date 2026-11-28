@@ -1,13 +1,8 @@
 import type { Lang } from '@/i18n/lang';
 import { RewardsHeroNote } from '@/app/components/rewards/PublicRewards';
-import Header from '@/app/components/Header';
 import { MysteryPackage } from './MysteryShowroom';
 import { SHOWROOM_COPY } from './copy';
 import styles from './home.module.css';
-
-export function PremiumHomeHeader({ lang }: { lang: Lang }) {
-  return <Header lang={lang} />;
-}
 
 export default function PremiumHomeIntro({ lang }: { lang: Lang }) {
   const t = SHOWROOM_COPY[lang];

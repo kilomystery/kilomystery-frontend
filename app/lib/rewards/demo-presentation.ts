@@ -1,6 +1,7 @@
 import { SHOPIFY_VARIANTS } from "@/app/config/shopifyProducts";
 import type { PublicCampaign } from "./public";
-import { defaultDurationDays, defaultGoalGrams, milestoneGrams } from "./timing";
+import { defaultDurationDays } from "./timing";
+import { defaultPrizeLevels, megaTitle, publicPrizeLevel } from "./mega";
 
 const ticketTable = {
   "1000": 1, "2000": 3, "3000": 5, "4000": 7, "5000": 10,
@@ -16,11 +17,12 @@ const variants: PublicCampaign["variants"] = Object.fromEntries(
 );
 variants["52089141363026"] = { label: "Explorer 15+1 kg", grams: 15000, bonusGrams: 1000, ticketKey: "explorer" };
 
-export const DEMO_REWARDS_STOPS = [0, ...milestoneGrams, 1_387_000].sort((a, b) => a - b);
+export const DEMO_REWARDS_STOPS = [0, 500, 999, 1000, 1387, 1999, 2000, 3999, 4000, 6000, 8000, 9999, 10000, 12000].map(kg => kg * 1000);
 export const REWARDS_DEMO_CAMPAIGN: PublicCampaign = {
-  edition: 1, state: "active", title: "KiloMystery Rewards", description: "",
-  prize: "iPhone 18 Pro", winners: 1, images: [], goal: defaultGoalGrams,
-  grams: 0, remaining: defaultGoalGrams, percent: 0, updated: "", starts: null, ends: null, durationDays: defaultDurationDays,
+  edition: 1, state: "active", title: megaTitle, description: "",
+  prize: defaultPrizeLevels[0].prize, winners: 1, images: [defaultPrizeLevels[0].image], goal: 10_000_000,
+  prizeLevels: defaultPrizeLevels.map(publicPrizeLevel),
+  grams: 0, remaining: 10_000_000, percent: 0, updated: "", starts: null, ends: null, durationDays: defaultDurationDays,
   rules: { version: "", url: "" }, ticketMode: "combined_weight",
   variants, ticketTable, ticketAccess: false, demo: true, simulation: true,
 };

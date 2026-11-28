@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Header from "../../components/Header";
 import { Lang, normalizeLang } from "@/i18n/lang";
 
 import { UNBOXING_VIDEOS as VIDEOS, type UnboxingVideo } from "@/app/lib/unboxing-videos";
@@ -244,7 +243,7 @@ export default function UnboxingExperiencePage({ params }: { params: { lang: str
   return (
     <>
       <div className="fixed inset-x-0 top-0 z-50">
-        <Header lang={lang} />
+
       </div>
 
       <main className="h-[100svh] w-full">

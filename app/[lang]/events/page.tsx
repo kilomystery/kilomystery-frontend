@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import Header from "../../components/Header";
 import Footer from "../../components/Footer";
 import { Lang, normalizeLang } from "@/i18n/lang";
 
@@ -441,7 +440,7 @@ export default function EventsPage({
 
   return (
     <>
-      <Header lang={lang} />
+
 
       <main className="container py-12 mb-16 space-y-10">
         <header className="space-y-4 text-center max-w-3xl mx-auto">

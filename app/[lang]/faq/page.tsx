@@ -1,6 +1,5 @@
 /* eslint-disable react/no-unescaped-entities */
 
-import Header from "../../components/Header";
 import Footer from "../../components/Footer";
 import FAQ from "../../components/FAQ";
 import type { Lang } from "@/i18n/lang";
@@ -91,7 +90,7 @@ export default async function FAQPage({
   // ✅ SEO base: titolo in H1 (metadata dinamico lo possiamo fare dopo con generateMetadata)
   return (
     <>
-      <Header lang={lang} />
+
 
       <main className="container py-10 mb-16 space-y-10">
         {/* HERO / INTRO */}

@@ -1,4 +1,3 @@
-import Header from "../../components/Header";
 import Footer from "../../components/Footer";
 import Link from "next/link";
 import { normalizeLang, type Lang } from "@/i18n/lang";
@@ -16,7 +15,7 @@ export default function BlogPage({
 
   return (
     <>
-      <Header lang={lang} />
+
 
       <main className="container py-12 mb-16 space-y-10">
         <header className="max-w-2xl space-y-3">

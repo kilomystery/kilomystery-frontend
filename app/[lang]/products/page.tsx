@@ -3,12 +3,11 @@
 
 /* eslint-disable react/no-unescaped-entities */
 
-import { RewardsAnnouncement, RewardsEstimate, useRewards } from "@/app/components/rewards/PublicRewards";
+import { RewardsEstimate, useRewards } from "@/app/components/rewards/PublicRewards";
 import { RewardsQuantity } from "@/app/components/rewards/RewardsQuantity";
 import { useProductView } from "@/app/lib/tracking/useProductView";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import Header from "../../components/Header";
 import Footer from "../../components/Footer";
 import MysteryShowroom, { MysteryPackage } from "../../components/home/MysteryShowroom";
 import { SHOWROOM_COPY } from "../../components/home/copy";
@@ -704,8 +703,7 @@ export default function ProductsPage({ params }: { params: { lang: string } }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd) }} />
 
-      <RewardsAnnouncement lang={lang} />
-      <Header lang={lang} />
+
 
       <main className="container py-10 mb-16 space-y-10">
         <section className="km-catalog-hero">

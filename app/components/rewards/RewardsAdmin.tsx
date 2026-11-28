@@ -5,7 +5,8 @@ import type { AdminOverview } from "@/app/lib/rewards/admin";
 import { filterCatalog, type RewardsCatalogVariant } from "@/app/lib/rewards/catalog";
 import type { Campaign, Config } from "@/app/lib/rewards/rules";
 import { day, edition, euro, kg, number, states, ticketStates } from "@/app/lib/rewards/format";
-import { campaignPace, closeInRome, daysBetweenRome, defaultDurationDays, defaultGoalGrams, fromRomeInput, milestoneGrams, romeInput } from "@/app/lib/rewards/timing";
+import { campaignPace, closeInRome, daysBetweenRome, defaultDurationDays, fromRomeInput, romeInput } from "@/app/lib/rewards/timing";
+import { defaultPrizeLevels, megaDuration, megaTitle, prizeProgress, type PrizeLevel } from "@/app/lib/rewards/mega";
 import { RewardsGraphics } from "./RewardsGraphics";
 import { RewardsTestEmail } from "./RewardsTestEmail";
 import styles from "./rewards.module.css";
@@ -38,9 +39,11 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
   const [uploading, setUploading] = useState(false);
   const [opening, setOpening] = useState(romeInput(campaign.opens_at));
   const [duration, setDuration] = useState(campaign.config.durationDays || daysBetweenRome(campaign.opens_at, campaign.ends_at) || defaultDurationDays);
+  const levels = config.prizeLevels;
+  const durationDays = levels ? megaDuration : duration;
   let closing = "";
-  if (opening && Number.isInteger(duration) && duration > 0 && duration <= 366) {
-    try { closing = day(closeInRome(fromRomeInput(opening), duration)); }
+  if (opening && Number.isInteger(durationDays) && durationDays > 0 && durationDays <= 366) {
+    try { closing = day(closeInRome(fromRomeInput(opening), durationDays)); }
     catch (error) { closing = error instanceof RangeError ? error.message : "Data non valida."; }
   }
   const c = config;
@@ -72,11 +75,14 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
     setFresh(true);
     setOpening("");
     setDuration(defaultDurationDays);
-    setConfig({ ...campaign.config, goalGrams: defaultGoalGrams, durationDays: defaultDurationDays, prizeGuarantee: undefined,
-      adBudgetCents: 0, thresholds: milestoneGrams, images: [], rules: { version: "", url: "", sha256: "" },
-      description: "", title: "KiloMystery Rewards", prize: "", prizeCostCents: 0, prizeValueCents: 0, overflow: null, ticketMode: null, reviewHours: null });
+    setConfig({ ...campaign.config, prizeLevels: defaultPrizeLevels, durationDays: megaDuration,
+      adBudgetCents: 0, images: [], rules: { version: "", url: "", sha256: "" },
+      description: "", title: megaTitle, ticketMode: null, reviewHours: null });
   }
-  async function upload(file?: File) {
+  function updateLevel(key: PrizeLevel["key"], changes: Partial<PrizeLevel>) {
+    setConfig(old => ({ ...old, prizeLevels: old.prizeLevels?.map(level => level.key === key ? { ...level, ...changes } : level) }));
+  }
+  async function upload(file?: File, key?: PrizeLevel["key"]) {
     if (!file || uploading) return;
     setUploading(true);
     try {
@@ -85,6 +91,11 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
       const response = await fetch(endpoint, { method: "POST", body });
       const payload = await response.json();
       if (!response.ok) throw new Error(summaryError(payload));
+      if (key) {
+        if (payload.type === "application/pdf") throw new Error("Carica un’immagine JPEG, PNG o WebP.");
+        updateLevel(key, { image: payload.url });
+        return;
+      }
       setConfig(old => payload.type === "application/pdf"
         ? { ...old, rules: { ...old.rules, url: payload.url, sha256: payload.sha256 } }
         : { ...old, images: [...new Set([...old.images, payload.url])].slice(0, 5) });
@@ -108,18 +119,19 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
     event.preventDefault();
     const f = new FormData(event.currentTarget);
     try {
+      const base = levels?.[0];
       const conf: Config = {
-        ...c, title: text(f, "title"), description: text(f, "description"), prize: text(f, "prize"),
-        prizeValueCents: eur(Number(f.get("value"))), prizeCostCents: eur(Number(f.get("cost"))),
-        goalGrams: grams(Number(f.get("goal"))), winners: Number(f.get("winners")), reviewHours: Number(f.get("review")) || null,
-        durationDays: duration, adBudgetCents: eur(Number(f.get("adBudget"))),
+        ...c, title: text(f, "title"), description: text(f, "description"), prize: base?.prize ?? text(f, "prize"),
+        prizeValueCents: base ? base.valueCents ?? 0 : eur(Number(f.get("value"))), prizeCostCents: base ? base.costCents ?? 0 : eur(Number(f.get("cost"))),
+        goalGrams: levels?.at(-1)?.grams ?? grams(Number(f.get("goal"))), winners: base?.winners ?? Number(f.get("winners")), reviewHours: Number(f.get("review")) || null,
+        durationDays, adBudgetCents: eur(Number(f.get("adBudget"))),
         showDemoPrize: f.has("showDemoPrize"),
-        prizeGuarantee: (text(f, "prizeGuarantee") || undefined) as Config["prizeGuarantee"],
+        prizeGuarantee: levels ? "guaranteed" : (text(f, "prizeGuarantee") || undefined) as Config["prizeGuarantee"],
         channels: text(f, "channels").split(",").map(value => value.trim()).filter(Boolean),
-        thresholds: text(f, "thresholds").split(",").filter(value => value.trim()).map(value => grams(Number(value))),
+        thresholds: levels ? levels.slice(1).map(level => level.grams) : text(f, "thresholds").split(",").filter(value => value.trim()).map(value => grams(Number(value))),
         refundMode: text(f, "refundMode") as Config["refundMode"],
         ticketMode: text(f, "ticketMode") as Config["ticketMode"] || null,
-        overflow: text(f, "overflow") as Config["overflow"] || null,
+        overflow: levels ? "include" : text(f, "overflow") as Config["overflow"] || null,
         rules: { ...c.rules, version: text(f, "version") },
         variants: c.variants,
         ticketTable: Object.fromEntries(Object.keys(c.ticketTable).map(key => [key, Number(f.get(`ticket:${key}`))])),
@@ -131,48 +143,72 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
 
   return <div className={styles.stack}>
     {!fresh && <button type="button" className={styles.link} onClick={startFresh}>Crea una nuova campagna</button>}
-    {(fresh || campaign.state === "draft") && <form className={styles.form} key={fresh ? "new" : campaign.id} onSubmit={save}>
+    {!fresh && campaign.state === "draft" && !levels && <button type="button" className={styles.link} onClick={() => setConfig(old => ({ ...old, title: megaTitle, prizeLevels: defaultPrizeLevels }))}>Configura i livelli Mega</button>}
+    {(fresh || campaign.state === "draft") && <form className={styles.form} key={fresh ? "new" : `${campaign.id}:${Boolean(levels)}`} onSubmit={save}>
       <div className={styles.grid}>
         <label>Edizione<input type="number" name="edition" required min="1" defaultValue={fresh ? nextEdition : campaign.edition} /></label>
         <label>Titolo<input name="title" defaultValue={c.title} required /></label>
-        <label>Premio<input name="prize" defaultValue={c.prize} required /></label>
+        {!levels && <label>Premio<input name="prize" defaultValue={c.prize} required /></label>}
       </div>
       <label>Descrizione<textarea name="description" defaultValue={c.description} /></label>
       <div className={styles.grid}>
-        <label>Obiettivo kg<input name="goal" type="number" step=".001" min="1" required defaultValue={c.goalGrams / 1000} /></label>
-        <label>Valore commerciale EUR<input name="value" type="number" step=".01" min="0" defaultValue={c.prizeValueCents / 100} /></label>
-        <label>Costo aziendale EUR<input name="cost" type="number" step=".01" min="0" defaultValue={c.prizeCostCents / 100} /></label>
+        {!levels && <label>Obiettivo kg<input name="goal" type="number" step=".001" min="1" required defaultValue={c.goalGrams / 1000} /></label>}
+        {!levels && <label>Valore commerciale EUR<input name="value" type="number" step=".01" min="0" defaultValue={c.prizeValueCents / 100} /></label>}
+        {!levels && <label>Costo aziendale EUR<input name="cost" type="number" step=".01" min="0" defaultValue={c.prizeCostCents / 100} /></label>}
         <label>Budget pubblicitario EUR<input name="adBudget" type="number" step=".01" min="0" defaultValue={(c.adBudgetCents ?? 0) / 100} /></label>
-        <label>Vincitori<input name="winners" type="number" min="1" max="50" defaultValue={c.winners} required /></label>
+        {!levels && <label>Vincitori<input name="winners" type="number" min="1" max="50" defaultValue={c.winners} required /></label>}
         <label>Apertura (ora di Roma)<input name="opens" type="datetime-local" value={opening} onChange={event => setOpening(event.target.value)} /></label>
-        <label>Durata in giorni<input name="duration" type="number" min="1" max="366" required value={duration || ""} onChange={event => setDuration(Number(event.target.value))} /></label>
-        <label>Chiusura massima (ora di Roma)<output>{closing || "Seleziona l’apertura"}</output></label>
-        <label>Premio con obiettivo non raggiunto<select name="prizeGuarantee" defaultValue={c.prizeGuarantee ?? ""}>
+        {!levels && <label>Durata in giorni<input name="duration" type="number" min="1" max="366" required value={duration || ""} onChange={event => setDuration(Number(event.target.value))} /></label>}
+        {levels && <label>Durata<output>30 giorni fissi</output></label>}
+        <label>Chiusura (ora di Roma)<output>{closing || "Seleziona l’apertura"}</output></label>
+        {!levels && <label>Premio con obiettivo non raggiunto<select name="prizeGuarantee" defaultValue={c.prizeGuarantee ?? ""}>
           <option value="">Da confermare prima dell’autorizzazione</option>
           <option value="guaranteed">Premio garantito, come da regolamento</option>
           <option value="according_to_rules">Secondo le altre condizioni del regolamento</option>
-        </select></label>
+        </select></label>}
         <label>Ore di verifica<input name="review" type="number" min="1" defaultValue={c.reviewHours ?? ""} /></label>
         <label>Canali Shopify separati da virgola<input name="channels" defaultValue={c.channels.join(", ")} required /></label>
-        <label>Soglie email in kg<input name="thresholds" defaultValue={c.thresholds.map(value => value / 1000).join(", ")} /></label>
+        {!levels && <label>Soglie email in kg<input name="thresholds" defaultValue={c.thresholds.map(value => value / 1000).join(", ")} /></label>}
         <label>Attribuzione ticket<select name="ticketMode" defaultValue={c.ticketMode ?? ""}>
           <option value="">Seleziona</option><option value="per_box">Per confezione</option><option value="combined_weight">Fascia peso esatta, altrimenti per confezione</option>
         </select></label>
-        <label>Ultimo ordine oltre obiettivo<select name="overflow" defaultValue={c.overflow ?? ""}>
+        {!levels && <label>Ultimo ordine oltre obiettivo<select name="overflow" defaultValue={c.overflow ?? ""}>
           <option value="">Seleziona</option><option value="include">Tutti i kg e i ticket</option><option value="cap_weight">Limita i kg, mantieni i ticket</option><option value="prorate_tickets">Limita i kg, riproporziona i ticket per difetto</option>
-        </select></label>
+        </select></label>}
         <label>Trattamento rimborsi<select name="refundMode" defaultValue={c.refundMode}>
           <option value="refunded_quantity">Ricalcola per quantità residue</option><option value="any_refund_revokes">Revoca ordine a ogni rimborso</option>
         </select></label>
         <label>Versione regolamento<input name="version" defaultValue={c.rules.version} /></label>
       </div>
+      {levels && <fieldset className={styles.variantChooser}>
+        <legend>Montepremi progressivo</legend>
+        <p>A chiusura si applica un solo livello, verificato dopo rimborsi e riconciliazione. Indica importi complessivi per ciascun livello.</p>
+        {levels.map((level, index) => <fieldset key={level.key} className={styles.variantChooser}>
+          <legend>{index === 0 ? "Premio base" : `Livello ${index + 1}`}</legend>
+          <div className={styles.grid}>
+            <label>Soglia kg<input type="number" required min="1" step=".001" disabled={index === 0}
+              value={level.grams / 1000} onChange={event => updateLevel(level.key, { grams: grams(Number(event.target.value)) })} /></label>
+            <label>Premio e modello esatto<input required value={level.prize}
+              onChange={event => updateLevel(level.key, { prize: event.target.value })} /></label>
+            <label>Valore commerciale EUR<input type="number" step=".01" min="0" value={level.valueCents === null ? "" : level.valueCents / 100}
+              onChange={event => updateLevel(level.key, { valueCents: event.target.value === "" ? null : eur(Number(event.target.value)) })} /></label>
+            <label>Costo aziendale EUR<input type="number" step=".01" min="0" value={level.costCents === null ? "" : level.costCents / 100}
+              onChange={event => updateLevel(level.key, { costCents: event.target.value === "" ? null : eur(Number(event.target.value)) })} /></label>
+            <label>Vincitori<input type="number" min="1" max="50" required disabled={level.key === "tmax"} value={level.winners}
+              onChange={event => updateLevel(level.key, { winners: Number(event.target.value) })} /></label>
+            <label>Immagine del livello<input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading}
+              onChange={event => void upload(event.target.files?.[0], level.key)} /></label>
+          </div>
+          {level.image && <a className={styles.link} href={level.image}>Apri immagine di {level.prize}</a>}
+        </fieldset>)}
+      </fieldset>}
       <div className={styles.grid}>
-        <label>Immagine premio<input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading} onChange={e => void upload(e.target.files?.[0])} /></label>
+        {!levels && <label>Immagine premio<input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading} onChange={e => void upload(e.target.files?.[0])} /></label>}
         <label>PDF ufficiale approvato<input type="file" accept="application/pdf" disabled={uploading} onChange={e => void upload(e.target.files?.[0])} /></label>
       </div>
       <label className={styles.check}><input name="showDemoPrize" type="checkbox" defaultChecked={!fresh && c.showDemoPrize} />
         Mostra le immagini caricate della #001 nella demo protetta.</label>
-      {!!c.images.length && <ul>{c.images.map((image, i) => <li key={image}>
+      {!levels && !!c.images.length && <ul>{c.images.map((image, i) => <li key={image}>
         <a className={styles.link} href={image}>Immagine {i + 1}</a>{" · "}
         <button type="button" className={styles.link} onClick={() => setConfig(old => ({ ...old, images: old.images.filter(item => item !== image) }))}>Rimuovi</button>
       </li>)}</ul>}
@@ -211,7 +247,9 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
 }
 
 function Simulator({ campaign }: { campaign: Campaign }) {
+  const levels = campaign.config.prizeLevels;
   const [v, set] = useState([15,5,campaign.config.prizeCostCents / 100,(campaign.config.adBudgetCents ?? 0) / 100,0,0,0,22,0]);
+  const [baseKg, setBaseKg] = useState(0);
   const labels = ["Prezzo EUR/kg","Costo merce EUR/kg","Costo premio EUR","Budget Ads EUR","Commissioni EUR","Spedizioni EUR","Altri costi EUR","IVA ipotizzata %","Ordini acquisiti via Ads"];
   const [price, cost, prize, ads, fees, shipping, other, vat, orders] = v;
   const weight = campaign.config.goalGrams / 1000;
@@ -220,18 +258,33 @@ function Simulator({ campaign }: { campaign: Campaign }) {
   const margin = taxable - cost * weight - prize - ads - fees - shipping - other;
   return <div className={styles.form}>
     <p>Simulazione a obiettivo raggiunto. Inserisci i costi complessivi, al netto dell’IVA quando applicabile. Il rapporto ricavi/Ads usa il fatturato complessivo stimato.</p>
-    <div className={styles.grid}>{labels.map((label, index) => <label key={label}>{label}<input type="number" min="0" step={index === 8 ? "1" : ".01"}
+    <div className={styles.grid}>{labels.map((label, index) => levels && index === 2 ? null : <label key={label}>{label}<input type="number" min="0" step={index === 8 ? "1" : ".01"}
       value={v[index]} onChange={e => set(previous => previous.map((value, i) => i === index ? Math.max(0, Number(e.target.value)) : value))} /></label>)}</div>
-    <dl className={styles.metrics}>
+    {levels ? <>
+      <label>Kg ipotizzati per il premio base<input type="number" min="0" max={(levels[1].grams - 1) / 1000} step=".001"
+        value={baseKg} onChange={event => setBaseKg(Math.min((levels[1].grams - 1) / 1000, Math.max(0, Number(event.target.value))))} /></label>
+      <Table labels={["Premio", "Kg", "Vincitori", "Fatturato lordo", "Valore premio", "Costo premio", "Incidenza premio", "Margine stimato", "ROAS indicativo"]}
+        rows={levels.map((level, index) => {
+          const weight = index === 0 ? baseKg : level.grams / 1000;
+          const gross = weight * price;
+          const net = gross / (1 + vat / 100);
+          const prize = level.costCents === null ? null : level.costCents / 100;
+          return [level.prize, kg(weight * 1000), level.winners, euro(eur(gross)),
+            level.valueCents === null ? "Da definire" : euro(level.valueCents),
+            level.costCents === null ? "Da definire" : euro(level.costCents),
+            prize !== null && net > 0 ? `${number(100 * prize / net)}%` : "—",
+            prize === null ? "Da definire" : euro(eur(net - cost * weight - prize - ads - fees - shipping - other)),
+            ads > 0 ? `${number(gross / ads)}×` : "—"];
+        })} />
+    </> : <dl className={styles.metrics}>
       {[
         ["Fatturato previsto", euro(eur(gross))], ["Imponibile", euro(eur(taxable))],
         ["Costo premio", euro(eur(prize))], ["Budget pubblicitario", euro(eur(ads))], ["Margine stimato", euro(eur(margin))],
-        ["Margine stimato", euro(eur(taxable - cost * weight - prize - ads - fees - shipping - other))],
         ["Incidenza premio", taxable > 0 ? `${number(100 * prize / taxable)}%` : "—"],
         ["ROAS indicativo", ads > 0 ? `${number(gross / ads)}×` : "—"],
         ["Costo acquisizione", ads > 0 && orders > 0 ? euro(eur(ads / orders)) : "—"],
       ].map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-    </dl>
+    </dl>}
   </div>;
 }
 
@@ -310,21 +363,26 @@ export function RewardsAdmin() {
   const projectedRevenue = forecast && campaign.grams > 0 ? Number(data.stats.gross) *
     (campaign.grams + Math.min(remaining, avg * forecast.daysLeft)) / campaign.grams : null;
   const adBudget = campaign.config.adBudgetCents ?? 0;
+  const tier = campaign.config.prizeLevels ? prizeProgress(campaign.config.prizeLevels, campaign.grams) : null;
+  const prizeCostCents = tier ? tier.current.costCents : campaign.config.prizeCostCents;
   const metrics = [
     ["Kg venduti", kg(campaign.grams)], ["Kg mancanti", kg(remaining)],
     ["Completamento", `${number(Math.min(100, campaign.grams * 100 / campaign.config.goalGrams))}%`],
+    ...(tier ? [["Premio secondo il peso attuale", tier.current.prize],
+      ["Prossimo premio", tier.next?.prize ?? "Livello massimo"],
+      ["Kg al prossimo livello", tier.next ? kg(tier.next.grams - campaign.grams) : "—"]] : []),
     ["Giorni rimanenti", forecast ? Math.ceil(forecast.daysLeft) : "—"],
     ["Kg giornalieri necessari", forecast?.gramsPerDay != null ? kg(forecast.gramsPerDay) : "—"],
     ["Kg oggi", kg(data.stats.today)], ["Kg ultimi 7 giorni", kg(data.stats.week)],
     ["Media kg/giorno", kg(avg)], ["Obiettivo · data stimata", forecast?.forecast != null ? day(new Date(forecast.forecast)) : "—"],
     ["Fatturato previsto", projectedRevenue !== null ? euro(projectedRevenue) : "—"],
     ["Budget pubblicitario", euro(adBudget)],
-    ["Incidenza premio su fatturato previsto", projectedRevenue && projectedRevenue > 0 ? `${number(100 * campaign.config.prizeCostCents / projectedRevenue)}%` : "—"],
+    ["Incidenza premio su fatturato previsto", projectedRevenue && projectedRevenue > 0 && prizeCostCents !== null ? `${number(100 * prizeCostCents / projectedRevenue)}%` : "—"],
     ["Ordini", orders], ["Partecipanti", data.stats.participants],
     ["Ticket validi", data.stats.valid], ["Ticket provvisori", data.stats.provisional], ["Ticket revocati", data.stats.revoked],
     ["Incassato lordo Shopify", euro(data.stats.gross)], ["Netto rimborsi Shopify", euro(net)],
     ["Valore medio netto per ordine idoneo", orders ? euro(net / orders) : "—"],
-    ["Kg medi per ordine", orders ? kg(campaign.grams / orders) : "—"], ["Costo premio impostato", euro(campaign.config.prizeCostCents)],
+    ["Kg medi per ordine", orders ? kg(campaign.grams / orders) : "—"], ["Costo premio impostato", prizeCostCents === null ? "Da definire" : euro(prizeCostCents)],
   ];
   const maxChart = Math.max(1, ...data.daily.map(row => Math.max(Math.abs(row.grams), row.cumulative)));
   function send(event: FormEvent<HTMLFormElement>, build: (form: FormData) => object) {

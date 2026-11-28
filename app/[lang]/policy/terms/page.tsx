@@ -1,5 +1,4 @@
 /* eslint-disable react/no-unescaped-entities */
-import Header from "@/app/components/Header";
 import Footer from "@/app/components/Footer";
 import { Lang, normalizeLang } from "@/i18n/lang";
 import Image from "next/image";
@@ -404,7 +403,7 @@ export default async function TermsPage({
 
   return (
     <>
-      <Header lang={lang} />
+
 
       <main className="container py-10 space-y-10">
         {/* HERO */}

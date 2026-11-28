@@ -13,6 +13,9 @@ import { campaignPace, daysBetweenRome, defaultDurationDays, milestoneGrams } fr
 import base from "./rewards.module.css";
 import styles from "./campaign.module.css";
 import { RewardsLink } from "./RewardsLink";
+import { useCart } from "../cart/CartProvider";
+import { prizeProgress } from "@/app/lib/rewards/mega";
+import { MegaPrizeTrack, MegaSpotlight } from "./MegaPrizeTrack";
 
 type PublicState = { campaign: PublicCampaign | null; error: boolean; loaded: boolean; sample: number; selectSample: (value: number) => void };
 const RewardsContext = createContext<PublicState>({ campaign: null, error: false, loaded: false, sample: 0, selectSample: () => {} });
@@ -59,10 +62,11 @@ export function RewardsAnnouncement({ lang }: { lang: string }) {
   if (campaign?.state !== "active") return null;
   const grams = campaign.simulation ? sample : campaign.grams;
   const percent = campaign.simulation ? Math.min(100, sample * 100 / campaign.goal) : campaign.percent;
+  const prize = campaign.prizeLevels ? prizeProgress(campaign.prizeLevels, grams ?? 0).current.prize : campaign.prize;
   return <RewardsLink href={`/${lang}/rewards`} className={styles.announcement}
     onClick={() => !campaign.demo && trackRewards("CTA", campaign.edition)}>
     <PhoneIcon />
-    <span className={styles.announcementCopy}><strong>{campaign.prize} in palio</strong>
+    <span className={styles.announcementCopy}><strong>{campaign.prizeLevels ? `Mega Rewards · ${prize}` : `${prize} in palio`}</strong>
       {!error && grams !== null && percent !== null && <span className={styles.announcementProgress}>
         {kg(grams)} / {kg(campaign.goal)} kg <span aria-hidden="true">·</span> {number(percent)}%
       </span>}
@@ -164,7 +168,7 @@ function CampaignClock({ campaign }: { campaign: PublicCampaign }) {
   const deadline = scheduled ? Date.parse(campaign.starts!) : ends;
   if (now === null || deadline === null || (campaign.state !== "active" && !scheduled)) return null;
   const seconds = Math.max(0, Math.ceil((deadline - now) / 1000));
-  const timing = ends && !scheduled && campaign.starts && campaign.grams !== null
+  const timing = !campaign.prizeLevels && ends && !scheduled && campaign.starts && campaign.grams !== null
     ? campaignPace(campaign.grams, campaign.goal, Date.parse(campaign.starts), ends, now) : null;
   const groups = [["Giorni", Math.floor(seconds / 86400)], ["Ore", Math.floor(seconds / 3600) % 24],
     ["Minuti", Math.floor(seconds / 60) % 60], ["Secondi", seconds % 60]] as const;
@@ -179,19 +183,21 @@ function CampaignClock({ campaign }: { campaign: PublicCampaign }) {
 }
 
 function CampaignProgress({ campaign, unavailable }: { campaign: PublicCampaign; unavailable: boolean }) {
-  const milestones = [...milestoneGrams.filter(mark => mark < campaign.goal), campaign.goal];
+  const milestones = campaign.prizeLevels?.slice(1).map(level => level.grams) ?? [...milestoneGrams.filter(mark => mark < campaign.goal), campaign.goal];
+  const scale = campaign.prizeLevels;
+  const prize = scale && prizeProgress(scale, campaign.grams ?? 0);
   const weight = campaign.grams;
   const before = useRef({ edition: campaign.edition, weight });
   const [celebration, setCelebration] = useState<number | null>(null);
   useEffect(() => {
     if (before.current.edition === campaign.edition && before.current.weight !== null && weight !== null && weight > before.current.weight) {
-      const crossed = [...milestoneGrams.filter(mark => mark < campaign.goal), campaign.goal]
+      const crossed = (scale?.slice(1).map(level => level.grams) ?? [...milestoneGrams.filter(mark => mark < campaign.goal), campaign.goal])
         .filter(mark => mark > before.current.weight! && mark <= weight).at(-1);
       if (crossed) setCelebration(crossed);
     }
     if (before.current.edition !== campaign.edition || (weight !== null && celebration !== null && weight < celebration)) setCelebration(null);
     before.current = { edition: campaign.edition, weight };
-  }, [weight, campaign.edition, campaign.goal, celebration]);
+  }, [weight, campaign.edition, campaign.goal, celebration, scale]);
   return <div className={styles.progressCard}>
     <div className={styles.progressStatus}><span aria-hidden="true" />{states[campaign.state]}</div>
     {unavailable ? <p role="status">Aggiornamento del contatore temporaneamente non disponibile.</p> :
@@ -209,7 +215,14 @@ function CampaignProgress({ campaign, unavailable }: { campaign: PublicCampaign;
           {milestones.map(mark => <li key={mark} data-reached={campaign.grams! >= mark} data-celebration={celebration === mark}>{kg(mark)} kg</li>)}
         </ul>
         {celebration !== null && <p className="sr-only" role="status">Soglia di {kg(celebration)} kg raggiunta</p>}
-        <p className={styles.remaining}>{campaign.remaining > 0 ? `Mancano ${kg(campaign.remaining)} kg all’obiettivo.` : "Obiettivo raggiunto."}</p>
+        {prize ? <div className={styles.megaStatus}>
+          <div><small>{["closed","awarded","archived"].includes(campaign.state) ? "Montepremi finale" : "Premio raggiunto · soggetto a verifica"}</small>
+            <strong data-testid="current-prize">{prize.current.prize}</strong>
+            <span>{prize.current.winners} {prize.current.winners === 1 ? "vincitore" : "vincitori"}</span></div>
+          <div><small>{prize.next ? "Prossimo premio" : "Livello massimo raggiunto"}</small>
+            <strong data-testid="next-prize">{prize.next?.prize ?? "Solo il TMAX"}</strong>
+            {prize.next && <span>Mancano {kg(prize.next.grams - campaign.grams)} kg</span>}</div>
+        </div> : <p className={styles.remaining}>{campaign.remaining > 0 ? `Mancano ${kg(campaign.remaining)} kg all’obiettivo.` : "Obiettivo raggiunto."}</p>}
       </>}
     <div className={styles.progressMeta}>
       {campaign.state === "scheduled" && campaign.starts && <span>Apertura <time dateTime={campaign.starts}>{day(campaign.starts)}</time></span>}
@@ -229,13 +242,17 @@ export function RewardsPanel({ lang, landing = false, initial, failed = false }:
   const unavailable = error || (failed && !live);
   if (!source) return unavailable ? <p className={base.section} role="status">Aggiornamento Rewards temporaneamente non disponibile.</p> : null;
   if (!landing && source.state !== "active") return null;
+  const samplePrize = source.prizeLevels && prizeProgress(source.prizeLevels, sample).current;
   const campaign: PublicCampaign = source.simulation ? {
-    ...source, grams: sample, remaining: Math.max(0, source.goal - sample), percent: Math.min(100, sample / source.goal * 100),
-    state: sample >= source.goal ? "goal_reached" : source.state,
+    ...source, grams: sample, remaining: Math.max(0, source.goal - sample), percent: Math.min(100, sample * 100 / source.goal),
+    state: !source.prizeLevels && sample >= source.goal ? "goal_reached" : source.state,
+    ...(samplePrize ? { prize: samplePrize.prize, winners: samplePrize.winners, images: [samplePrize.image] } : {}),
   } : source;
   const Heading = landing ? "h1" : "h2";
   const headingId = landing ? "rewards-title" : "home-rewards-title";
   const rules = campaign.rules.url;
+  const maxPrize = campaign.prizeLevels?.at(-1);
+  const rulesHref = maxPrize ? `/${lang}/rewards/regolamento` : landing ? "#regolamento-rewards" : `/${lang}/rewards#regolamento-rewards`;
   const duration = campaign.durationDays || daysBetweenRome(campaign.starts, campaign.ends) || defaultDurationDays;
   const hasSelector = source.state === "active" && !!source.ticketMode && Object.keys(source.variants).length > 0;
   const purchaseTarget = hasSelector ? "#mystery-box" : `/${lang}#prodotti`;
@@ -243,31 +260,34 @@ export function RewardsPanel({ lang, landing = false, initial, failed = false }:
   const track = (action: "CTA" | "Rules") => {
     if (!campaign.demo) trackRewards(action, campaign.edition);
   };
-  const description = campaign.description ||
-    `Le Mystery Box idonee acquistate online ti danno ticket digitali. La partecipazione si chiude a ${kg(campaign.goal)} kg venduti o alla scadenza prevista dal regolamento.`;
+  const description = maxPrize
+    ? "30 giorni, senza proroghe né chiusura anticipata. Tutti i ticket validi concorrono allo stesso montepremi finale. I premi non si sommano: al livello massimo il TMAX sostituisce i premi precedenti."
+    : campaign.description || `Le Mystery Box idonee acquistate online ti danno ticket digitali. La partecipazione si chiude a ${kg(campaign.goal)} kg venduti o alla scadenza prevista dal regolamento.`;
 
+  const actions = <div className={styles.promoActions}>
+          <RewardsLink id={landing ? "rewards-primary-purchase" : undefined} className={styles.button} href={purchaseHref} onClick={() => track("CTA")}>Scegli la tua Mystery Box <span aria-hidden="true">↗</span></RewardsLink>
+          <RewardsLink className={styles.textLink} href={landing ? "#come-partecipare" : `/${lang}/rewards#come-partecipare`} onClick={() => track("CTA")}>Scopri come partecipare <span aria-hidden="true">↘</span></RewardsLink>
+          {rules ? <a className={styles.rulesLink} href={rules} onClick={() => track("Rules")}>Regolamento</a> :
+            campaign.simulation ? <RewardsLink className={styles.rulesLink} href={rulesHref}>Bozza del regolamento</RewardsLink> : null}
+        </div>;
   return <section id={landing ? undefined : "rewards"} className={`${styles.promo} ${landing ? styles.landingHero : styles.homePromo}`} aria-labelledby={headingId}>
     <div className={styles.promoInner}>
       <div className={styles.promoHeading}>
         <p className={styles.eyebrow}>{campaign.title} <span>—</span> Edizione {edition(campaign.edition)}</p>
         {campaign.demo && <p className={styles.demoLabel}>{campaign.simulation ? "Simulazione · Condizioni dimostrative" : "Preview riservata · Collaudo"}</p>}
-        <Heading id={headingId}>{source.state === "active"
+        <Heading id={headingId}>{maxPrize ? <>30 giorni. 7 livelli. <em>Un solo montepremi.</em></> : source.state === "active"
           ? landing
             ? <><span>{duration} giorni.</span>{" "}<span>{kg(campaign.goal)} kg.</span>{" "}<em>{campaign.winners === 1 ? "Un vincitore." : `${campaign.winners} vincitori.`}</em></>
             : <><span>{kg(campaign.goal)} kg.</span>{" "}<span>{duration} giorni.</span>{" "}<em>{/\biPhone\b/i.test(campaign.prize) ? "Un iPhone in palio." : "Un premio in palio."}</em></>
           : "KiloMystery Rewards"}</Heading>
-        <p className={styles.prizeTitle}>{source.state === "active" ? "In palio" : "Premio dell’edizione"} <strong>{campaign.prize}</strong></p>
+        <p className={styles.prizeTitle}>{maxPrize ? "Premio base" : source.state === "active" ? "In palio" : "Premio dell’edizione"} <strong>{campaign.prizeLevels?.[0].prize ?? campaign.prize}</strong></p>
       </div>
-      <PrizeScene campaign={campaign} priority={landing} />
-      <div className={styles.promoDetails}>
+      {maxPrize ? <MegaSpotlight prize={maxPrize} priority={landing} /> : <PrizeScene campaign={campaign} priority={landing} />}
+      <div className={styles.promoDetails} data-mega={Boolean(maxPrize)}>
+        {maxPrize && actions}
         <p className={styles.lead}>{description}</p>
         <CampaignProgress campaign={campaign} unavailable={unavailable} />
-        <div className={styles.promoActions}>
-          <RewardsLink id={landing ? "rewards-primary-purchase" : undefined} className={styles.button} href={purchaseHref} onClick={() => track("CTA")}>Scegli la tua Mystery Box <span aria-hidden="true">↗</span></RewardsLink>
-          <RewardsLink className={styles.textLink} href={landing ? "#come-partecipare" : `/${lang}/rewards#come-partecipare`} onClick={() => track("CTA")}>Scopri come partecipare <span aria-hidden="true">↘</span></RewardsLink>
-          {rules ? <a className={styles.rulesLink} href={rules} onClick={() => track("Rules")}>Regolamento</a> :
-            campaign.simulation ? <span className={styles.rulesLink}>Regolamento da approvare</span> : null}
-        </div>
+        {!maxPrize && actions}
       </div>
     </div>
     {campaign.simulation && <fieldset className={styles.simulator}>
@@ -275,6 +295,7 @@ export function RewardsPanel({ lang, landing = false, initial, failed = false }:
       {DEMO_REWARDS_STOPS.map(value => <button key={value} type="button" aria-pressed={sample === value}
         onClick={() => selectSample(value)}>{kg(value)} kg</button>)}
     </fieldset>}
+    {campaign.prizeLevels && <MegaPrizeTrack levels={campaign.prizeLevels} grams={unavailable ? null : campaign.grams} />}
   </section>;
 }
 
@@ -294,7 +315,7 @@ export function RewardsEstimate({ lines, lang, cart = false }: { lines: Line[]; 
       <p className={styles.eyebrow}>{campaign.title}{campaign.demo && " · Demo"}</p>
       <p className={styles.rewardSummaryCount} aria-live="polite"><strong><AnimatedNumber value={result.tickets} /></strong> partecipazioni stimate <span>· {kg(result.grams)} kg conteggiabili</span></p>
       {cart && <p>I ticket vengono confermati dopo il pagamento e la verifica dell’ordine.</p>}
-      <p>{campaign.prize} in palio <span aria-hidden="true">·</span>{" "}
+      <p>{campaign.prizeLevels ? "Tutti i ticket validi concorrono al livello finale." : `${campaign.prize} in palio`} <span aria-hidden="true">·</span>{" "}
         {campaign.rules.url ? <a href={campaign.rules.url} onClick={() => follow("Rules")}>Regolamento</a> :
           <RewardsLink href={`/${lang}/rewards#regolamento-rewards`} onClick={() => follow("EligibleVariant")}>Condizioni</RewardsLink>}</p>
     </div>
@@ -328,6 +349,7 @@ export function RewardsFinalCTA({ campaign, lang }: { campaign: PublicCampaign; 
 }
 
 export function RewardsMobilePurchase({ initial }: { initial: PublicCampaign }) {
+  const { cartOpen } = useCart();
   const { campaign: live, loaded, error } = useRewards();
   const campaign = loaded ? live : initial;
   const eligible = !error && campaign?.state === "active" && !!campaign.ticketMode && Object.keys(campaign.variants).length > 0;
@@ -348,7 +370,7 @@ export function RewardsMobilePurchase({ initial }: { initial: PublicCampaign }) 
     for (const element of [hero, products, boxes]) observer.observe(element);
     return () => observer.disconnect();
   }, [eligible]);
-  if (!eligible || !visible || !campaign) return null;
+  if (!eligible || !visible || !campaign || cartOpen) return null;
   return <a className={styles.mobilePurchase} href="#selettore-ticket" onClick={() => !campaign.demo && trackRewards("CTA", campaign.edition)}>
     Scegli la tua Mystery Box <span aria-hidden="true">↗</span>
   </a>;

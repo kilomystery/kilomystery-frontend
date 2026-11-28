@@ -8,6 +8,7 @@ import { isDemo, onlinePreview } from "../lib/rewards/environment";
 import { publicAvailable } from "../lib/rewards/public";
 import CartProviderRoot from "../CartProviderRoot";
 import StorefrontTheme from "../components/StorefrontTheme";
+import { CommercialShell } from "../components/CommercialShell";
 
 import { cookies, headers } from "next/headers";
 import { detectLangFromHeader, normalizeLang, type Lang } from "@/i18n/lang";
@@ -152,7 +153,10 @@ gtag('config', '${GA_MEASUREMENT_ID}', {
       </>}
       <StorefrontTheme className={`${inter.className} antialiased`} lang={lang}>
         <CartProviderRoot>
-          <RewardsProvider enabled={publicAvailable()}>{children}</RewardsProvider>
+          <RewardsProvider enabled={publicAvailable()}>
+            <CommercialShell fallbackLang={lang} />
+            {children}
+          </RewardsProvider>
           <CookieBanner />
           <NewsletterModalDelayed />
         </CartProviderRoot>

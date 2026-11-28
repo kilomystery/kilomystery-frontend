@@ -1,7 +1,6 @@
 /* eslint-disable react/no-unescaped-entities */
 import type { Metadata } from "next";
 import Image from "next/image";
-import Header from "@/app/components/Header";
 import Footer from "@/app/components/Footer";
 import { Lang, normalizeLang } from "@/i18n/lang";
 
@@ -372,7 +371,7 @@ export default async function ReturnsPage({
 
   return (
     <>
-      <Header lang={lang} />
+
 
       <main className="container py-10 space-y-10">
         {/* HERO - uguale stile home con logo */}
