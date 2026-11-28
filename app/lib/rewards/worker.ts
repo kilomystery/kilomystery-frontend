@@ -4,7 +4,7 @@ import { decrypt, digest, encrypt } from "./crypto";
 import { advanceClock, syncOrder } from "./ledger";
 import { changedOrders, readOrder } from "./shopify";
 import { mailButton, rewardsEmail, ticketReceipt } from "./mail";
-import { rewardsResendKey, sandboxRecipientAllowed } from "./environment";
+import { rewardsResendKey, sandboxRecipientAllowed, sandboxRun } from "./environment";
 import type { Config } from "./rules";
 
 export async function reconcile() {
@@ -92,7 +92,9 @@ async function makeMail(db: PoolClient, job: { kind: string; payload: Record<str
 async function dispatchEmail() {
   const key = rewardsResendKey();
   const from = process.env.REWARDS_EMAIL_FROM;
-  if (!flag("EMAIL") || !key || !from) return false;
+  const sandbox = sandboxRun();
+  if (sandbox && !flag("SANDBOX_EMAIL_CAPTURE")) return false;
+  if (!sandbox && (!flag("EMAIL") || !key || !from)) return false;
   const prepared = await transaction(async db => {
     const { rows: [job] } = await db.query(`SELECT * FROM rewards_outbox WHERE sent_at IS NULL AND discarded_at IS NULL
       AND retry_at<=now() ORDER BY retry_at,created_at LIMIT 1 FOR UPDATE SKIP LOCKED`);
@@ -103,10 +105,15 @@ async function dispatchEmail() {
     let mailCipher: string | undefined = job.payload.mailCipher;
     if (!expired && !mailCipher) {
       const mail = await makeMail(db, job);
-      if (mail && sandboxRecipientAllowed(mail.to)) mailCipher = encrypt(JSON.stringify({ ...mail, from }));
+      if (mail && sandboxRecipientAllowed(mail.to)) mailCipher = encrypt(JSON.stringify({ ...mail, from: from ?? "KiloMystery Rewards Sandbox <sandbox@example.test>" }));
     }
     if (expired || !mailCipher) {
       await db.query("UPDATE rewards_outbox SET discarded_at=now(),payload='{}'::jsonb WHERE id=$1", [job.id]);
+      return { discarded: true as const };
+    }
+    if (sandbox) {
+      await db.query(`UPDATE rewards_outbox SET discarded_at=now(),payload=$2 WHERE id=$1`,
+        [job.id, { sandboxCaptured: true, mailCipher }]);
       return { discarded: true as const };
     }
     // Persist both the retry lease and the exact request before committing a provider call.

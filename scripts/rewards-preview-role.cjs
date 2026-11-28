@@ -1,6 +1,9 @@
 const { Client, escapeLiteral } = require("pg");
 
-const role = "rewards_preview_runtime";
+const sandbox = process.env.REWARDS_SANDBOX_RUN === "true";
+const role = sandbox ? "rewards_sandbox_runtime" : "rewards_preview_runtime";
+const databaseName = sandbox ? "rewards_shopify_sandbox" : "rewards_preview";
+const expectedShop = sandbox ? process.env.REWARDS_DB_SHOP : null;
 const grants = {
   SELECT: [
     "admin_sessions", "assets", "audit", "campaigns", "customer_sessions", "environment",
@@ -16,13 +19,16 @@ const grants = {
 };
 
 async function provision() {
-  if (process.env.REWARDS_DB_ENV !== "preview" || process.env.REWARDS_DB_SHOP) {
+  if (process.env.REWARDS_DB_ENV !== "preview" || (sandbox ?
+      process.env.REWARDS_ENABLED !== "false" || !/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/.test(expectedShop || "") ||
+      expectedShop === "kilomystery.myshopify.com" || expectedShop !== process.env.REWARDS_PREVIEW_SHOP_DOMAIN :
+      process.env.REWARDS_DB_SHOP)) {
     throw new Error("preview_environment_required");
   }
   const connectionString = process.env.REWARDS_MIGRATION_URL;
   const url = new URL(connectionString);
   const local = ["127.0.0.1", "localhost"].includes(url.hostname);
-  if (url.pathname !== "/rewards_preview" || url.hostname.includes("-pooler.") ||
+  if (url.pathname !== "/" + databaseName || url.hostname.includes("-pooler.") ||
       (!local && url.searchParams.get("sslmode") !== "verify-full")) {
     throw new Error("direct_preview_connection_required");
   }
@@ -35,7 +41,7 @@ async function provision() {
     const { rows: [identity] } = await client.query(
       "SELECT environment, shop FROM public.rewards_environment WHERE singleton",
     );
-    if (identity?.environment !== "preview" || identity.shop !== null) {
+    if (identity?.environment !== "preview" || identity.shop !== expectedShop) {
       throw new Error("unlinked_preview_database_required");
     }
 
@@ -54,7 +60,7 @@ async function provision() {
     if (!privileges.restricted) throw new Error("unexpected_runtime_role_privileges");
 
     await client.query("REVOKE CREATE ON SCHEMA public FROM PUBLIC");
-    await client.query(`GRANT CONNECT ON DATABASE rewards_preview TO ${role}`);
+    await client.query(`GRANT CONNECT ON DATABASE ${databaseName} TO ${role}`);
     await client.query(`GRANT USAGE ON SCHEMA public TO ${role}`);
     await client.query(`GRANT USAGE ON SEQUENCE public.rewards_movements_id_seq, public.rewards_audit_id_seq TO ${role}`);
     for (const [privilege, tables] of Object.entries(grants)) {

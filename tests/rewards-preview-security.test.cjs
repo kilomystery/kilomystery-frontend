@@ -27,6 +27,11 @@ test("Preview uses Vercel Authentication, closes legacy writes and excludes the 
   Object.assign(process.env,{SHOPIFY_STORE_DOMAIN:"separate-fixture.myshopify.com",SHOPIFY_SHOP:"separate-fixture",
     REWARDS_PREVIEW_SHOP_DOMAIN:"separate-fixture.myshopify.com"});
   assert.equal(isSandbox(),true);
+  assert.equal(isLive(),false);
+  Object.assign(process.env,{REWARDS_ENABLED:"false",REWARDS_SANDBOX_RUN:"true",VERCEL_GIT_COMMIT_REF:"feature/kilomystery-rewards",
+    REWARDS_PREVIEW_DATABASE_URL:"postgresql://fixture@host.invalid/rewards_preview"});
+  assert.equal(isLive(),false);
+  process.env.REWARDS_PREVIEW_DATABASE_URL="postgresql://fixture@host.invalid/rewards_shopify_sandbox";
   assert.equal(isLive(),true);
   process.env.VERCEL_ENV = "production";
   assert.equal(isLive(),false);

@@ -418,6 +418,7 @@ export function RewardsAdmin() {
       <h3>Sincronizzazione Shopify</h3>
       <p>Ultima scansione completata {data.sync.last_success_at ? day(data.sync.last_success_at) : "—"} · Ultimo tentativo {data.sync.last_attempt_at ? day(data.sync.last_attempt_at) : "—"}</p>
       <p>{data.sync.pending} eventi in coda · {data.sync.errors} errori eventi · {data.sync.email_errors} errori email{data.sync.last_error ? " · Riconciliazione in errore" : ""}</p>
+      {data.sync.sandbox_email_captures > 0 && <p>{data.sync.sandbox_email_captures} email catturate nel sandbox senza invio</p>}
     </div>
     <RewardsTestEmail />
     <Details title="Vendite e avanzamento giornaliero">

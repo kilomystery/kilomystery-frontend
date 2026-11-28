@@ -256,7 +256,11 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
     await t.test("Flusso Shopify sandbox simulato: test order, annullamento e recupero senza webhook", async () => {
       await restart({config:{prizeLevels:defaultPrizeLevels,goalGrams:10_000_000,ticketMode:"combined_weight"}});
       Object.assign(process.env,{VERCEL_ENV:"preview",REWARDS_PREVIEW_SHOP_DOMAIN:process.env.SHOPIFY_STORE_DOMAIN,
-        REWARDS_SHOPIFY_ADMIN_TOKEN:"mock-dev-token",REWARDS_SHOPIFY_VARIANT_IDS:"true",REWARDS_EMAIL:"false"});
+        REWARDS_SHOPIFY_ADMIN_TOKEN:"mock-dev-token",REWARDS_SHOPIFY_VARIANT_IDS:"true",REWARDS_EMAIL:"false",
+        REWARDS_ENABLED:"false",REWARDS_SANDBOX_RUN:"true",VERCEL_GIT_COMMIT_REF:"feature/kilomystery-rewards",
+        REWARDS_PREVIEW_DATABASE_URL:"postgresql://fixture@host.invalid/rewards_shopify_sandbox",
+        REWARDS_SITE_URL:"https://rewards-sandbox.vercel.app",REWARDS_SANDBOX_EMAIL_CAPTURE:"true",
+        REWARDS_PREVIEW_EMAIL_ALLOWLIST:"sandbox@example.test"});
       const at = offset => date(offset).toISOString();
       const money = amount => ({shopMoney:{amount,currencyCode:"EUR"}});
       let cancelled=false;
@@ -294,6 +298,7 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
         await runWorker();
         assert.equal((await ledger()).grams,1000);
         assert.equal(ShopifyReads,2);
+        assert.equal((await db.query("SELECT count(*)::int AS n FROM rewards_outbox WHERE payload->>'sandboxCaptured'='true' AND sent_at IS NULL")).rows[0].n,1);
         global.fetch=fetchFixture;
         cancelled=true;
         assert.equal((await webhook.POST(rawRequest(621,"sandbox-cancel","orders/cancelled"))).status,202);
@@ -305,7 +310,10 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
       } finally {
         global.fetch=originalFetch;
         process.env.VERCEL_ENV="";
-        for(const name of ["REWARDS_PREVIEW_SHOP_DOMAIN","REWARDS_SHOPIFY_ADMIN_TOKEN","REWARDS_SHOPIFY_VARIANT_IDS","REWARDS_EMAIL"])
+        process.env.REWARDS_ENABLED="true";
+        process.env.REWARDS_SITE_URL=origin;
+        for(const name of ["REWARDS_PREVIEW_SHOP_DOMAIN","REWARDS_SHOPIFY_ADMIN_TOKEN","REWARDS_SHOPIFY_VARIANT_IDS","REWARDS_EMAIL",
+          "REWARDS_SANDBOX_RUN","REWARDS_PREVIEW_DATABASE_URL","REWARDS_SANDBOX_EMAIL_CAPTURE","REWARDS_PREVIEW_EMAIL_ALLOWLIST","VERCEL_GIT_COMMIT_REF"])
           delete process.env[name];
       }
     });

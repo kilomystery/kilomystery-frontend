@@ -136,6 +136,7 @@ export async function runCommand(command: z.infer<typeof adminCommand>) {
         const bodyQuery = await db.query(`SELECT jsonb_build_object(
           'schema',CASE WHEN $3::jsonb IS NOT NULL THEN 3 WHEN $2::jsonb IS NULL THEN 1 ELSE 2 END,
           'reconciliation',$3::jsonb,
+          'sourceEnvironment',(SELECT environment FROM rewards_environment WHERE singleton),
           'campaign',jsonb_build_object('id',c.id,'edition',c.edition,'grams',c.grams,'rules',c.config->'rules')
             || CASE WHEN $2::jsonb IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('finalPrize',$2::jsonb) END,
           'tickets',coalesce((SELECT jsonb_agg(jsonb_build_object('code',t.code,'orderId',t.shopify_id,
@@ -225,7 +226,8 @@ export async function adminOverview(id: string | null, search: string) {
     db.query(`SELECT watermark,last_success_at,last_attempt_at,last_error,
       (SELECT count(*)::int FROM rewards_events WHERE processed_at IS NULL) AS pending,
       (SELECT count(*)::int FROM rewards_events WHERE last_error IS NOT NULL) AS errors,
-      (SELECT count(*)::int FROM rewards_outbox WHERE last_error IS NOT NULL) AS email_errors FROM rewards_sync`),
+      (SELECT count(*)::int FROM rewards_outbox WHERE last_error IS NOT NULL) AS email_errors,
+      (SELECT count(*)::int FROM rewards_outbox WHERE payload->>'sandboxCaptured'='true') AS sandbox_email_captures FROM rewards_sync`),
     db.query<{ order_name: string; shopify_id: string; grams: number; paid_at: Date; return_pending: boolean; code: string | null; status: string; rule_version: string | null }>(`SELECT o.order_name,o.shopify_id,o.grams,o.paid_at,o.return_pending,t.code,t.status,t.rule_version FROM rewards_orders o
       LEFT JOIN rewards_tickets t USING (campaign_id,shopify_id) WHERE o.campaign_id=$1
       AND ($2='' OR lower(o.order_name)=lower($2) OR lower(o.order_name)=lower('#'||$2) OR o.email_key=$3 OR t.code=upper($2))

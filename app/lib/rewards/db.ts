@@ -1,5 +1,5 @@
 import { Pool, type PoolClient, type QueryResultRow } from "pg";
-import { flag, rewardsEnvironment } from "./environment";
+import { flag, rewardsEnvironment, sandboxRun } from "./environment";
 export { flag, isDemo, isLive } from "./environment";
 
 const environment = rewardsEnvironment();
@@ -8,6 +8,7 @@ let pool: Pool | undefined;
 function getPool() {
   const url = environment === "preview" ? process.env.REWARDS_PREVIEW_DATABASE_URL : process.env.REWARDS_DATABASE_URL;
   if (!url) throw new Error("Rewards database configuration missing");
+  if (environment === "preview" && flag("SANDBOX_RUN") && !sandboxRun()) throw new Error("Rewards sandbox isolation missing");
   if (environment !== "local" && !["verify-full","verify-ca"].includes(new URL(url).searchParams.get("sslmode") ?? "")) {
     throw new Error("Rewards remote PostgreSQL requires TLS certificate verification");
   }

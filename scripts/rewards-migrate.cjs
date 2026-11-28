@@ -15,6 +15,11 @@ async function migrate() {
   if (environment !== "local" && !["verify-full","verify-ca"].includes(new URL(connectionString).searchParams.get("sslmode"))) {
     throw new Error("La connessione remota richiede sslmode=verify-full o verify-ca");
   }
+  if (process.env.REWARDS_SANDBOX_RUN === "true" &&
+      (environment !== "preview" || process.env.REWARDS_ENABLED !== "false" || !shop ||
+       shop !== process.env.REWARDS_PREVIEW_SHOP_DOMAIN || new URL(connectionString).pathname !== "/rewards_shopify_sandbox")) {
+    throw new Error("La preview sandbox richiede il database dedicato e il relativo dev store");
+  }
   const client = new Client({ connectionString, connectionTimeoutMillis:8000 });
   await client.connect();
   try {

@@ -275,6 +275,10 @@ async function until(test, message) {
         await screenshot(`dashboard-${width}.jpg`,width,form);
       }
     }
+    await navigate("/it/rewards/admin/estrazione");
+    await until(()=>evaluate(`document.querySelector("iframe[title='Schermata dimostrativa di assegnazione']")?.srcdoc.includes("KM-••••-DEMO")`),"Schermata dimostrativa di assegnazione assente");
+    assert.equal(await evaluate(`document.querySelector("iframe").allowFullscreen`),true);
+    assert.match(await evaluate(`document.querySelector("iframe").srcdoc`),/Content-Security-Policy/);
     await navigate("/api/rewards/admin/test-email?sample=1");
     await until(()=>evaluate(`document.body.textContent.includes("DEMO-KM-5KG")`),"Anteprima email non caricata");
     for (const width of [320, 390, 1440]) {
