@@ -327,8 +327,8 @@ export default async function ShippingPage({
   const t = SHIPPING_COPY[lang] ?? SHIPPING_COPY.it;
   const today = new Date().toLocaleDateString(DATE_LOCALE[lang]);
 
-  const returnsHref = `/${lang}/returns`;
-  const termsHref = `/${lang}/terms`;
+  const returnsHref = `/${lang}/policy/returns`;
+  const termsHref = `/${lang}/policy/terms`;
   const contactHref = `/${lang}/contact`;
 
   return (

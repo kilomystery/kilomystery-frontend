@@ -681,8 +681,8 @@ export default function LiveTikTokPage({ params }: { params: { lang: string } })
   const ok = useMemo(() => canSubmit(form), [form]);
 
   const shippingHref = `/${lang}/shipping`;
-  const termsHref = `/${lang}/terms`;
-  const returnsHref = `/${lang}/returns`;
+  const termsHref = `/${lang}/policy/terms`;
+  const returnsHref = `/${lang}/policy/returns`;
 
   const onStartCheckout = useCallback(async () => {
     if (loading) return;

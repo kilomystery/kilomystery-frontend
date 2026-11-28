@@ -9,7 +9,7 @@ import {
   useCallback,
 } from "react";
 
-import { isRetiredVariant } from "@/app/config/shopifyProducts";
+import { COMMERCIAL_BOX_IDS, EXTRA_KG_ID, isRetiredVariant } from "@/app/config/shopifyProducts";
 
 export type Tier = "Standard" | "Premium";
 
@@ -35,6 +35,8 @@ type CartContextValue = {
   totalQty: number;
   subtotal: number;
   cartOpen: boolean;
+  retiredItemsRemoved: boolean;
+  dismissRetiredItemsNotice: () => void;
   openCart: () => void;
   closeCart: () => void;
 };
@@ -42,21 +44,23 @@ type CartContextValue = {
 const CartContext = createContext<CartContextValue | undefined>(undefined);
 
 const STORAGE_KEY = "km-cart-v1";
+const RETIRED_NOTICE_KEY = "km-cart-retired-notice";
 
 function hasMainProduct(items: CartItem[]) {
   return items.some((item) => item.isUpsell !== true);
 }
 
 function sanitizeCart(items: CartItem[]) {
-  if (!items.length) return items;
-  if (hasMainProduct(items)) return items;
-  return [];
+  if (!hasMainProduct(items)) return [];
+  if (items.some(item => COMMERCIAL_BOX_IDS.has(item.shopifyId))) return items;
+  return items.filter(item => item.shopifyId !== EXTRA_KG_ID);
 }
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
+  const [retiredItemsRemoved, setRetiredItemsRemoved] = useState(false);
 
   function normalize(data: any): CartItem {
     if (!data.shopifyId) {
@@ -99,23 +103,30 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (typeof window === "undefined") return;
     try {
+      setRetiredItemsRemoved(localStorage.getItem(RETIRED_NOTICE_KEY) === "1");
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return;
 
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
         const fixed: CartItem[] = [];
+        let removed = false;
 
         for (const it of parsed) {
           try {
             const item = normalize(it);
-            if (!isRetiredVariant(item.shopifyId)) fixed.push(item);
+            if (isRetiredVariant(item.shopifyId)) removed = true;
+            else fixed.push(item);
           } catch (e) {
             console.warn("Skip invalid cart item", it);
           }
         }
 
         setItems(sanitizeCart(fixed));
+        if (removed) {
+          setRetiredItemsRemoved(true);
+          localStorage.setItem(RETIRED_NOTICE_KEY, "1");
+        }
       }
     } catch (e) {
       console.error("Cart load error", e);
@@ -132,6 +143,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       console.error("Cart save error", e);
     }
   }, [hydrated, items]);
+
+  function dismissRetiredItemsNotice() {
+    setRetiredItemsRemoved(false);
+    try {
+      localStorage.removeItem(RETIRED_NOTICE_KEY);
+    } catch {
+      // The notice can always be dismissed for the current visit.
+    }
+  }
 
   function addItem(data: any) {
     const norm = normalize(data);
@@ -193,6 +213,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         subtotal,
         totalQty,
         cartOpen,
+        retiredItemsRemoved,
+        dismissRetiredItemsNotice,
         openCart: () => setCartOpen(true),
         closeCart: () => setCartOpen(false),
       }}

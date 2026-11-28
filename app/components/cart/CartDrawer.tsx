@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { trackAddToCart, trackRemoveFromCart } from "@/app/lib/tracking";
 import { useCart, type CartItem } from "./CartProvider";
+import { RetiredCartNotice } from "./RetiredCartNotice";
 import { ExtraKg, cartItemTitle } from "./ExtraKg";
 import styles from "./cart-drawer.module.css";
 
@@ -47,6 +48,7 @@ export function CartDrawer({ lang }: { lang: string }) {
         <button type="button" autoFocus aria-label="Chiudi carrello" onClick={closeCart}>×</button>
       </header>
       <div className={styles.body}>
+        {cartOpen && <RetiredCartNotice lang={lang} onCatalogClick={closeCart} />}
         {items.length ? <>
           <ul className={styles.lines}>{items.map(item => <li key={item.id}>
             <div><strong>{cartItemTitle(item)}</strong><p>{euro(Math.round(item.pricePerKg * item.weightKg * item.qty * 100))}</p></div>

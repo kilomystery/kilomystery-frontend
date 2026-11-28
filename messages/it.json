@@ -134,19 +134,19 @@
     },
     "returns": {
       "title": "Politica Resi",
-      "intro": "Le nostre box sono sigillate e vendute come prodotti mystery. Per questo i resi non sono previsti, salvo difetti, danni da trasporto o non conformità legale.",
+      "intro": "Per gli acquisti online dei consumatori il termine ordinario di recesso è di 14 giorni dalla consegna.",
       "sections": {
         "noReturns": {
-          "title": "Nessun reso per contenuto",
-          "body": "La natura mystery implica che il contenuto non è personalizzabile; non accettiamo resi per semplice insoddisfazione."
+          "title": "Diritto di recesso",
+          "body": "Per gli acquisti online dei consumatori il termine ordinario di recesso è di 14 giorni dalla consegna."
         },
         "defects": {
           "title": "Articoli difettosi o danneggiati",
-          "body": "Se la box arriva danneggiata o difettosa, contattaci entro 48 ore con foto e numero ordine. Valuteremo sostituzione o rimborso totale/parziale."
+          "body": "Se la box arriva danneggiata o difettosa, contattaci. Le foto, se disponibili, possono aiutare la verifica."
         },
         "process": {
           "title": "Come richiedere assistenza",
-          "body": "Scrivi a support@kilomistery.com indicando numero d’ordine, descrizione del problema e foto chiare del pacco e del contenuto."
+          "body": "Scrivi a sales@kilomystery.com."
         }
       }
     },

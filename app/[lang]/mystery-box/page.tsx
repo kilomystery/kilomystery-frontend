@@ -1,4 +1,5 @@
 // app/[lang]/mystery-box/page.tsx
+import { RETURNS_SUMMARY } from "@/app/lib/consumer-returns";
 import Header from "../../components/Header";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -91,7 +92,7 @@ const COPY: Record<
       },
       {
         q: "Posso fare il reso?",
-        a: "Le mystery box sono sigillate e vendute come “sorpresa”: di norma il reso non è previsto, perché il contenuto non è predeterminato. Leggi la policy completa nella pagina Resi.",
+        a: RETURNS_SUMMARY.it,
       },
       {
         q: "È un’idea regalo adatta?",
@@ -164,7 +165,7 @@ const COPY: Record<
       },
       {
         q: "Can I return it?",
-        a: "Mystery boxes are sealed surprise products; returns are typically not available. See Returns policy.",
+        a: RETURNS_SUMMARY.en,
       },
       {
         q: "Good gift idea?",

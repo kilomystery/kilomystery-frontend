@@ -83,7 +83,7 @@ test('Commercial checkout preserves live variant IDs and disables purchases in P
   process.env.SHOPIFY_STOREFRONT_TOKEN = 'checkout-fixture-token';
   const { POST } = require('../app/api/checkout/create/route.ts');
   const wasVercel = process.env.VERCEL_ENV;
-  const product = { shopifyId: SHOPIFY_VARIANTS.premium[5], quantity: 1, weightKg: 5, tier: 'Premium' };
+  const product = { shopifyId: SHOPIFY_VARIANTS.premium[5], qty: 1, weightKg: 5, tier: 'Premium' };
   const explorer = { shopifyId: EXPLORER_ID, qty: 1, weightKg: 16, tier: 'Premium' };
   const extra = { shopifyId: EXTRA_KG_ID, qty: 1, weightKg: 1, tier: 'Premium' };
   const checkout = items => POST(new Request('https://catalog.test/api/checkout/create', {
@@ -103,11 +103,13 @@ test('Commercial checkout preserves live variant IDs and disables purchases in P
     assert.equal((await checkout([product, { shopifyId: LEGACY_EXTRA_ID }])).status, 400);
     assert.equal((await checkout([extra])).status, 400);
     assert.equal(payload, undefined);
-    const result = await checkout([product, explorer, extra]);
-    assert.equal(result.status, 200);
-    assert.deepEqual(payload.variables.input.lines.map(line => line.merchandiseId),
-      [product, explorer, extra].map(item => `gid://shopify/ProductVariant/${item.shopifyId}`));
-    assert.doesNotMatch(JSON.stringify(payload.variables.input), /premium|standard|spinEligible|Bonus ruota/i);
+    for (const lines of [[product, extra], [explorer, extra], [product, explorer, extra]]) {
+      const result = await checkout(lines);
+      assert.equal(result.status, 200);
+      assert.deepEqual(payload.variables.input.lines.map(line => line.merchandiseId),
+        lines.map(item => `gid://shopify/ProductVariant/${item.shopifyId}`));
+      assert.doesNotMatch(JSON.stringify(payload.variables.input), /premium|standard|spinEligible|Bonus ruota|rewards|ticket/i);
+    }
   } finally {
     global.fetch = originalFetch;
     if (wasVercel === undefined) delete process.env.VERCEL_ENV;

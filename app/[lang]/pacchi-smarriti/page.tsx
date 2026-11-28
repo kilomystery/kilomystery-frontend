@@ -1,3 +1,4 @@
+import { RETURNS_SUMMARY } from "@/app/lib/consumer-returns";
 import Header from "../../components/Header";
 import { boxCollectionJsonLd } from "@/app/lib/box-structured-data";
 // app/[lang]/pacchi-smarriti/page.tsx
@@ -222,7 +223,7 @@ const COPY: Record<Lang, Copy> = {
       },
       {
         q: "Posso fare reso?",
-        a: "Trattandosi di prodotti a contenuto variabile/sorpresa, di norma il reso non è previsto. Consulta la policy Resi per i dettagli.",
+        a: RETURNS_SUMMARY.it,
       },
       {
         q: "Spedite con tracking?",
@@ -333,7 +334,7 @@ const COPY: Record<Lang, Copy> = {
       },
       {
         q: "Can I return it?",
-        a: "Surprise/variable-content formats typically aren’t returnable. Check the Returns policy for details.",
+        a: RETURNS_SUMMARY.en,
       },
       {
         q: "Do you ship with tracking?",
@@ -443,7 +444,7 @@ const COPY: Record<Lang, Copy> = {
       },
       {
         q: "¿Se puede devolver?",
-        a: "Los formatos sorpresa/variables normalmente no admiten devolución. Revisa la política de devoluciones.",
+        a: RETURNS_SUMMARY.es,
       },
       {
         q: "¿Envío con tracking?",
@@ -553,7 +554,7 @@ const COPY: Record<Lang, Copy> = {
       },
       {
         q: "Peut-on retourner ?",
-        a: "Les formats “surprise” ne sont généralement pas retournables. Voir la politique de retours.",
+        a: RETURNS_SUMMARY.fr,
       },
       {
         q: "Livraison avec suivi ?",
@@ -663,7 +664,7 @@ const COPY: Record<Lang, Copy> = {
       },
       {
         q: "Kann ich zurückgeben?",
-        a: "Surprise-/variabler Inhalt ist meist nicht rückgabefähig. Bitte Rückgabe-Policy prüfen.",
+        a: RETURNS_SUMMARY.de,
       },
       {
         q: "Versand mit Tracking?",

@@ -1,5 +1,6 @@
 "use client";
 
+import { RetiredCartNotice } from "@/app/components/cart/RetiredCartNotice";
 import Image from "next/image";
 import Header from "@/app/components/Header";
 import { ExtraKg, cartItemTitle } from "@/app/components/cart/ExtraKg";
@@ -247,6 +248,8 @@ export default function CartPage({ params }: { params: { lang: string } }) {
 
       <main className="container py-10 space-y-8">
         <h1 className="text-3xl font-extrabold mb-4">{t.title}</h1>
+
+        <RetiredCartNotice lang={lang} />
 
         {items.length === 0 ? (
           <p className="text-white/70">{t.empty}</p>

@@ -2,6 +2,7 @@
 
 /* eslint-disable react/no-unescaped-entities */
 
+import { RETURNS_SUMMARY } from "@/app/lib/consumer-returns";
 import { useMemo } from "react";
 import type { Lang } from "@/i18n/lang";
 
@@ -62,14 +63,11 @@ const FAQ_COPY: Record<Lang, { title: string; items: QA[] }> = {
         q: "Resi e rimborsi: come funziona?",
         a: (
           <>
-            Le box sono vendute come <b>mystery</b> sigillate: il reso non è previsto per
-            semplice cambio idea/mancato gradimento. Se il pacco arriva danneggiato,
-            contattaci entro <b>48h</b> con foto. Dettagli nella{" "}
-            <a className="underline" href="/it/policy/returns">policy resi</a>.
+            {RETURNS_SUMMARY.it}{" "}
+            <a className="underline" href="/it/policy/returns">Politica resi</a>.
           </>
         ),
-        aText:
-          "Le box mystery sigillate non prevedono reso per cambio idea. Se pacco danneggiato, contattaci entro 48h con foto. Dettagli su /it/policy/returns.",
+        aText: RETURNS_SUMMARY.it,
       },
     ],
   },
@@ -127,14 +125,11 @@ const FAQ_COPY: Record<Lang, { title: string; items: QA[] }> = {
         q: "Returns and refunds?",
         a: (
           <>
-            Boxes are sealed <b>mystery</b> products: returns aren’t available for “change
-            of mind”. If the parcel arrives damaged, contact us within <b>48h</b> with
-            photos. See{" "}
-            <a className="underline" href="/en/policy/returns">returns policy</a>.
+            {RETURNS_SUMMARY.en}{" "}
+            <a className="underline" href="/en/policy/returns">Returns policy</a>.
           </>
         ),
-        aText:
-          "Sealed mystery products: no returns for change of mind. Damaged parcel: contact within 48h with photos. Details on /en/policy/returns.",
+        aText: RETURNS_SUMMARY.en,
       },
     ],
   },

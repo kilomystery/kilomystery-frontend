@@ -3,6 +3,7 @@
 
 /* eslint-disable react/no-unescaped-entities */
 
+import { RETURNS_SUMMARY } from "@/app/lib/consumer-returns";
 import Header from "../../components/Header";
 import { cartOffers, useCartOffers } from "@/app/components/cart/ExtraKg";
 import { BoxQuantity } from "@/app/components/cart/BoxQuantity";
@@ -87,8 +88,7 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
 
 
     returnTitle: "Politica resi",
-    returnText:
-      "Le box sono vendute come mystery sigillate: il reso non è previsto per semplice mancato gradimento, perché il contenuto è per definizione non conosciuto in anticipo. In etichetta trovi peso, lotto e tracciabilità per la massima trasparenza.",
+    returnText: RETURNS_SUMMARY.it,
     returnCta: "Leggi la policy completa",
 
 
@@ -141,8 +141,7 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
 
 
     returnTitle: "Return policy",
-    returnText:
-      "Boxes are sold as sealed mystery boxes: returns are not provided for simple lack of satisfaction, because the content is not known in advance. The label includes weight, batch and traceability for full transparency.",
+    returnText: RETURNS_SUMMARY.en,
     returnCta: "Read the full policy",
 
 
@@ -195,8 +194,7 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
 
 
     returnTitle: "Política de devoluciones",
-    returnText:
-      "Las cajas se venden como mystery boxes precintadas: no se aceptan devoluciones por simple falta de satisfacción. En la etiqueta encontrarás peso, lote y trazabilidad para máxima transparencia.",
+    returnText: RETURNS_SUMMARY.es,
     returnCta: "Leer la política completa",
 
 
@@ -249,8 +247,7 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
 
 
     returnTitle: "Politique de retours",
-    returnText:
-      "Les box sont vendues scellées : aucun retour n’est accepté pour simple insatisfaction. L’étiquette inclut poids, lot et traçabilité pour une transparence totale.",
+    returnText: RETURNS_SUMMARY.fr,
     returnCta: "Lire la politique complète",
 
 
@@ -303,8 +300,7 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
 
 
     returnTitle: "Rückgabebedingungen",
-    returnText:
-      "Mystery Boxen sind versiegelt: Rückgaben bei Nichtgefallen sind ausgeschlossen. Das Etikett enthält Gewicht, Posten und Nachverfolgbarkeit.",
+    returnText: RETURNS_SUMMARY.de,
     returnCta: "Vollständige Richtlinien lesen",
 
 

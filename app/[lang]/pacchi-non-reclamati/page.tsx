@@ -1,3 +1,4 @@
+import { RETURNS_SUMMARY } from "@/app/lib/consumer-returns";
 import Header from "../../components/Header";
 import { boxCollectionJsonLd } from "@/app/lib/box-structured-data";
 import type { Metadata } from "next";
@@ -177,7 +178,7 @@ const COPY: Record<
       },
       {
         q: "Posso fare reso?",
-        a: "Di norma no, perché si tratta di un formato sorpresa a contenuto variabile. Controlla la policy Resi.",
+        a: RETURNS_SUMMARY.it,
       },
       {
         q: "C’è tracking?",
@@ -254,7 +255,7 @@ const COPY: Record<
       },
       {
         q: "Can I return it?",
-        a: "Usually no, because it is a surprise format with variable contents. Check the Returns policy.",
+        a: RETURNS_SUMMARY.en,
       },
       {
         q: "Do you provide tracking?",
@@ -330,7 +331,7 @@ const COPY: Record<
       },
       {
         q: "¿Puedo devolverlo?",
-        a: "Normalmente no, porque es un formato sorpresa. Consulta la política de devoluciones.",
+        a: RETURNS_SUMMARY.es,
       },
       {
         q: "¿Hay tracking?",
@@ -406,7 +407,7 @@ const COPY: Record<
       },
       {
         q: "Puis-je retourner ?",
-        a: "En général non, car il s’agit d’un format surprise. Voir la politique de retours.",
+        a: RETURNS_SUMMARY.fr,
       },
       {
         q: "Y a-t-il un suivi ?",
@@ -482,7 +483,7 @@ const COPY: Record<
       },
       {
         q: "Kann ich zurückgeben?",
-        a: "Meistens nein, da es sich um ein Überraschungsformat handelt. Siehe Rückgabe-Policy.",
+        a: RETURNS_SUMMARY.de,
       },
       {
         q: "Gibt es Tracking?",

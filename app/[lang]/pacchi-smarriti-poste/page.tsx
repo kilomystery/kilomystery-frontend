@@ -1,3 +1,4 @@
+import { RETURNS_SUMMARY } from "@/app/lib/consumer-returns";
 import Header from "../../components/Header";
 import { boxCollectionJsonLd } from "@/app/lib/box-structured-data";
 // app/[lang]/pacchi-smarriti-poste/page.tsx
@@ -197,7 +198,7 @@ const COPY: Record<
       },
       {
         q: "Posso fare reso?",
-        a: "Di norma no, perché è un formato sorpresa/variabile. Consulta la policy resi per i dettagli.",
+        a: RETURNS_SUMMARY.it,
       },
       {
         q: "C’è tracking?",
@@ -284,7 +285,7 @@ const COPY: Record<
       },
       {
         q: "Can I return it?",
-        a: "Typically no (surprise/variable-content). Check the Returns policy.",
+        a: RETURNS_SUMMARY.en,
       },
       {
         q: "Do you provide tracking?",
@@ -371,7 +372,7 @@ const COPY: Record<
       },
       {
         q: "¿Puedo devolverlo?",
-        a: "Normalmente no (formato sorpresa/variable). Consulta la política de devoluciones.",
+        a: RETURNS_SUMMARY.es,
       },
       {
         q: "¿Hay tracking?",
@@ -458,7 +459,7 @@ const COPY: Record<
       },
       {
         q: "Puis-je retourner ?",
-        a: "Généralement non (format surprise/variable). Voir la policy retours.",
+        a: RETURNS_SUMMARY.fr,
       },
       {
         q: "Tracking ?",
@@ -545,7 +546,7 @@ const COPY: Record<
       },
       {
         q: "Kann ich zurückgeben?",
-        a: "Meistens nein (Überraschungs-/variabler Inhalt). Rückgabe-Policy prüfen.",
+        a: RETURNS_SUMMARY.de,
       },
       {
         q: "Tracking?",

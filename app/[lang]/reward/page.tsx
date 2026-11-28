@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Lang, normalizeLang } from "@/i18n/lang";
 
-const WHEEL_LOCK_KEY = "km_wheel_can_play";
 
 type RewardOrder = {
   id: string;
@@ -27,16 +26,6 @@ export default function RewardPage({ params }: { params: { lang: string } }) {
   const sid = useMemo(() => {
     return searchParams?.get("sid") || "";
   }, [searchParams]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    try {
-      window.localStorage.removeItem(WHEEL_LOCK_KEY);
-    } catch (e) {
-      console.error("wheel lock reset error", e);
-    }
-  }, []);
 
   useEffect(() => {
     if (!sid) return;

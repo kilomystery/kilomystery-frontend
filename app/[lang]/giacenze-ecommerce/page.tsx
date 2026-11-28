@@ -1,3 +1,4 @@
+import { RETURNS_SUMMARY } from "@/app/lib/consumer-returns";
 import Header from "../../components/Header";
 import { boxCollectionJsonLd } from "@/app/lib/box-structured-data";
 import type { Metadata } from "next";
@@ -139,7 +140,7 @@ const COPY: Record<
       },
       {
         q: "Posso fare reso?",
-        a: "Di norma no, perché si tratta di un formato sorpresa. Consulta la policy Resi.",
+        a: RETURNS_SUMMARY.it,
       },
     ],
     finalTitle: "Vuoi provare box da giacenze ecommerce?",
@@ -206,7 +207,7 @@ const COPY: Record<
       },
       {
         q: "Can I return it?",
-        a: "Usually no, because it is a surprise format. Check the Returns policy.",
+        a: RETURNS_SUMMARY.en,
       },
     ],
     finalTitle: "Want to try ecommerce-overstock boxes?",
@@ -273,7 +274,7 @@ const COPY: Record<
       },
       {
         q: "¿Puedo devolverlo?",
-        a: "Normalmente no, porque es un formato sorpresa. Consulta la política de devoluciones.",
+        a: RETURNS_SUMMARY.es,
       },
     ],
     finalTitle: "¿Quieres probar cajas de stock ecommerce?",
@@ -340,7 +341,7 @@ const COPY: Record<
       },
       {
         q: "Puis-je retourner ?",
-        a: "En général non, car il s’agit d’un format surprise. Voir la politique de retours.",
+        a: RETURNS_SUMMARY.fr,
       },
     ],
     finalTitle: "Tu veux essayer des box de stocks ecommerce ?",
@@ -407,7 +408,7 @@ const COPY: Record<
       },
       {
         q: "Kann ich zurückgeben?",
-        a: "Meistens nein, da es sich um ein Überraschungsformat handelt. Siehe Rückgabe-Policy.",
+        a: RETURNS_SUMMARY.de,
       },
     ],
     finalTitle: "Möchtest du Boxen aus E-Commerce-Lagerbeständen testen?",
