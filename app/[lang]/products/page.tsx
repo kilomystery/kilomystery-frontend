@@ -415,7 +415,7 @@ function ExplorerCard({ lang, t }: { lang: Lang; t: CopyPerLang }) {
   }
 
   return (
-    <section className="space-y-4">
+    <section id="explorer-box" className="space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-2xl md:text-3xl font-extrabold flex items-center gap-2">
           <span className="text-amber-300">🚀</span>

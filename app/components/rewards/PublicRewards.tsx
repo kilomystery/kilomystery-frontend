@@ -2,19 +2,23 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
+import Image from "next/image";
+import { useReducedMotion } from "framer-motion";
 import type { PublicCampaign } from "@/app/lib/rewards/public";
 import { estimate, type Line } from "@/app/lib/rewards/rules";
 import { day, edition, kg, number, states } from "@/app/lib/rewards/format";
 import { trackRewards } from "@/app/lib/tracking";
-import styles from "./rewards.module.css";
+import { DEMO_REWARDS_STOPS } from "@/app/lib/rewards/demo-presentation";
+import base from "./rewards.module.css";
+import styles from "./campaign.module.css";
 
-type PublicState = { campaign: PublicCampaign | null; error: boolean; loaded: boolean };
-const RewardsContext = createContext<PublicState>({ campaign: null, error: false, loaded: false });
+type PublicState = { campaign: PublicCampaign | null; error: boolean; loaded: boolean; sample: number; selectSample: (value: number) => void };
+const RewardsContext = createContext<PublicState>({ campaign: null, error: false, loaded: false, sample: 0, selectSample: () => {} });
 export const useRewards = () => useContext(RewardsContext);
 
 export function RewardsProvider({ enabled, children }: { enabled: boolean; children: ReactNode }) {
-  const [value, setValue] = useState<PublicState>({ campaign: null, error: false, loaded: false });
+  const [value, setValue] = useState<Omit<PublicState, "sample" | "selectSample">>({ campaign: null, error: false, loaded: false })
+  const [sample, selectSample] = useState(0);
   useEffect(() => {
     if (!enabled) return;
     let request: AbortController | undefined;
@@ -41,7 +45,11 @@ export function RewardsProvider({ enabled, children }: { enabled: boolean; child
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [enabled]);
-  return <RewardsContext.Provider value={value}>{children}</RewardsContext.Provider>;
+  return <RewardsContext.Provider value={{ ...value, sample, selectSample }}>{children}</RewardsContext.Provider>;
+}
+
+function PhoneIcon() {
+  return <span className={styles.phoneIcon} aria-hidden="true" />;
 }
 
 export function RewardsAnnouncement({ lang }: { lang: string }) {
@@ -49,82 +57,166 @@ export function RewardsAnnouncement({ lang }: { lang: string }) {
   if (campaign?.state !== "active") return null;
   return <Link href={`/${lang}/rewards`} className={styles.announcement}
     onClick={() => !campaign.demo && trackRewards("CTA", campaign.edition)}>
-    {campaign.demo ? "Anteprima dimostrativa · " : ""}{campaign.title} {edition(campaign.edition)} · Scopri il premio in palio
+    <PhoneIcon />
+    <span><strong>{campaign.prize} in palio</strong><span className={styles.announcementName}> · Scopri KiloMystery Rewards</span>
+      {campaign.demo && <small> · Preview</small>}</span>
+    <span aria-hidden="true" className={styles.announcementArrow}>↗</span>
   </Link>;
 }
 
-function AnimatedKg({ grams }: { grams: number }) {
+export function RewardsHeroNote() {
+  const { campaign } = useRewards();
+  if (campaign?.state !== "active") return null;
+  return <a href="#rewards" className={styles.heroNote} onClick={() => !campaign.demo && trackRewards("CTA", campaign.edition)}>
+    <PhoneIcon />
+    <span>Acquista una Mystery Box e partecipa a <strong>{campaign.title}</strong>{campaign.demo && <small> · Preview</small>}</span>
+    <span aria-hidden="true">↘</span>
+  </a>;
+}
+
+export function AnimatedNumber({ value, format = number }: { value: number; format?: (value: number) => string }) {
   const reduced = useReducedMotion();
-  const [value, setValue] = useState(grams);
-  const current = useRef(grams);
+  const [display, setDisplay] = useState(value);
+  const current = useRef(value);
   useEffect(() => {
     const previous = current.current;
-    if (reduced || previous === grams) {
-      current.current = grams;
+    if (reduced || previous === value) {
+      current.current = value;
+      setDisplay(value);
       return;
     }
     let frame = 0;
     const start = performance.now();
     function tick(timestamp: number) {
-      const progress = Math.min(1, (timestamp - start) / 650);
-      current.current = Math.round(previous + (grams - previous) * progress);
-      setValue(current.current);
+      const progress = Math.min(1, Math.max(0, (timestamp - start) / 620));
+      current.current = Math.round(previous + (value - previous) * (1 - (1 - progress) ** 3));
+      setDisplay(current.current);
       if (progress < 1) frame = requestAnimationFrame(tick);
     }
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [grams, reduced]);
-  return <><span className="sr-only">{kg(grams)}</span><span aria-hidden="true">{kg(reduced ? grams : value)}</span></>;
+  }, [value, reduced]);
+  return <><span className="sr-only">{format(value)}</span><span aria-hidden="true">{format(reduced ? value : display)}</span></>;
+}
+
+export function PrizeScene({ campaign, miniature = false, priority = false }: { campaign: PublicCampaign; miniature?: boolean; priority?: boolean }) {
+  const scene = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+  const [paused, setPaused] = useState(false);
+  const images = campaign.images.slice(0, miniature ? 1 : 2);
+  function reset() {
+    scene.current?.style.setProperty("--pitch", "0deg");
+    scene.current?.style.setProperty("--yaw", "0deg");
+  }
+
+  return <div className={`${styles.scene} ${miniature ? styles.miniature : ""}`} ref={scene}
+    data-motion-paused={paused}
+    onPointerLeave={reset}
+    onPointerMove={event => {
+      if (miniature || reduced || paused || event.pointerType !== "mouse" || !scene.current) return;
+      const { left, top, width, height } = scene.current.getBoundingClientRect();
+      scene.current.style.setProperty("--yaw", `${(event.clientX - left - width / 2) * 8 / width}deg`);
+      scene.current.style.setProperty("--pitch", `${(height / 2 - event.clientY + top) * 8 / height}deg`);
+    }}>
+    <div className={styles.stageGlow} aria-hidden="true" />
+    <div className={styles.stageOrbit} aria-hidden="true" />
+    <div className={styles.stageFloor} aria-hidden="true" />
+    <div className={styles.stageTilt}>
+      <div className={`${styles.stageFloat} ${images.length > 1 ? styles.pair : ""}`}>
+        {images.length ? images.map((image, index) => <Image key={image} src={image} alt={index === 0 ? campaign.prize : `${campaign.prize}, vista aggiuntiva`}
+          width={620} height={740} sizes={miniature ? "160px" : "(max-width: 740px) 48vw, 480px"} unoptimized priority={priority && index === 0} />)
+          : <div className={styles.phonePlaceholder} aria-hidden="true">
+            <div className={styles.phoneBack} />
+            <div className={styles.phoneFront}><div className={styles.phoneGlass}><span>KM</span></div></div>
+          </div>}
+      </div>
+    </div>
+    {!miniature && <div className={styles.stageLabel}>
+      <span>EDIZIONE {edition(campaign.edition)}</span>
+      {!images.length && <span className={styles.placeholderTag}>Visual segnaposto</span>}
+      <button type="button" className={styles.pauseMotion} aria-label={paused ? "Riprendi movimento del premio" : "Metti in pausa il movimento del premio"}
+        onClick={() => { reset(); setPaused(!paused); }}>{paused ? "▶" : "Ⅱ"}</button>
+    </div>}
+  </div>;
+}
+
+function CampaignProgress({ campaign, unavailable }: { campaign: PublicCampaign; unavailable: boolean }) {
+  return <div className={styles.progressCard}>
+    <div className={styles.progressStatus}><span aria-hidden="true" />{states[campaign.state]}</div>
+    {unavailable ? <p role="status">Aggiornamento del contatore temporaneamente non disponibile.</p> :
+      campaign.grams !== null && campaign.percent !== null && campaign.remaining !== null && <>
+        <div className={styles.progressNumbers}>
+          <div><strong><AnimatedNumber value={campaign.grams} format={kg} /></strong><span> / {kg(campaign.goal)} kg</span></div>
+          <span>{number(campaign.percent)}% <span className={styles.completed}>completato</span></span>
+        </div>
+        <div className={styles.track} role="progressbar" aria-label="Obiettivo Rewards" aria-valuemin={0} aria-valuemax={100}
+          aria-valuenow={campaign.percent} aria-valuetext={`${kg(campaign.grams)} kg su ${kg(campaign.goal)} kg`}>
+          <span className={styles.trackFill} style={{ width: `${campaign.percent}%` }} />
+          {[25, 50, 75].map(mark => <span className={styles.trackMark} aria-hidden="true" key={mark} style={{ left: `${mark}%` }} />)}
+        </div>
+        <ul className={styles.milestones} aria-label="Soglie dell’obiettivo">
+          {[25, 50, 75, 100].map(mark => <li key={mark} title={`${mark}% · ${kg(campaign.goal * mark / 100)} kg`}>
+            <span aria-hidden="true">{mark}%</span><span className="sr-only">{mark}% dell’obiettivo, {kg(campaign.goal * mark / 100)} kg</span>
+          </li>)}
+        </ul>
+        <p className={styles.remaining}>{campaign.remaining > 0 ? `Mancano ${kg(campaign.remaining)} kg all’obiettivo.` : "Obiettivo raggiunto."}</p>
+      </>}
+    <div className={styles.progressMeta}>
+      {campaign.state === "scheduled" && campaign.starts && <span>Apertura <time dateTime={campaign.starts}>{day(campaign.starts)}</time></span>}
+      {campaign.ends && <span>Chiusura massima <time dateTime={campaign.ends}>{day(campaign.ends)}</time></span>}
+      {!unavailable && campaign.updated && campaign.grams !== null && <span>Aggiornato <time dateTime={campaign.updated}>{day(campaign.updated)}</time></span>}
+      {campaign.simulation && !campaign.ends && <span>Scadenza da confermare</span>}
+    </div>
+  </div>;
 }
 
 export function RewardsPanel({ lang, landing = false, initial, failed = false }: {
   lang: string; landing?: boolean; initial?: PublicCampaign | null; failed?: boolean;
 }) {
-  const { campaign: current, error, loaded } = useRewards();
-  const campaign = loaded ? current : initial;
-  const unavailable = error || (failed && !current);
-  const reduced = useReducedMotion();
-  if (!campaign) return unavailable ? <p className={styles.section} role="status">Aggiornamento Rewards temporaneamente non disponibile.</p> : null;
-  if (!landing && campaign.state !== "active") return null;
+  const { campaign: live, error, loaded, sample, selectSample } = useRewards();
+  const source = loaded ? live : initial;
+  const unavailable = error || (failed && !live);
+  if (!source) return unavailable ? <p className={base.section} role="status">Aggiornamento Rewards temporaneamente non disponibile.</p> : null;
+  if (!landing && source.state !== "active") return null;
+  const campaign: PublicCampaign = source.simulation ? {
+    ...source, grams: sample, remaining: Math.max(0, source.goal - sample), percent: Math.min(100, sample / source.goal * 100),
+    state: sample >= source.goal ? "goal_reached" : source.state,
+  } : source;
   const Heading = landing ? "h1" : "h2";
-  const href = landing ? `/${lang}#prodotti` : "#prodotti";
-  const tracked = (action: "CTA" | "Rules") => {
+  const headingId = landing ? "rewards-title" : "home-rewards-title";
+  const rules = campaign.rules.url;
+  const track = (action: "CTA" | "Rules") => {
     if (!campaign.demo) trackRewards(action, campaign.edition);
   };
-  return <motion.section className={styles.section} aria-labelledby={landing ? "rewards-title" : "home-rewards-title"}
-    initial={landing || reduced ? false : { opacity: .75, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .2 }}>
-    {campaign.demo && <p className={styles.demo}>Anteprima riservata. Dati di collaudo.</p>}
-    <div className={`${styles.panel} ${campaign.images.length ? styles.withImage : ""}`}>
-      <div>
-        <p className={styles.kicker}>{campaign.title} {edition(campaign.edition)} · {states[campaign.state]}</p>
-        <Heading id={landing ? "rewards-title" : "home-rewards-title"}>{kg(campaign.goal)} kg. {campaign.prize}. {campaign.winners === 1 ? "Un vincitore." : `${campaign.winners} vincitori.`}</Heading>
-        {campaign.description && <p className={styles.copy}>{campaign.description}</p>}
-        {unavailable ? <p role="status">Aggiornamento del contatore temporaneamente non disponibile.</p> : campaign.grams != null && campaign.percent != null && campaign.remaining != null && (
-          <div className={styles.counter}>
-            <strong><AnimatedKg grams={campaign.grams} /> / {kg(campaign.goal)} kg</strong>
-            <div className={styles.progress} role="progressbar" aria-label="Obiettivo Rewards" aria-valuemin={0} aria-valuemax={100} aria-valuenow={campaign.percent}>
-              <span style={{ width: `${campaign.percent}%` }} />
-            </div>
-            <span>{number(campaign.percent)}% completato · {kg(campaign.remaining)} kg mancanti</span>
-          </div>
-        )}
-        <div className={styles.meta}>
-          {campaign.state === "scheduled" && campaign.starts && <span>Apertura <time dateTime={campaign.starts}>{day(campaign.starts)}</time></span>}
-          {campaign.ends && <span>Chiusura massima <time dateTime={campaign.ends}>{day(campaign.ends)}</time></span>}
-          {!unavailable && campaign.updated && campaign.grams != null && <span>Aggiornato <time dateTime={campaign.updated}>{day(campaign.updated)}</time></span>}
-        </div>
-        <div className={styles.actions}>
-          <Link className={styles.cta} href={href} onClick={() => tracked("CTA")}>Acquista le Mystery Box <span aria-hidden="true">&nbsp;↗</span></Link>
-          {!landing && <Link className={styles.link} href={`/${lang}/rewards`} onClick={() => tracked("CTA")}>Scopri Rewards</Link>}
-          {campaign.rules.url && <a className={styles.link} href={campaign.rules.url} onClick={() => tracked("Rules")}>Regolamento</a>}
+  const description = campaign.description ||
+    `Le Mystery Box idonee acquistate online ti danno ticket digitali. La partecipazione si chiude a ${kg(campaign.goal)} kg venduti o alla scadenza prevista dal regolamento.`;
+
+  return <section id={landing ? undefined : "rewards"} className={`${styles.promo} ${landing ? styles.landingHero : styles.homePromo}`} aria-labelledby={headingId}>
+    <div className={styles.promoInner}>
+      <div className={styles.promoHeading}>
+        <p className={styles.eyebrow}>{campaign.title} <span>—</span> Edizione {edition(campaign.edition)}</p>
+        {campaign.demo && <p className={styles.demoLabel}>{campaign.simulation ? "Simulazione · Condizioni dimostrative" : "Preview riservata · Collaudo"}</p>}
+        <Heading id={headingId}>{source.state === "active" ? "La prossima sorpresa" : "KiloMystery Rewards"}{source.state === "active" && <em>potrebbe essere tua.</em>}</Heading>
+        <p className={styles.prizeTitle}>{source.state === "active" ? "In palio" : "Premio dell’edizione"} <strong>{campaign.prize}</strong></p>
+      </div>
+      <PrizeScene campaign={campaign} priority={landing} />
+      <div className={styles.promoDetails}>
+        <p className={styles.lead}>{description}</p>
+        <CampaignProgress campaign={campaign} unavailable={unavailable} />
+        <div className={styles.promoActions}>
+          <Link className={styles.button} href={landing ? "#mystery-box" : "#prodotti"} onClick={() => track("CTA")}>Scegli la tua Mystery Box <span aria-hidden="true">↗</span></Link>
+          <Link className={styles.textLink} href={landing ? "#come-partecipare" : `/${lang}/rewards#come-partecipare`} onClick={() => track("CTA")}>Scopri come partecipare <span aria-hidden="true">↘</span></Link>
+          {rules ? <a className={styles.rulesLink} href={rules} onClick={() => track("Rules")}>Regolamento</a> :
+            campaign.simulation ? <span className={styles.rulesLink}>Regolamento da approvare</span> : null}
         </div>
       </div>
-      {campaign.images[0] && <div className={styles.visual}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={campaign.images[0]} alt={campaign.prize} loading={landing ? "eager" : "lazy"} decoding="async" />
-      </div>}
     </div>
-  </motion.section>;
+    {campaign.simulation && <fieldset className={styles.simulator}>
+      <legend>Simula l’avanzamento</legend>
+      {DEMO_REWARDS_STOPS.map(value => <button key={value} type="button" aria-pressed={sample === value}
+        onClick={() => selectSample(value)}>{kg(value)} kg</button>)}
+    </fieldset>}
+  </section>;
 }
 
 export function RewardsEstimate({ lines, lang }: { lines: Line[]; lang: string }) {
@@ -132,10 +224,21 @@ export function RewardsEstimate({ lines, lang }: { lines: Line[]; lang: string }
   if (error || campaign?.state !== "active" || !campaign.ticketMode) return null;
   const result = estimate(campaign, lines);
   if (!result.grams) return null;
-  return <p className={styles.estimate}>
-    {campaign.demo ? "Demo · " : ""}<Link className={styles.link} href={`/${lang}/rewards`} onClick={() => !campaign.demo && trackRewards("EligibleVariant", campaign.edition)}>Rewards</Link>
-    {" · "}{result.tickets} partecipazioni stimate · {kg(result.grams)} kg conteggiabili
-  </p>;
+  const follow = (action: "Rules" | "EligibleVariant") => {
+    if (!campaign.demo) trackRewards(action, campaign.edition);
+  };
+  return <aside className={styles.rewardSummary} aria-label="Partecipazioni stimate">
+    <div className={styles.rewardThumb}>
+      {campaign.images[0] ? <Image src={campaign.images[0]} alt="" width={58} height={72} loading="lazy" unoptimized /> : <PhoneIcon />}
+    </div>
+    <div>
+      <p className={styles.eyebrow}>{campaign.title}{campaign.demo && " · Demo"}</p>
+      <p className={styles.rewardSummaryCount} aria-live="polite"><strong><AnimatedNumber value={result.tickets} /></strong> partecipazioni stimate <span>· {kg(result.grams)} kg conteggiabili</span></p>
+      <p>{campaign.prize} in palio <span aria-hidden="true">·</span>{" "}
+        {campaign.rules.url ? <a href={campaign.rules.url} onClick={() => follow("Rules")}>Regolamento</a> :
+          <Link href={`/${lang}/rewards#faq-rewards`} onClick={() => follow("EligibleVariant")}>Condizioni</Link>}</p>
+    </div>
+  </aside>;
 }
 
 export function RewardsLandingTracking({ campaign }: { campaign: PublicCampaign }) {
@@ -155,11 +258,11 @@ export function RewardsLandingTracking({ campaign }: { campaign: PublicCampaign 
 }
 
 export function RewardsTrackedDetails({ campaign, children }: { campaign: PublicCampaign; children: ReactNode }) {
-  return <details className={styles.details} onToggle={event => {
+  return <details className={base.details} onToggle={event => {
     if (event.currentTarget.open && !campaign.demo) trackRewards("TicketTable", campaign.edition);
   }}><summary>Tabella kg e partecipazioni</summary>{children}</details>;
 }
 
 export function RewardsFinalCTA({ campaign, lang }: { campaign: PublicCampaign; lang: string }) {
-  return <Link href={`/${lang}#prodotti`} className={styles.cta} onClick={() => !campaign.demo && trackRewards("CTA", campaign.edition)}>Scegli la tua Mystery Box</Link>;
+  return <Link href={`/${lang}#prodotti`} className={styles.button} onClick={() => !campaign.demo && trackRewards("CTA", campaign.edition)}>Scegli la tua Mystery Box</Link>;
 }

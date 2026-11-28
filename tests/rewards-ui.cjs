@@ -1,6 +1,6 @@
 // Runs against npm run rewards:preview. Catalog, checkout and email providers are isolated.
 const assert = require("node:assert/strict");
-const { mkdtempSync, rmSync } = require("node:fs");
+const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = require("node:fs");
 const { spawn } = require("node:child_process");
 const os = require("node:os");
 const path = require("node:path");
@@ -57,6 +57,23 @@ async function until(test, message) {
       return data.result.value;
     };
     const navigate=pathname=>call("Page.navigate",{url:origin+pathname});
+    const viewport=(width,height,mobile)=>call("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile});
+    const reduced=value=>call("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value}]});
+    const clickText=(selector,text)=>evaluate(`[...document.querySelectorAll(${JSON.stringify(selector)})].find(node=>node.textContent.trim()===${JSON.stringify(text)}).click()`);
+    async function screenshot(name, width, homepage) {
+      const dir=process.env.REWARDS_SCREENSHOTS_DIR;
+      if (!dir) return;
+      mkdirSync(dir,{recursive:true});
+      await evaluate(`(async()=>{
+        for (const img of document.querySelectorAll('main img, #rewards img')) img.loading='eager';
+        await Promise.race([Promise.all([...document.images].map(img=>img.decode().catch(()=>{}))),new Promise(resolve=>setTimeout(resolve,4500))]);
+        window.scrollTo(0,0);
+      })()`);
+      const height=await evaluate(homepage ? `Math.ceil(document.querySelector('#rewards').getBoundingClientRect().bottom)` :
+        `Math.ceil(document.querySelector('main').getBoundingClientRect().bottom)`);
+      const {data}=await call("Page.captureScreenshot",{format:"jpeg",quality:89,captureBeyondViewport:true,fromSurface:true,clip:{x:0,y:0,width,height,scale:1}});
+      writeFileSync(path.join(dir,name),Buffer.from(data,"base64"));
+    }
     await call("Page.enable");
     await call("Runtime.enable");
     await call("Fetch.enable",{patterns:[{urlPattern:"*/api/checkout/create*"},{urlPattern:"*/api/rewards/campaign*"}]});
@@ -85,11 +102,68 @@ async function until(test, message) {
     assert.equal(requests[0].items[0].shopifyId,"52045370458450");
     assert.equal(requests[0].items.length,1);
     assert.equal(requests[0].items[0].qty,2);
-    await until(()=>evaluate(`document.querySelector("#rewards-title")?.textContent.includes("Premio dimostrativo")`),"Checkout dimostrativo non terminato");
-    assert.equal(await evaluate(`document.querySelectorAll("video").length`),2);
+    await until(()=>evaluate(`document.querySelector("#rewards-title")?.closest("section")?.textContent.includes("iPhone 18 Pro")`),"Checkout dimostrativo non terminato");
+    assert.equal(await evaluate(`document.querySelectorAll("video").length`),0);
+    await until(()=>evaluate(`document.querySelector("#selettore-ticket")?.textContent.includes("Prezzo di collaudo")`),"Prezzo della fixture non disponibile");
+    for (const width of [360,390,430,768,1440]) {
+      await viewport(width,width < 768 ? 844 : 1000,width < 768);
+      assert.equal(await evaluate(`document.documentElement.scrollWidth <= innerWidth`),true,`Overflow a ${width}px`);
+    }
+    await viewport(390,844,true);
+    assert.equal(await evaluate(`document.querySelector('a[href="#mystery-box"]').getBoundingClientRect().bottom < innerHeight`),true);
+    await clickText('fieldset button[aria-pressed]',"1.387 kg");
+    await until(()=>evaluate(`document.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')==="69.35"`),"Avanzamento 69,35% assente");
+    assert.equal(await evaluate(`document.querySelector('[role="progressbar"]').getAttribute('aria-valuetext')`),"1.387 kg su 2.000 kg");
+    await clickText('fieldset button[aria-pressed]',"2.000 kg");
+    await until(()=>evaluate(`document.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')==="100"`),"Obiettivo simulato assente");
+    await clickText('fieldset button[aria-pressed]',"500 kg");
+    await until(()=>evaluate(`document.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')==="25"`),"Diminuzione del valore non mostrata");
+    const liveDemo = await (await fetch(origin+"/api/rewards/campaign")).json();
+    assert.equal(liveDemo.campaign.grams,0);
+    await clickText("#selettore-ticket fieldset button","5 kg");
+    await clickText("#selettore-ticket fieldset button","Premium");
+    await until(()=>evaluate(`document.querySelector("#selettore-ticket").textContent.includes("Premium 5 kg") && document.querySelector("#selettore-ticket").textContent.includes("95,00")`),"Variante Premium o prezzo non aggiornati");
+    await evaluate(`[...document.querySelectorAll("#selettore-ticket button")].find(node=>node.textContent.includes("Aggiungi al carrello")).click()`);
+    await until(()=>evaluate(`document.querySelector("#selettore-ticket [role=status]")?.textContent.includes("aggiunta")`),"Selettore non aggiunge la variante");
+    assert.equal(await evaluate(`JSON.parse(localStorage.getItem("km-cart-v1")).some(item=>item.shopifyId==="52045402669394")`),true);
+    await clickText("#selettore-ticket fieldset button","Explorer 15+1 kg");
+    await until(()=>evaluate(`document.querySelector("#selettore-ticket").textContent.includes("50ticket digitali") || document.querySelector("#selettore-ticket").textContent.includes("50 ticket digitali")`),"Stima Explorer assente");
+    const reels='button[aria-label^="Riproduci Unboxing"]';
+    assert.equal(await evaluate(`document.querySelectorAll('${reels}').length`),2);
+    await evaluate(`document.querySelectorAll('${reels}')[0].click()`);
+    await until(()=>evaluate(`document.querySelectorAll("main video").length===1`),"Video non attivato");
+    await evaluate(`document.querySelector('${reels}').click()`);
+    await until(()=>evaluate(`document.querySelectorAll("main video").length===1 && document.querySelector("main video").getAttribute("aria-label").includes("3kg")`),"Secondo video non sostituisce il primo");
+    await evaluate(`document.querySelector("#faq-rewards summary").focus();`);
+    await until(()=>evaluate(`document.activeElement === document.querySelector("#faq-rewards summary")`),"Focus FAQ assente");
+    await call("Input.dispatchKeyEvent",{type:"keyDown",key:"Enter",code:"Enter",windowsVirtualKeyCode:13,text:"\r"});
+    await call("Input.dispatchKeyEvent",{type:"keyUp",key:"Enter",code:"Enter",windowsVirtualKeyCode:13});
+    await until(()=>evaluate(`document.querySelector("#faq-rewards details").open`),"FAQ non utilizzabile da tastiera");
     const meta=await evaluate(`document.querySelector('meta[name="robots"]').content`);
     assert.match(meta,/noindex/);
     console.log("PASS mobile, reduced motion, variante, carrello, checkout simulato e landing Rewards.");
+
+    await reduced("no-preference");
+    assert.notEqual(await evaluate(`getComputedStyle(document.querySelector('[role="progressbar"] span')).transitionDuration`),"0s");
+    assert.match(await evaluate(`getComputedStyle(document.querySelector('[class*="stageFloat"]')).animationDuration`),/6s/);
+    if (process.env.REWARDS_SCREENSHOTS_DIR) {
+      await evaluate('localStorage.removeItem("km-cart-v1")');
+      for (const [width,height,mobile,label] of [[1440,1000,false,"desktop"],[390,844,true,"mobile"]]) {
+        await viewport(width,height,mobile);
+        await reduced("reduce");
+        for (const [route,pageName,home] of [["/it","homepage",true],["/it/rewards","landing",false]]) {
+          await navigate(route);
+          await until(()=>evaluate(`location.pathname === ${JSON.stringify(route)} &&
+            document.querySelector(${JSON.stringify(home ? "#home-rewards-title" : "#rewards-title")}) &&
+            document.querySelector('[role=progressbar]') &&
+            (${home} || document.querySelector("#selettore-ticket")?.textContent.includes("Prezzo di collaudo")) &&
+            [...document.querySelectorAll("fieldset button")].some(button=>button.textContent.trim()==="1.387 kg")`),"Anteprima screenshot non pronta");
+          await clickText('fieldset button[aria-pressed]',"1.387 kg");
+          await until(()=>evaluate(`document.querySelector('[role=progressbar]').getAttribute("aria-valuenow")==="69.35"`),"Contatore screenshot non pronto");
+          await screenshot(`${pageName}-${label}.jpg`,width,home);
+        }
+      }
+    }
 
     availability="error";
     await navigate("/it/rewards");

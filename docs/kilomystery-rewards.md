@@ -109,6 +109,28 @@ Costi ricorrenti da verificare con i fornitori in base a traffico e volume email
 - [Servizio ufficiale PREMA](https://www.impresainungiorno.gov.it/web/l-impresa-e-la-pa-centrale/ministero-dello-sviluppo-economico/-/asset_publisher/N59juPsE4LhQ/content/servizio-prema-gestione-concorsi-e-manifestazioni-a-premio)
 - [Camera di commercio, informazioni e FAQ sui concorsi](https://www.tb.camcom.gov.it/content/11129/Regolazion/Tutela-del/Premio/Informazioni_manifestazioni_premio.html)
 
+## Presentazione Rewards fase 3
+
+L’immagine ufficiale si carica da **Dashboard Rewards → Configurazione e pubblicazione → Immagine premio → Salva bozza**. Caricare come primo file la vista principale e poi, se disponibile, la vista posteriore. Usare WebP o PNG trasparente, con margini simili per entrambe le viste, e asset autorizzati del modello effettivo.
+
+Per vedere le foto nella sola simulazione senza pubblicare la bozza, impostare `REWARDS_PREVIEW_PRIZE_IMAGES` nelle variabili Preview del branch. Il valore è un array JSON con al massimo due URL HTTPS di immagini autorizzate e accessibili al browser. In assenza di immagini compare un segnaposto esplicitamente etichettato. Le cinque simulazioni sono memorizzate solo nello stato della pagina. La demo Vercel non legge prezzi dal negozio ufficiale. In modalità integrata, il selettore usa i prezzi in EUR restituiti da Shopify per le varianti aderenti e li verifica prima di aggiungere una box al carrello.
+
+Per gestire i video senza cambiare codice, pubblicare un file JSON su uno storage autorizzato e impostare il suo URL HTTPS in `REWARDS_EDITORIAL_FEED`. Aggiornare il file per ordinare, aggiungere o sostituire i contenuti. L’app lo aggiorna nella cache ogni cinque minuti e riusa i due unboxing esistenti se il feed non è disponibile o valido. Usare solo riprese e testimonianze autorizzate. I video partono su richiesta e il player attivo sostituisce il precedente.
+
+```json
+[
+  {
+    "id": "preparazione-ordini",
+    "title": "Preparazione ordini KiloMystery",
+    "src": "https://assets.example/preparazione.mp4",
+    "poster": "https://assets.example/preparazione.webp",
+    "captions": "https://assets.example/preparazione-it.vtt"
+  }
+]
+```
+
+Usare poster verticali 9:16 e, per le riprese con dialogo, aggiungere i sottotitoli WebVTT. Pubblicare eventuali video di consegna del premio soltanto dopo l’assegnazione e con il consenso alla diffusione.
+
 ## File modificati
 
 - `.env.example`

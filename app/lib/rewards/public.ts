@@ -1,4 +1,5 @@
 import { database, flag, isDemo, isLive } from "./db";
+import { demoPrizeImages, REWARDS_DEMO_CAMPAIGN } from "./demo-presentation";
 import { isSandbox } from "./environment";
 import type { Campaign, Config, State } from "./rules";
 
@@ -7,7 +8,7 @@ export type PublicCampaign = {
   goal: number; grams: number | null; remaining: number | null; percent: number | null;
   starts: string | null; ends: string | null; updated: string; rules: { version: string; url: string };
   ticketMode: Config["ticketMode"]; variants: Config["variants"]; ticketTable: Config["ticketTable"];
-  ticketAccess: boolean; demo: boolean;
+  ticketAccess: boolean; demo: boolean; simulation?: boolean;
 };
 export type History = { edition: number; prize: string; awarded: string; winnerNames: string[] };
 export const publicAvailable = () => isDemo() || isLive() && flag("PUBLISH");
@@ -32,20 +33,8 @@ export function publicView(row: Campaign, options: { counter: boolean; tickets: 
   };
 }
 
-const demo: PublicCampaign = {
-  edition: 1, state: "active", title: "KiloMystery Rewards", description: "Anteprima del programma legato agli acquisti delle Mystery Box online.",
-  prize: "Premio dimostrativo", winners: 1, images: [], goal: 2_000_000,
-  grams: 0, remaining: 2_000_000, percent: 0, updated: "", starts: null, ends: null,
-  rules: { version: "", url: "" }, ticketMode: "per_box",
-  variants: {
-    "52045370360146": { label: "Standard 1 kg", grams: 1000, ticketKey: "1000" },
-    "52045370458450": { label: "Standard 5 kg", grams: 5000, ticketKey: "5000" },
-    "52089141363026": { label: "Explorer 15+1 kg", grams: 15000, bonusGrams: 1000, ticketKey: "explorer" },
-  }, ticketTable: { "1000": 1, "5000": 10, explorer: 50 }, ticketAccess: false, demo: true,
-};
-
 export async function getPublicCampaign() {
-  if (isDemo()) return demo;
+  if (isDemo()) return { ...REWARDS_DEMO_CAMPAIGN, images: demoPrizeImages(process.env.REWARDS_PREVIEW_PRIZE_IMAGES) };
   if (!publicAvailable()) return null;
   const { rows: [row] } = await database().query<Campaign>(`SELECT * FROM rewards_campaigns
     WHERE authorized_at IS NOT NULL AND state NOT IN ('draft','archived')
