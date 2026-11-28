@@ -185,6 +185,9 @@ export function RewardsPanel({ lang, landing = false, initial, failed = false }:
   const Heading = landing ? "h1" : "h2";
   const headingId = landing ? "rewards-title" : "home-rewards-title";
   const rules = campaign.rules.url;
+  const hasSelector = source.state === "active" && !!source.ticketMode && Object.keys(source.variants).length > 0;
+  const purchaseTarget = hasSelector ? "#mystery-box" : `/${lang}#prodotti`;
+  const purchaseHref = landing ? purchaseTarget : "#prodotti";
   const track = (action: "CTA" | "Rules") => {
     if (!campaign.demo) trackRewards(action, campaign.edition);
   };
@@ -204,7 +207,7 @@ export function RewardsPanel({ lang, landing = false, initial, failed = false }:
         <p className={styles.lead}>{description}</p>
         <CampaignProgress campaign={campaign} unavailable={unavailable} />
         <div className={styles.promoActions}>
-          <Link className={styles.button} href={landing ? "#mystery-box" : "#prodotti"} onClick={() => track("CTA")}>Scegli la tua Mystery Box <span aria-hidden="true">↗</span></Link>
+          <Link className={styles.button} href={purchaseHref} onClick={() => track("CTA")}>Scegli la tua Mystery Box <span aria-hidden="true">↗</span></Link>
           <Link className={styles.textLink} href={landing ? "#come-partecipare" : `/${lang}/rewards#come-partecipare`} onClick={() => track("CTA")}>Scopri come partecipare <span aria-hidden="true">↘</span></Link>
           {rules ? <a className={styles.rulesLink} href={rules} onClick={() => track("Rules")}>Regolamento</a> :
             campaign.simulation ? <span className={styles.rulesLink}>Regolamento da approvare</span> : null}

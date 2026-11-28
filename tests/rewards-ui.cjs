@@ -37,6 +37,7 @@ async function until(test, message) {
       socket.send(JSON.stringify({id,method,params}));
     });
     let availability="normal";
+    const fixtureCampaign=(await (await fetch(origin+"/api/rewards/campaign")).json()).campaign;
     const requests=[];
     socket.on("message", raw => {
       const message=JSON.parse(raw);
@@ -49,6 +50,9 @@ async function until(test, message) {
       if (request.url.includes("/api/checkout/create")) requests.push(JSON.parse(request.postData));
       if (availability==="error" && request.url.includes("/api/rewards/campaign")) {
         void call("Fetch.fulfillRequest",{requestId,responseCode:503,body:"",responseHeaders:[]});
+      } else if (availability==="scheduled" && request.url.includes("/api/rewards/campaign")) {
+        const body = Buffer.from(JSON.stringify({campaign:{...fixtureCampaign,state:"scheduled",simulation:false}})).toString("base64");
+        void call("Fetch.fulfillRequest",{requestId,responseCode:200,body,responseHeaders:[{name:"Content-Type",value:"application/json"}]});
       } else void call("Fetch.continueRequest",{requestId});
     });
     const evaluate=async expression=>{
@@ -168,6 +172,9 @@ async function until(test, message) {
     availability="error";
     await navigate("/it/rewards");
     await until(()=>evaluate(`document.body.textContent.includes("Aggiornamento del contatore temporaneamente non disponibile")`),"Errore API non mostrato");
+    availability="scheduled";
+    await navigate("/it/rewards");
+    await until(()=>evaluate(`document.querySelector("#rewards-title")?.closest("section").querySelector('a[href="/it#prodotti"]') && !document.querySelector("#selettore-ticket")`),"CTA catalogo assente con campagna programmata");
     availability="normal";
     const denied=await fetch(origin+"/api/rewards/admin");
     assert.equal(denied.status,401);
