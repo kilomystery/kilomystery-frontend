@@ -12,7 +12,7 @@ export default async function RulesPage({ params }: { params: { lang: string } }
   if (!campaign?.prizeLevels && !campaign?.rules.url) notFound();
   const base = `/${params.lang}/rewards`;
   if (!campaign.demo && campaign.rules.url) return <main className={styles.landing}><section className={styles.storySection}>
-    <h1>Regolamento ufficiale</h1><p>Versione {campaign.rules.version}</p>
+    <h1>Regolamento ufficiale</h1><p>Versione {campaign.rules.version}{campaign.rules.date && <> · <time dateTime={campaign.rules.date}>{campaign.rules.date.split("-").reverse().join("/")}</time></>}</p>
     <a className={styles.button} href={campaign.rules.url}>Scarica il PDF pubblicato</a>
   </section></main>;
 

@@ -27,6 +27,7 @@ const { database, transaction } = require("../app/lib/rewards/db.ts");
 const { campaignConfig, estimate, allocation } = require("../app/lib/rewards/rules.ts");
 const { defaultPrizeLevels, prizeProgress } = require("../app/lib/rewards/mega.ts");
 const { syncOrder, advanceClock } = require("../app/lib/rewards/ledger.ts");
+const { participantIds } = require("../app/lib/rewards/registry.ts");
 const { digest } = require("../app/lib/rewards/crypto.ts");
 const { runCommand, adminCommand } = require("../app/lib/rewards/admin.ts");
 const { runWorker } = require("../app/lib/rewards/worker.ts");
@@ -112,6 +113,7 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
     });
   }
   async function restart(options={}) {
+    await db.exec("UPDATE rewards_sync SET watermark=NULL,window_end=NULL,cursor=NULL,last_error=NULL");
     await db.exec("TRUNCATE rewards_movements,rewards_results,rewards_snapshots,rewards_tickets,rewards_orders,rewards_events,rewards_audit,rewards_outbox,rewards_campaigns,rewards_assets CASCADE");
     config = campaignConfig.parse(config);
     await db.query(`INSERT INTO rewards_campaigns(id,edition,config,opens_at,ends_at,authorized_at,state,grams)
@@ -251,6 +253,124 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
       }
     });
 
+    await t.test("Flusso Shopify sandbox simulato: test order, annullamento e recupero senza webhook", async () => {
+      await restart({config:{prizeLevels:defaultPrizeLevels,goalGrams:10_000_000,ticketMode:"combined_weight"}});
+      Object.assign(process.env,{VERCEL_ENV:"preview",REWARDS_PREVIEW_SHOP_DOMAIN:process.env.SHOPIFY_STORE_DOMAIN,
+        REWARDS_SHOPIFY_ADMIN_TOKEN:"mock-dev-token",REWARDS_SHOPIFY_VARIANT_IDS:"true",REWARDS_EMAIL:"false"});
+      const at = offset => date(offset).toISOString();
+      const money = amount => ({shopMoney:{amount,currencyCode:"EUR"}});
+      let cancelled=false;
+      let ShopifyReads=0;
+      global.fetch=async (url,options) => {
+        assert.equal(new URL(url).hostname,"rewards-fixture.myshopify.com");
+        const {query,variables}=JSON.parse(options.body);
+        if (query.includes("RewardsReconcile")) return Response.json({data:{orders:{
+          nodes:[{id:orderId(621),updatedAt:at(-40)},{id:orderId(622),updatedAt:at(-39)}],
+          pageInfo:{hasNextPage:false,endCursor:null},
+        }}});
+        ShopifyReads++;
+        const revoked=cancelled && variables.id===orderId(621);
+        const order={id:variables.id,name:"#sandbox",createdAt:at(-45),updatedAt:at(revoked?-40:-44),
+          cancelledAt:revoked?at(-40):null,email:"sandbox@example.test",sourceName:"297072918529",
+          test:variables.id!==orderId(623),displayFinancialStatus:revoked?"REFUNDED":"PAID",
+          totalReceivedSet:money("15.00"),totalRefundedSet:money(revoked?"15.00":"0.00"),
+          transactions:[{status:"SUCCESS",kind:"SALE",processedAt:at(-44)}],
+          lineItems:{nodes:[{variant:{id:`gid://shopify/ProductVariant/${standard[0]}`},currentQuantity:1}],
+            pageInfo:{hasNextPage:false}},
+        };
+        return Response.json({data:{order}});
+      };
+      try {
+        assert.equal((await webhook.POST(rawRequest(621,"sandbox-paid"))).status,202);
+        assert.equal((await webhook.POST(rawRequest(621,"sandbox-paid"))).status,202);
+        assert.equal((await webhook.POST(rawRequest(623,"sandbox-real-order-excluded"))).status,202);
+        // The first run has no reconciliation discoveries.
+        const fetchFixture=global.fetch;
+        global.fetch=async (url,options) => {
+          if (JSON.parse(options.body).query.includes("RewardsReconcile"))
+            return Response.json({data:{orders:{nodes:[],pageInfo:{hasNextPage:false,endCursor:null}}}});
+          return fetchFixture(url,options);
+        };
+        await runWorker();
+        assert.equal((await ledger()).grams,1000);
+        assert.equal(ShopifyReads,2);
+        global.fetch=fetchFixture;
+        cancelled=true;
+        assert.equal((await webhook.POST(rawRequest(621,"sandbox-cancel","orders/cancelled"))).status,202);
+        await runWorker();
+        const {rows}=await db.query("SELECT shopify_id,grams FROM rewards_orders ORDER BY shopify_id");
+        assert.deepEqual(rows,[{shopify_id:orderId(621),grams:0},{shopify_id:orderId(622),grams:1000}]);
+        assert.equal((await db.query("SELECT count(*)::int AS n FROM rewards_audit WHERE detail->>'topic'='orders/cancelled' AND detail->>'cancelled'='true'")).rows[0].n,1);
+        assert.equal((await db.query("SELECT count(*)::int AS n FROM rewards_events WHERE topic='reconciliation' AND processed_at IS NOT NULL")).rows[0].n,2);
+      } finally {
+        global.fetch=originalFetch;
+        process.env.VERCEL_ENV="";
+        for(const name of ["REWARDS_PREVIEW_SHOP_DOMAIN","REWARDS_SHOPIFY_ADMIN_TOKEN","REWARDS_SHOPIFY_VARIANT_IDS","REWARDS_EMAIL"])
+          delete process.env[name];
+      }
+    });
+
+    await t.test("I riferimenti obbligatori e il preavviso bloccano l’autorizzazione Mega", async () => {
+      await restart({opens:date(60),ends:date(60+30*24*60),state:"draft",config:{
+        prizeLevels:defaultPrizeLevels,goalGrams:10_000_000,durationDays:30,
+      }});
+      assert.equal(adminCommand.safeParse({action:"save",edition:2,opensAt:null,endsAt:null,
+        config:{...config,rules:{...config.rules,date:"2026-02-30"}}}).success,false);
+      const activate=()=>runCommand({action:"authorize",id,reference:"Protocollo di collaudo interno",confirmed:true});
+      await assert.rejects(activate(),/validazione legale/);
+      process.env.REWARDS_MEGA_LEGAL_APPROVED="true";
+      try {
+        await assert.rejects(activate(),/cauzione/);
+        await db.query(`UPDATE rewards_campaigns SET config=config || $2::jsonb WHERE id=$1`,[id,{
+          rules:{...config.rules,date:romeInput(new Date()).slice(0,10)},
+          compliance:{filingReference:"CO1 demo",filingDate:romeInput(new Date()).slice(0,10),guaranteeReference:"demo",
+            reviewReference:"demo",hostingReference:"demo",fiscalReference:"demo"},
+        }]);
+        await assert.rejects(activate(),/15 giorni/);
+        assert.deepEqual(await ledger(),{grams:0,state:"draft"});
+        const dated = closeInRome(new Date(), -20);
+        const opensAt = closeInRome(new Date(), 3);
+        const { PDFDocument } = require("pdf-lib");
+        const pdf = await PDFDocument.create();
+        pdf.addPage().drawText("PDF sintetico: regolamento di collaudo");
+        process.env.REWARDS_ADMIN_PASSWORD_HASH=passwordHash("temporary-fixture-passphrase");
+        const auth=await login("temporary-fixture-passphrase");
+        assert.equal(auth.status,200);
+        adminAuthenticated=auth.headers.get("set-cookie").split(";")[0].split("=")[1];
+        let assets;
+        try {
+          const upload=async (content,type,filename)=>{
+            const form=new FormData();
+            form.set("asset",new Blob([content],{type}),filename);
+            const response=await admin.POST(new Request(origin+"/api/rewards/admin",{method:"POST",body:form}));
+            assert.equal(response.status,200);
+            return response.json();
+          };
+          assets={
+            pdf:await upload(await pdf.save(),"application/pdf","fixture.pdf"),
+            image:await upload(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y+9oLUAAAAASUVORK5CYII=","base64"),"image/png","fixture.png"),
+          };
+        } finally {
+          adminAuthenticated=false;
+        }
+        const {rows:[draft]}=await db.query("SELECT config FROM rewards_campaigns WHERE id=$1",[id]);
+        const dateField=romeInput(dated).slice(0,10);
+        const validConfig={...draft.config,description:"Campagna interna di test",rules:{
+          version:"fixture-valid",date:dateField,url:assets.pdf.url,sha256:"a".repeat(64),
+        },compliance:{...draft.config.compliance,filingDate:dateField},
+        prizeLevels:defaultPrizeLevels.map(level=>({...level,valueCents:100,costCents:100,image:assets.image.url}))};
+        await runCommand({action:"save",id,edition:1,config:validConfig,opensAt,endsAt:null});
+        await assert.rejects(activate(),/impronta/);
+        await runCommand({action:"save",id,edition:1,config:{...validConfig,rules:{...validConfig.rules,sha256:assets.pdf.sha256}},
+          opensAt,endsAt:null});
+        await activate();
+        assert.equal((await ledger()).state,"scheduled");
+        await assert.rejects(runCommand({action:"save",id,edition:1,config:validConfig,opensAt,endsAt:null}),/bloccata/);
+      } finally {
+        delete process.env.REWARDS_MEGA_LEGAL_APPROVED;
+      }
+    });
+
     await t.test("Modifica, rimborso parziale e totale, annullamento e consegna fuori sequenza", async () => {
       await restart();
       await record(order(201,asLines(standard[1],2)));
@@ -307,15 +427,71 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
       await record(order(410,[],{createdAt:date(-180),paidAt:paid,updatedAt:date(-70),eligiblePayment:false,netCents:0}));
       assert.deepEqual(await ledger(),{grams:9_990_000,state:"verification"});
       await db.query("UPDATE rewards_sync SET watermark=$1",[date(-10)]);
+      await assert.rejects(runCommand({action:"freeze",id,reference:"Verbale Mega dimostrativo"}), /totali/);
+    });
+
+    await t.test("Consolidamento Mega, identità collegate, esportazioni e riserve", async () => {
+      const datePast = date(-160);
+      await restart({opens:date(-300),ends:date(-90),config:{
+        prizeLevels:defaultPrizeLevels, goalGrams:10_000_000, durationDays:30,
+        rules:{version:"fixture-v3",date:"2026-01-20",url:"/fixture.pdf",sha256:"a".repeat(64)},
+      }});
+      const times={createdAt:date(-180),paidAt:datePast,updatedAt:datePast};
+      await record(order(411,asLines(standard[1],2),times));
+      await record(order(412,asLines(standard[0]),{...times,customerId:null}));
+      await record(order(413,asLines(standard[0]),{...times,customerId:"gid://shopify/Customer/3",email:"other@example.test"}));
+      await record(order(414,asLines(standard[0]),{...times,customerId:null,email:null}));
+      await transaction(advanceClock);
+      await record(order(411,asLines(standard[1]),{...times,updatedAt:date(-70),netCents:4500}));
+      await db.query("UPDATE rewards_sync SET watermark=$1",[date(-10)]);
+      await assert.rejects(runCommand({action:"freeze",id,reference:"Verbale Mega dimostrativo"}),/identità/);
+      await record(order(414,[],{...times,updatedAt:date(-69),customerId:null,email:null,eligiblePayment:false,netCents:0}));
+      const identities=await participantIds(db,id);
+      assert.equal(identities.participants,2);
+      assert.equal(identities.ids.get(orderId(411)),identities.ids.get(orderId(412)));
       await runCommand({action:"freeze",id,reference:"Verbale Mega dimostrativo"});
       const {rows:[snapshot]} = await db.query("SELECT body,sha256 FROM rewards_snapshots");
       const report=JSON.parse(snapshot.body);
       assert.equal(digest(snapshot.body),snapshot.sha256);
-      assert.equal(report.schema,2);
-      assert.equal(report.campaign.finalPrize.key,"iphone4");
-      assert.equal(report.campaign.finalPrize.winners,4);
-      assert.equal(report.tickets.length,6030);
-      assert.ok(report.tickets.every(ticket => ticket.status === "revoked"));
+      assert.equal(report.schema,3);
+      assert.equal(report.campaign.grams,7000);
+      assert.equal(report.campaign.finalPrize.key,"airpods");
+      assert.equal(report.reconciliation.participants,2);
+      assert.equal(report.tickets.filter(ticket=>ticket.status==="valid").length,12);
+      assert.ok(report.tickets.every(ticket => ticket.ruleVersion==="fixture-v3"));
+      await record(order(411,[],{...times,updatedAt:date(-40),eligiblePayment:false,netCents:0}));
+      assert.deepEqual(await ledger(),{grams:7000,state:"closed"});
+      assert.equal((await db.query("SELECT count(*)::int AS n FROM rewards_audit WHERE action='shopify_after_freeze'")).rows[0].n,1);
+      const ticket = n => report.tickets.find(ticket=>ticket.status==="valid" && ticket.orderId===orderId(n)).code;
+      const result = (n,role) => runCommand({action:"result",id,code:ticket(n),role,reference:"Verbale Mega di collaudo",
+        acceptedAt:null,deliveredAt:null,publicName:null});
+      await result(411,"winner");
+      await assert.rejects(result(412,"reserve"),/già registrata/);
+      await result(413,"reserve");
+      await assert.rejects(result(413,"winner"),/già raggiunto/);
+      await result(411,"withdrawn");
+      await result(413,"winner");
+      assert.equal((await ledger()).state,"awarded");
+      process.env.REWARDS_ADMIN_PASSWORD_HASH=passwordHash("temporary-fixture-passphrase");
+      const loginResponse=await login("temporary-fixture-passphrase");
+      assert.equal(loginResponse.status,200);
+      adminAuthenticated=loginResponse.headers.get("set-cookie").split(";")[0].split("=")[1];
+      try {
+        const get = format => admin.GET(new Request(origin+`/api/rewards/admin?id=${id}&export=${format}`));
+        const valid=await get("valid"), orders=await get("orders"), reconciliation=await get("reconciliation");
+        assert.deepEqual([valid.status,orders.status,reconciliation.status],[200,200,200]);
+        assert.equal(valid.headers.get("X-Rewards-SHA256"),snapshot.sha256);
+        assert.equal((await valid.text()).split("\r\n").length,13);
+        const csv=await orders.text();
+        assert.equal(csv.split("\r\n").length,4);
+        assert.match(csv,/fixture-v3.*2026-01-20/);
+        assert.ok(!csv.includes("example.test"));
+        const sync=await reconciliation.json();
+        assert.equal(sync.integrity.consistent,true);
+        assert.equal(sync.orders.length,4);
+      } finally {
+        adminAuthenticated=false;
+      }
     });
 
     await t.test("Scadenza, freeze, snapshot e risultato ufficiale", async () => {

@@ -5,7 +5,8 @@ import { digest, lookupKey, normalizeEmail } from "./crypto";
 import { audit } from "./ledger";
 import { campaignConfig, type Campaign } from "./rules";
 import { orderIdPattern } from "./shopify";
-import { closeInRome } from "./timing";
+import { participantIds, registryIntegrity } from "./registry";
+import { closeInRome, fromRomeInput } from "./timing";
 import { megaDuration, prizeProgress, publicPrizeLevel } from "./mega";
 
 export class AdminError extends Error {}
@@ -37,6 +38,7 @@ export async function runCommand(command: z.infer<typeof adminCommand>) {
       case "save": {
         if (campaign && campaign.state !== "draft") deny("La configurazione è bloccata dopo l’autorizzazione.");
         const levels = command.config.prizeLevels;
+        if (campaign?.config.prizeLevels && !levels) deny("Mantieni i sette livelli per questa edizione Mega Rewards.");
         const config = levels ? { ...command.config, durationDays: megaDuration, overflow: "include" as const,
           prizeGuarantee: "guaranteed" as const, goalGrams: levels.at(-1)!.grams, prize: levels[0].prize,
           winners: levels[0].winners, images: levels[0].image ? [levels[0].image] : [],
@@ -50,11 +52,17 @@ export async function runCommand(command: z.infer<typeof adminCommand>) {
         await db.query(`INSERT INTO rewards_campaigns (id,edition,config,opens_at,ends_at) VALUES ($1,$2,$3,$4,$5)
           ON CONFLICT (id) DO UPDATE SET edition=excluded.edition,config=excluded.config,opens_at=excluded.opens_at,
           ends_at=excluded.ends_at,updated_at=now()`, [id, command.edition, config, command.opensAt, endsAt]);
-        break;
+        const before = campaign?.config;
+        await audit(db, id, "save", "rewards-admin", {
+          edition: command.edition, opensAt: command.opensAt, endsAt, previousOpensAt: campaign?.opens_at, previousEndsAt: campaign?.ends_at,
+          changedFields: Object.keys(config).filter(key => JSON.stringify(before?.[key as keyof typeof config]) !== JSON.stringify(config[key as keyof typeof config])),
+          ruleVersion: config.rules.version, ruleDate: config.rules.date, ruleSha256: config.rules.sha256,
+        });
+        return id;
       }
       case "duplicate": {
         const newId = randomUUID();
-        const config = { ...campaign.config, prizeGuarantee: undefined, rules: { version: "", url: "", sha256: "" } };
+        const config = { ...campaign.config, prizeGuarantee: undefined, compliance: undefined, rules: { version: "", url: "", sha256: "" } };
         await db.query("INSERT INTO rewards_campaigns (id,edition,config) VALUES ($1,$2,$3)", [newId, command.edition, config]);
         await audit(db, newId, "duplicate", "rewards-admin", { from: id });
         return newId;
@@ -65,6 +73,15 @@ export async function runCommand(command: z.infer<typeof adminCommand>) {
         const levels = c.prizeLevels;
         if (campaign.state !== "draft" || !campaign.opens_at || campaign.opens_at <= new Date() || !campaign.ends_at) deny("Imposta una data futura di apertura e una data massima di chiusura.");
         if (levels && !flag("MEGA_LEGAL_APPROVED")) deny("La validazione legale e gli adempimenti Mega Rewards devono essere confermati prima di autorizzare.");
+        if (levels) {
+          const terms = c.compliance;
+          if (!c.rules.date || !terms?.filingReference || !terms.filingDate || !terms.guaranteeReference ||
+              !terms.reviewReference || !terms.hostingReference || !terms.fiscalReference) deny("Servono la data del PDF e i riferimenti di protocollo, cauzione, verifica tecnica, localizzazione e flusso dei documenti fiscali.");
+          const filing = fromRomeInput(`${terms!.filingDate}T00:00`);
+          const rulesDate = fromRomeInput(`${c.rules.date}T00:00`);
+          if (rulesDate > filing || filing > new Date() || closeInRome(filing, 15) > campaign.opens_at!)
+            deny("Verifica l’ordine delle date. Devono trascorrere almeno 15 giorni di calendario tra la comunicazione e l’apertura.");
+        }
         if (levels && (c.durationDays !== megaDuration || +closeInRome(campaign.opens_at!, megaDuration) !== +campaign.ends_at! ||
           levels.some(level => !level.image || !level.valueCents || level.costCents === null))) {
           deny("Completa dati, valori, costi e immagini per tutti i livelli e verifica la finestra esatta di 30 giorni.");
@@ -101,21 +118,30 @@ export async function runCommand(command: z.infer<typeof adminCommand>) {
         const reviewEnd = new Date(campaign.admission_closed_at!.getTime() + campaign.config.reviewHours! * 3600000);
         if (reviewEnd > new Date()) deny("Il periodo di verifica non è terminato.");
         // Non aspettare un worker che possa essere già in attesa del lock campagna.
-        const { rows: [sync] } = await db.query("SELECT watermark,last_error FROM rewards_sync FOR UPDATE NOWAIT");
+        const { rows: [sync] } = await db.query("SELECT watermark,last_error,window_end FROM rewards_sync FOR UPDATE NOWAIT");
         const { rows: [queue] } = await db.query("SELECT EXISTS(SELECT 1 FROM rewards_events WHERE processed_at IS NULL) AS pending");
-        if (!sync.watermark || sync.watermark < reviewEnd || sync.last_error || queue.pending) deny("Completa la riconciliazione e svuota la coda Shopify.");
+        if (!sync.watermark || sync.watermark < reviewEnd || sync.last_error || sync.window_end || queue.pending) deny("Completa la riconciliazione e svuota la coda Shopify.");
         const { rowCount: openReturns } = await db.query("SELECT 1 FROM rewards_orders WHERE campaign_id=$1 AND grams>0 AND return_pending LIMIT 1", [id]);
         if (openReturns) deny("Risolvi gli ordini con resi in corso su Shopify e riconciliali prima di congelare.");
+        let evidence = null;
+        if (campaign.config.prizeLevels) {
+          const integrity = await registryIntegrity(db, id);
+          if (!integrity.consistent) deny("I totali di campagna, ordini, movimenti e ticket non coincidono.");
+          const { ids, participants, unidentifiedOrders } = await participantIds(db, id);
+          if (unidentifiedOrders) deny("Risolvi gli ordini idonei privi di un’identità verificabile.");
+          evidence = { integrity, participants, watermark: sync.watermark, participantByOrder: Object.fromEntries(ids) };
+        }
         await db.query("UPDATE rewards_tickets SET status='valid' WHERE campaign_id=$1 AND status='provisional'", [id]);
         const finalPrize = campaign.config.prizeLevels ? publicPrizeLevel(prizeProgress(campaign.config.prizeLevels, campaign.grams).current) : null;
         const bodyQuery = await db.query(`SELECT jsonb_build_object(
-          'schema',CASE WHEN $2::jsonb IS NULL THEN 1 ELSE 2 END,
+          'schema',CASE WHEN $3::jsonb IS NOT NULL THEN 3 WHEN $2::jsonb IS NULL THEN 1 ELSE 2 END,
+          'reconciliation',$3::jsonb,
           'campaign',jsonb_build_object('id',c.id,'edition',c.edition,'grams',c.grams,'rules',c.config->'rules')
             || CASE WHEN $2::jsonb IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('finalPrize',$2::jsonb) END,
           'tickets',coalesce((SELECT jsonb_agg(jsonb_build_object('code',t.code,'orderId',t.shopify_id,
             'status',t.status,'assignedAt',t.assigned_at,'ruleVersion',t.rule_version) ORDER BY t.code)
             FROM rewards_tickets t WHERE t.campaign_id=c.id),'[]'::jsonb))::text AS body
-          FROM rewards_campaigns c WHERE id=$1`, [id, finalPrize]);
+          FROM rewards_campaigns c WHERE id=$1`, [id, finalPrize, evidence]);
         const body: string = bodyQuery.rows[0].body;
         await db.query("INSERT INTO rewards_snapshots (campaign_id,body,sha256) VALUES ($1,$2,$3)", [id, body, digest(body)]);
         await db.query("UPDATE rewards_campaigns SET state='closed',frozen_at=now(),updated_at=now() WHERE id=$1", [id]);
@@ -139,20 +165,21 @@ export async function runCommand(command: z.infer<typeof adminCommand>) {
         if (result && result.role !== command.role && !(result.role === "reserve" && command.role === "winner")) deny("Il ruolo ufficiale è già registrato.");
         const { rows: [stats] } = await db.query("SELECT count(*)::int AS winners FROM rewards_results WHERE campaign_id=$1 AND role='winner' AND code<>$2", [id, command.code]);
         let winners = campaign.config.winners;
-        if (campaign.config.prizeLevels && command.role === "winner") {
-          const { rows: [snapshot] } = await db.query(`SELECT (body::jsonb #>> '{campaign,finalPrize,winners}')::int AS winners
-            FROM rewards_snapshots WHERE campaign_id=$1`, [id]);
-          if (!snapshot?.winners) deny("Il montepremi finale non è stato congelato.");
-          winners = snapshot.winners;
-          const { rowCount: duplicate } = await db.query(`SELECT 1 FROM rewards_tickets candidate
-            JOIN rewards_orders source USING(campaign_id,shopify_id)
-            JOIN rewards_results r ON r.campaign_id=source.campaign_id AND r.role='winner' AND r.code<>candidate.code
-            JOIN rewards_tickets winning ON winning.campaign_id=r.campaign_id AND winning.code=r.code
-            JOIN rewards_orders winner ON winner.campaign_id=winning.campaign_id AND winner.shopify_id=winning.shopify_id
-            WHERE candidate.campaign_id=$1 AND candidate.code=$2 AND (winner.shopify_id=source.shopify_id OR
-              winner.customer_id=source.customer_id OR winner.email_key=source.email_key) LIMIT 1`, [id, command.code]);
-          if (duplicate) deny("Questa persona risulta già vincitrice per l’edizione.");
+        if (campaign.config.prizeLevels) {
+          const { rows: [snapshot] } = await db.query(`SELECT body::jsonb AS body FROM rewards_snapshots WHERE campaign_id=$1`, [id]);
+          winners = snapshot?.body.campaign.finalPrize?.winners;
+          if (!winners) deny("Il montepremi finale non è stato congelato.");
+          const identities: Record<string, string | null> = snapshot.body.reconciliation?.participantByOrder ??
+            Object.fromEntries((await participantIds(db, id)).ids);
+          const { rows: [candidate] } = await db.query("SELECT shopify_id FROM rewards_tickets WHERE campaign_id=$1 AND code=$2", [id, command.code]);
+          const participant = identities[candidate.shopify_id];
+          if (!participant) deny("Identità del partecipante non verificabile.");
+          const { rows: prior } = await db.query(`SELECT t.shopify_id FROM rewards_results r
+            JOIN rewards_tickets t USING (campaign_id,code)
+            WHERE r.campaign_id=$1 AND r.code<>$2 AND r.role IN ('winner','reserve')`, [id, command.code]);
+          if (prior.some(row => identities[row.shopify_id] === participant)) deny("Questa persona è già registrata come vincitore o riserva.");
         }
+        if (command.role === "reserve" && (command.acceptedAt || command.deliveredAt)) deny("Registra accettazione e consegna dopo la promozione a vincitore.");
         if (command.role === "winner" && stats.winners >= winners) deny("Il numero di vincitori autorizzato è già raggiunto.");
         await db.query(`INSERT INTO rewards_results (campaign_id,code,role,official_ref,accepted_at,delivered_at,public_name)
           VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (campaign_id,code) DO UPDATE SET
@@ -183,8 +210,8 @@ export async function adminOverview(id: string | null, search: string) {
   const term = search.trim().slice(0, 180);
   const emailKey = term.includes("@") ? lookupKey(normalizeEmail(term)) : "";
   const reads = await Promise.all([
-    db.query(`SELECT count(*) FILTER(WHERE o.grams>0)::int AS orders,
-      count(DISTINCT coalesce(o.customer_id,o.email_key,o.shopify_id)) FILTER(WHERE o.grams>0)::int AS participants,
+    db.query<{ orders: number; gross: number; net: number; today: number; week: number; valid: number; provisional: number; revoked: number }>(`SELECT count(*) FILTER(WHERE o.grams>0)::int AS orders,
+
       coalesce(sum(o.gross_cents),0)::float8 AS gross,coalesce(sum(o.net_cents),0)::float8 AS net,
       coalesce(sum(o.grams) FILTER(WHERE (o.paid_at AT TIME ZONE 'Europe/Rome')::date=(now() AT TIME ZONE 'Europe/Rome')::date),0)::float8 AS today,
       coalesce(sum(o.grams) FILTER(WHERE o.paid_at>=now()-interval '7 days'),0)::float8 AS week,
@@ -199,7 +226,7 @@ export async function adminOverview(id: string | null, search: string) {
       (SELECT count(*)::int FROM rewards_events WHERE processed_at IS NULL) AS pending,
       (SELECT count(*)::int FROM rewards_events WHERE last_error IS NOT NULL) AS errors,
       (SELECT count(*)::int FROM rewards_outbox WHERE last_error IS NOT NULL) AS email_errors FROM rewards_sync`),
-    db.query(`SELECT o.order_name,o.shopify_id,o.grams,o.paid_at,o.return_pending,t.code,t.status FROM rewards_orders o
+    db.query<{ order_name: string; shopify_id: string; grams: number; paid_at: Date; return_pending: boolean; code: string | null; status: string; rule_version: string | null }>(`SELECT o.order_name,o.shopify_id,o.grams,o.paid_at,o.return_pending,t.code,t.status,t.rule_version FROM rewards_orders o
       LEFT JOIN rewards_tickets t USING (campaign_id,shopify_id) WHERE o.campaign_id=$1
       AND ($2='' OR lower(o.order_name)=lower($2) OR lower(o.order_name)=lower('#'||$2) OR o.email_key=$3 OR t.code=upper($2))
       ORDER BY o.paid_at DESC,t.code LIMIT 100`, [...args, term, emailKey]),
@@ -212,9 +239,10 @@ export async function adminOverview(id: string | null, search: string) {
       ORDER BY e.received_at DESC LIMIT 50`, [...args, term, emailKey]),
     db.query("SELECT code,role,official_ref,accepted_at,delivered_at,public_name FROM rewards_results WHERE campaign_id=$1 ORDER BY role,code", args),
     db.query("SELECT sha256,created_at FROM rewards_snapshots WHERE campaign_id=$1", args),
+    participantIds(db, selected.id),
   ]);
-  return { campaigns, selected, stats: reads[0].rows[0], daily: reads[1].rows, sync: reads[2].rows[0],
-    orders: reads[3].rows, audit: reads[4].rows, events: reads[5].rows, results: reads[6].rows, snapshot: reads[7].rows[0] };
+  return { campaigns, selected, stats: { ...reads[0].rows[0], participants: reads[8].participants, unidentifiedOrders: reads[8].unidentifiedOrders }, daily: reads[1].rows, sync: reads[2].rows[0],
+    orders: reads[3].rows.map(row => ({ ...row, participantId: reads[8].ids.get(row.shopify_id) ?? null })), audit: reads[4].rows, events: reads[5].rows, results: reads[6].rows, snapshot: reads[7].rows[0] };
 }
 
 export type AdminOverview = Awaited<ReturnType<typeof adminOverview>>;

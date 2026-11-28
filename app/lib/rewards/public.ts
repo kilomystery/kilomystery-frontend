@@ -8,7 +8,7 @@ import { prizeProgress, publicPrizeLevel, type PublicPrizeLevel } from "./mega";
 export type PublicCampaign = {
   edition: number; state: State; title: string; description: string; prize: string; winners: number; images: string[];
   goal: number; grams: number | null; remaining: number | null; percent: number | null;
-  starts: string | null; ends: string | null; updated: string; rules: { version: string; url: string };
+  starts: string | null; ends: string | null; updated: string; rules: { version: string; url: string; date?: string };
   durationDays?: number;
   prizeGuaranteed?: boolean;
   prizeLevels?: PublicPrizeLevel[];
@@ -36,7 +36,7 @@ export function publicView(row: Campaign, options: { counter: boolean; tickets: 
     percent: options.counter ? Math.min(100, row.grams * 100 / c.goalGrams) : null,
     starts: row.opens_at?.toISOString() ?? null, ends: row.ends_at?.toISOString() ?? null, updated: row.updated_at.toISOString(),
     durationDays: c.durationDays, prizeGuaranteed: c.prizeGuarantee === "guaranteed",
-    rules: { version: c.rules.version, url: c.rules.url }, ticketMode: options.tickets ? c.ticketMode : null,
+    rules: { version: c.rules.version, url: c.rules.url, date: c.rules.date }, ticketMode: options.tickets ? c.ticketMode : null,
     variants: options.tickets ? c.variants : {}, ticketTable: options.tickets ? c.ticketTable : {},
     ticketAccess: options.tickets, demo: options.demo,
   };

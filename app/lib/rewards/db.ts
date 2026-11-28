@@ -42,10 +42,10 @@ export function database() {
   };
 }
 
-export async function transaction<T>(work: (client: PoolClient) => Promise<T>) {
+export async function transaction<T>(work: (client: PoolClient) => Promise<T>, options?: { readOnlySnapshot: boolean }) {
   const client = await getPool().connect();
   try {
-    await client.query("BEGIN");
+    await client.query(options?.readOnlySnapshot ? "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY" : "BEGIN");
     await verifyIdentity(client);
     await client.query("SET LOCAL statement_timeout = '9s'");
     const result = await work(client);

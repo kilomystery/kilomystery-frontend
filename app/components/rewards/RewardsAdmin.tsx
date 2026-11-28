@@ -76,7 +76,7 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
     setOpening("");
     setDuration(defaultDurationDays);
     setConfig({ ...campaign.config, prizeLevels: defaultPrizeLevels, durationDays: megaDuration,
-      adBudgetCents: 0, images: [], rules: { version: "", url: "", sha256: "" },
+      adBudgetCents: 0, images: [], compliance: undefined, rules: { version: "", url: "", sha256: "" },
       description: "", title: megaTitle, ticketMode: null, reviewHours: null });
   }
   function updateLevel(key: PrizeLevel["key"], changes: Partial<PrizeLevel>) {
@@ -132,7 +132,12 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
         refundMode: text(f, "refundMode") as Config["refundMode"],
         ticketMode: text(f, "ticketMode") as Config["ticketMode"] || null,
         overflow: levels ? "include" : text(f, "overflow") as Config["overflow"] || null,
-        rules: { ...c.rules, version: text(f, "version") },
+        rules: { ...c.rules, version: text(f, "version"), date: text(f, "ruleDate") || undefined },
+        compliance: levels ? {
+          filingReference: text(f, "filingReference") || undefined, filingDate: text(f, "filingDate") || undefined,
+          guaranteeReference: text(f, "guaranteeReference") || undefined, reviewReference: text(f, "reviewReference") || undefined,
+          hostingReference: text(f, "hostingReference") || undefined, fiscalReference: text(f, "fiscalReference") || undefined,
+        } : c.compliance,
         variants: c.variants,
         ticketTable: Object.fromEntries(Object.keys(c.ticketTable).map(key => [key, Number(f.get(`ticket:${key}`))])),
       };
@@ -179,7 +184,19 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
           <option value="refunded_quantity">Ricalcola per quantità residue</option><option value="any_refund_revokes">Revoca ordine a ogni rimborso</option>
         </select></label>
         <label>Versione regolamento<input name="version" defaultValue={c.rules.version} /></label>
+        <label>Data del regolamento<input type="date" name="ruleDate" defaultValue={c.rules.date} /></label>
       </div>
+      {levels && <fieldset className={styles.variantChooser}>
+        <legend>Adempimenti per l’autorizzazione</legend>
+        <div className={styles.grid}>
+          <label>Protocollo comunicazione PREMA CO/1<input name="filingReference" maxLength={180} defaultValue={c.compliance?.filingReference} /></label>
+          <label>Data della comunicazione<input name="filingDate" type="date" defaultValue={c.compliance?.filingDate} /></label>
+          <label>Riferimento cauzione<input name="guaranteeReference" maxLength={180} defaultValue={c.compliance?.guaranteeReference} /></label>
+          <label>Riferimento verifica legale e tecnica<input name="reviewReference" maxLength={180} defaultValue={c.compliance?.reviewReference} /></label>
+          <label>Riferimento della verifica localizzazione<input name="hostingReference" maxLength={180} defaultValue={c.compliance?.hostingReference} /></label>
+          <label>Riferimento verifica documenti fiscali italiani<input name="fiscalReference" maxLength={180} defaultValue={c.compliance?.fiscalReference} /></label>
+        </div>
+      </fieldset>}
       {levels && <fieldset className={styles.variantChooser}>
         <legend>Montepremi progressivo</legend>
         <p>A chiusura si applica un solo livello, verificato dopo rimborsi e riconciliazione. Indica importi complessivi per ciascun livello.</p>
@@ -212,7 +229,7 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
         <a className={styles.link} href={image}>Immagine {i + 1}</a>{" · "}
         <button type="button" className={styles.link} onClick={() => setConfig(old => ({ ...old, images: old.images.filter(item => item !== image) }))}>Rimuovi</button>
       </li>)}</ul>}
-      {c.rules.url && <p><a className={styles.link} href={c.rules.url}>Scarica PDF</a> · SHA-256 <code>{c.rules.sha256}</code></p>}
+      {c.rules.url && <p><a className={styles.link} href={c.rules.url}>Scarica PDF</a> · {c.rules.date && <time dateTime={c.rules.date}>{c.rules.date.split("-").reverse().join("/")}</time>} · SHA-256 <code>{c.rules.sha256}</code></p>}
       <fieldset className={styles.variantChooser}>
         <legend>Varianti Shopify aderenti</legend>
         <label>Cerca per nome, SKU o ID<input value={catalogTerm} onChange={event => setCatalogTerm(event.target.value)} /></label>
@@ -378,7 +395,7 @@ export function RewardsAdmin() {
     ["Fatturato previsto", projectedRevenue !== null ? euro(projectedRevenue) : "—"],
     ["Budget pubblicitario", euro(adBudget)],
     ["Incidenza premio su fatturato previsto", projectedRevenue && projectedRevenue > 0 && prizeCostCents !== null ? `${number(100 * prizeCostCents / projectedRevenue)}%` : "—"],
-    ["Ordini", orders], ["Partecipanti", data.stats.participants],
+    ["Ordini", orders], ["Partecipanti univoci", data.stats.participants], ["Ordini senza identità verificabile",data.stats.unidentifiedOrders],
     ["Ticket validi", data.stats.valid], ["Ticket provvisori", data.stats.provisional], ["Ticket revocati", data.stats.revoked],
     ["Incassato lordo Shopify", euro(data.stats.gross)], ["Netto rimborsi Shopify", euro(net)],
     ["Valore medio netto per ordine idoneo", orders ? euro(net / orders) : "—"],
@@ -428,7 +445,9 @@ export function RewardsAdmin() {
         <label>Numero ordine, email o codice ticket<input name="search" maxLength={180} autoComplete="off" /></label>
         <div><button disabled={busy} className={styles.cta}>Cerca</button></div>
       </form>
-      <Table labels={["Ordine","Kg","Codice","Stato","Reso"]} rows={data.orders.map(row => [row.order_name,kg(row.grams),row.code,ticketStates[row.status] ?? "—",row.return_pending ? "In verifica" : "—"])} />
+      <Table labels={["Ordine","Kg","Codice","Versione","Partecipante","Stato","Reso"]} rows={data.orders.map(row => [
+        row.order_name,kg(row.grams),row.code,row.rule_version ?? "—",row.participantId?.slice(0,12) ?? "Da verificare",
+        ticketStates[row.status] ?? "—",row.return_pending ? "In verifica" : "—"])} />
       <form className={styles.form} onSubmit={event => send(event, f => ({ action:"reconcile", id, orderId:`gid://shopify/Order/${text(f,"order")}`, reason:text(f,"reason") }))}>
         <label>ID numerico ordine Shopify<input name="order" inputMode="numeric" pattern="[1-9][0-9]{0,19}" required /></label>
         <label>Motivo della riconciliazione<input name="reason" minLength={10} required /></label>
@@ -436,7 +455,10 @@ export function RewardsAdmin() {
       </form>
       <Table labels={["Evento Shopify","Ordine","Ricevuto","Elaborato","Tentativi","Esito"]} rows={data.events.map(row => [row.topic,row.shopify_id,day(row.received_at),row.processed_at ? day(row.processed_at) : "—",row.attempts,row.last_error ?? "—"])} />
       <div className={styles.actions}><a className={styles.link} href={`${endpoint}?id=${id}&export=registry`}>Esporta registro completo JSON</a>
-        <a className={styles.link} href={`${endpoint}?id=${id}&export=csv`}>Esporta partecipazioni CSV</a></div>
+        <a className={styles.link} href={`${endpoint}?id=${id}&export=csv`}>Esporta partecipazioni CSV</a>
+        <a className={styles.link} href={`${endpoint}?id=${id}&export=orders`}>Esporta ordini aderenti CSV</a>
+        <a className={styles.link} href={`${endpoint}?id=${id}&export=reconciliation`}>Scarica report riconciliazione Shopify–Neon</a>
+      </div>
     </Details>
     <Details title="Registro ufficiale e assegnazione">
       {campaign.state === "verification" && <form className={styles.form} onSubmit={event => send(event, f => ({ action:"freeze", id, reference:text(f,"reference") }))}>

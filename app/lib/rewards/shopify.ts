@@ -29,6 +29,7 @@ type PageInfo = { hasNextPage: boolean; endCursor: string | null };
 export type Order = {
   id: string; name: string; createdAt: Date; updatedAt: Date; paidAt: Date | null;
   email: string | null; customerId: string | null; channel: string;
+  cancelled?: boolean; financialStatus?: string;
   eligiblePayment: boolean; returnPending: boolean; allowsIncrease: boolean; grossCents: number; netCents: number; lines: Line[];
 };
 
@@ -122,6 +123,7 @@ export function normalizeOrder(order: ShopifyOrder): Order {
   return {
     id: order.id, name: order.name, createdAt: new Date(order.createdAt), updatedAt: new Date(order.updatedAt),
     paidAt, email: order.email ?? null, customerId: order.customer?.id ?? null, channel: order.sourceName ?? "",
+    cancelled: !!order.cancelledAt, financialStatus: order.displayFinancialStatus,
     eligiblePayment, returnPending: ["IN_PROGRESS", "RETURN_REQUESTED", "INSPECTION_COMPLETE", "RETURN_FAILED"].includes(order.returnStatus ?? ""),
     allowsIncrease: ["PAID", "PARTIALLY_REFUNDED"].includes(order.displayFinancialStatus),
     grossCents, netCents: Math.max(0, netCents),

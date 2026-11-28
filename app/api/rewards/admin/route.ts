@@ -3,9 +3,16 @@ import { z } from "zod";
 import { requireRewardsAdmin } from "@/app/lib/rewards/admin-session";
 import { AdminError, adminCommand, adminOverview, runCommand } from "@/app/lib/rewards/admin";
 import { catalogVariants } from "@/app/lib/rewards/shopify";
-import { database, flag, noStore } from "@/app/lib/rewards/db";
+import { participantIds, reconciliationReport } from "@/app/lib/rewards/registry";
+import { database, flag, noStore, transaction } from "@/app/lib/rewards/db";
 
 export const dynamic = "force-dynamic";
+
+const csvResponse = (filename: string, headers: string[], rows: unknown[][], digest?: string) => new Response(
+  [headers, ...rows].map(row => row.map(csvField).join(",")).join("\r\n"), {
+    headers: { ...noStore, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${filename}"`,
+      ...(digest ? { "X-Rewards-SHA256": digest } : {}) },
+  });
 
 async function authorize() {
   if (!flag("ADMIN")) return new Response(null, { status: 404, headers: noStore });
@@ -30,12 +37,34 @@ export async function GET(request: Request) {
       return Response.json(await catalogVariants(term), { headers: noStore });
     }
     if (!format) return Response.json(await adminOverview(id, ""), { headers: noStore });
-    if (!id || !["snapshot", "valid", "registry", "csv"].includes(format)) return new Response(null, { status: 400, headers: noStore });
+    if (!id || !["snapshot", "valid", "registry", "csv", "orders", "reconciliation"].includes(format)) return new Response(null, { status: 400, headers: noStore });
     const db = database();
+    const { rows: [edition] } = await db.query(`SELECT config->'rules' AS rules FROM rewards_campaigns WHERE id=$1`, [id]);
+    if (!edition) return new Response(null, { status: 404, headers: noStore });
+    if (format === "reconciliation") {
+      const report = await transaction(client => reconciliationReport(client, id), { readOnlySnapshot: true });
+      return Response.json(report, { headers: { ...noStore, "Content-Disposition": 'attachment; filename="rewards-riconciliazione.json"' } });
+    }
+    if (format === "orders") {
+      const { rows, ids, rules } = await transaction(async client => {
+        const { rows } = await client.query(`SELECT o.shopify_id,o.order_name,o.paid_at::text,o.shopify_updated_at::text,o.grams,
+        o.gross_cents,o.net_cents,o.revision,o.return_pending,
+        count(*) FILTER (WHERE t.status IN ('valid','winning','provisional'))::int AS tickets
+        FROM rewards_orders o LEFT JOIN rewards_tickets t USING (campaign_id,shopify_id)
+        WHERE o.campaign_id=$1 AND o.grams>0 GROUP BY o.campaign_id,o.shopify_id ORDER BY o.paid_at,o.shopify_id`, [id]);
+        const { ids } = await participantIds(client, id);
+        const { rows: [campaign] } = await client.query(`SELECT config->'rules' AS rules FROM rewards_campaigns WHERE id=$1`, [id]);
+        return { rows, ids, rules: campaign.rules };
+      }, { readOnlySnapshot: true });
+      return csvResponse("rewards-ordini-aderenti.csv", ["orderId","orderName","participantId","paidAt","shopifyUpdatedAt",
+        "grams","grossCents","netCents","revision","returnPending","tickets","ruleVersion","ruleDate","ruleSha256"],
+      rows.map(row => [row.shopify_id,row.order_name,ids.get(row.shopify_id),row.paid_at,row.shopify_updated_at,
+        row.grams,row.gross_cents,row.net_cents,row.revision,row.return_pending,row.tickets,rules.version,rules.date,rules.sha256]));
+    }
     if (format === "registry") {
       const { rows: [row] } = await db.query(`SELECT jsonb_build_object('campaign',to_jsonb(c),
         'tickets',(SELECT jsonb_agg(to_jsonb(t) ORDER BY t.code) FROM rewards_tickets t WHERE campaign_id=c.id),
-        'orders',(SELECT jsonb_agg(to_jsonb(o)-'email_cipher'-'email_key' ORDER BY shopify_id) FROM rewards_orders o WHERE campaign_id=c.id),
+        'orders',(SELECT jsonb_agg(to_jsonb(o)-'email_cipher'-'email_key'-'customer_id' ORDER BY shopify_id) FROM rewards_orders o WHERE campaign_id=c.id),
         'events',(SELECT jsonb_agg(to_jsonb(e) ORDER BY e.received_at,e.id) FROM rewards_events e WHERE EXISTS(SELECT 1 FROM rewards_orders o WHERE o.campaign_id=c.id AND o.shopify_id=e.shopify_id)),
         'movements',(SELECT jsonb_agg(to_jsonb(m) ORDER BY id) FROM rewards_movements m WHERE campaign_id=c.id),
         'audit',(SELECT jsonb_agg(to_jsonb(a) ORDER BY id) FROM rewards_audit a WHERE campaign_id=c.id),
@@ -49,19 +78,20 @@ export async function GET(request: Request) {
         FROM rewards_tickets t JOIN rewards_orders o USING(campaign_id,shopify_id)
         WHERE t.campaign_id=$1 ORDER BY t.code`, [id]);
       const keys = ["order_name","code","status","rule_version","assigned_at"];
-      const csv = [keys.join(","), ...rows.map(row => keys.map(key => csvField(row[key])).join(","))].join("\r\n");
-      return new Response(csv, { headers: { ...noStore, "Content-Type": "text/csv; charset=utf-8",
-        "Content-Disposition": 'attachment; filename="rewards-partecipazioni.csv"' } });
+      return csvResponse("rewards-partecipazioni.csv", [...keys,"rule_date","rule_sha256"],
+        rows.map(row => [...keys.map(key => row[key]), edition.rules.date, edition.rules.sha256]));
     }
     const { rows: [snapshot] } = await db.query("SELECT body,sha256 FROM rewards_snapshots WHERE campaign_id=$1", [id]);
     if (!snapshot) return new Response(null, { status: 404, headers: noStore });
     if (format === "snapshot") return new Response(snapshot.body, { headers: { ...noStore, "Content-Type": "application/json",
       "Content-Disposition": 'attachment; filename="rewards-snapshot.json"', "X-Rewards-SHA256": snapshot.sha256 } });
-    const records = JSON.parse(snapshot.body).tickets as Record<string, unknown>[];
+    const frozen = JSON.parse(snapshot.body);
+    const records: Record<string, unknown>[] = frozen.tickets;
     const keys = ["code","orderId","status","assignedAt","ruleVersion"];
-    const csv = [keys.join(","), ...records.filter(ticket => ticket.status === "valid").map(ticket => keys.map(key => csvField(ticket[key])).join(","))].join("\r\n");
-    return new Response(csv, { headers: { ...noStore, "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": 'attachment; filename="rewards-ticket-validi.csv"', "X-Rewards-SHA256": snapshot.sha256 } });
+    const rules = frozen.campaign.rules;
+    return csvResponse("rewards-ticket-validi.csv", [...keys,"ruleDate","ruleSha256","participantId"],
+      records.filter(ticket => ticket.status === "valid").map(ticket => [...keys.map(key => ticket[key]),
+        rules.date, rules.sha256, frozen.reconciliation?.participantByOrder?.[String(ticket.orderId)]]), snapshot.sha256);
   } catch {
     return Response.json({ error: "Archivio Rewards temporaneamente non disponibile." }, { status: 503, headers: noStore });
   }

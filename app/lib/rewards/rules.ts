@@ -2,6 +2,7 @@ import { z } from "zod";
 import { prizeKeys } from "./mega";
 
 const count = z.number().int().min(0).max(100_000_000);
+export const calendarDate = z.string().date();
 const label = z.string().trim().min(1).max(180);
 const asset = z.string().max(2048).refine(value => {
   if (/^\/(?!\/)[a-zA-Z0-9/_-]+\.[a-zA-Z0-9]+$/.test(value)) return true;
@@ -23,11 +24,14 @@ export const campaignConfig = z.object({
     image: z.union([asset, z.literal("")]), winners: z.number().int().min(1).max(50),
     valueCents: count.nullable(), costCents: count.nullable(),
   })).length(7).optional(),
+  compliance: z.object({
+    filingReference: label, filingDate: calendarDate, guaranteeReference: label, reviewReference: label, hostingReference: label, fiscalReference: label,
+  }).partial().optional(),
   channels: z.array(z.string().regex(/^[a-z0-9_-]{1,80}$/)).min(1).max(20),
   ticketMode: z.enum(["per_box", "combined_weight"]).nullable(),
   refundMode: z.enum(["refunded_quantity", "any_refund_revokes"]),
   overflow: z.enum(["include", "cap_weight", "prorate_tickets"]).nullable(),
-  rules: z.object({ version: z.string().max(80), url: z.union([asset, z.literal("")]), sha256: z.string().regex(/^([a-f0-9]{64})?$/) }),
+  rules: z.object({ date: calendarDate.optional(), version: z.string().max(80), url: z.union([asset, z.literal("")]), sha256: z.string().regex(/^([a-f0-9]{64})?$/) }),
   reviewHours: z.number().int().min(1).max(8760).nullable(),
   thresholds: z.array(count.min(1)).max(40),
   ticketTable: z.record(z.string().regex(/^(explorer|[1-9][0-9]{0,8})$/), z.number().int().min(1).max(1000)),

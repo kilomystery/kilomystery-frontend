@@ -25,9 +25,18 @@ export async function syncOrder(db: PoolClient, eventId: string, order: Order) {
       EXISTS (SELECT 1 FROM rewards_orders o WHERE o.campaign_id=c.id AND o.shopify_id=$1))
     ORDER BY edition FOR UPDATE`, [order.id]);
   for (const campaign of campaigns) {
-    if (campaign.frozen_at) continue;
+
     const { rows: [prior] } = await db.query<PriorOrder>(
       "SELECT * FROM rewards_orders WHERE campaign_id=$1 AND shopify_id=$2", [campaign.id, order.id]);
+    if (campaign.frozen_at) {
+      if (prior && prior.shopify_updated_at < order.updatedAt) {
+        const { rowCount } = await db.query(`SELECT 1 FROM rewards_audit WHERE campaign_id=$1 AND action='shopify_after_freeze'
+          AND detail @> $2::jsonb LIMIT 1`, [campaign.id, { orderId: order.id, sourceUpdatedAt: order.updatedAt.toISOString() }]);
+        if (!rowCount) await audit(db, campaign.id, "shopify_after_freeze", "shopify",
+          { eventId, orderId: order.id, sourceUpdatedAt: order.updatedAt.toISOString(), cancelled: order.cancelled, financialStatus: order.financialStatus });
+      }
+      continue;
+    }
     if (prior && prior.shopify_updated_at > order.updatedAt) continue;
 
     const retainedAfterRefund = campaign.config.refundMode !== "any_refund_revokes" || order.grossCents === order.netCents;
@@ -42,7 +51,7 @@ export async function syncOrder(db: PoolClient, eventId: string, order: Order) {
     if (counted.grams > 100_000_000 || counted.tickets > 20_000) throw new Error("Order exceeds ledger bounds");
 
     const key = order.email ? lookupKey(normalizeEmail(order.email)) : null;
-    const hash = digest(JSON.stringify([order.name, key, order.customerId, order.grossCents, order.netCents, order.channel, !!order.returnPending, counted]));
+    const hash = digest(JSON.stringify([order.name, key, order.customerId, order.grossCents, order.netCents, order.channel, !!order.returnPending, order.cancelled, order.financialStatus, counted]));
     if (prior?.record_hash === hash) {
       await db.query("UPDATE rewards_orders SET shopify_updated_at=$3 WHERE campaign_id=$1 AND shopify_id=$2",
         [campaign.id, order.id, order.updatedAt]);
@@ -80,11 +89,15 @@ export async function syncOrder(db: PoolClient, eventId: string, order: Order) {
       SELECT code,$2,$3,$4,'provisional' FROM unnest($1::text[]) code`, [newCodes, campaign.id, order.id, campaign.config.rules.version]);
     const delta = grams - (prior?.grams ?? 0);
     const ticketDelta = ticketCount - tickets.length;
+    const { rows: [event] } = await db.query("SELECT topic FROM rewards_events WHERE id=$1", [eventId]);
+    await audit(db, campaign.id, "shopify_order_synced", "shopify",
+      { eventId, topic: event.topic, orderId: order.id, revision, gramsDelta: delta, ticketDelta,
+        sourceUpdatedAt: order.updatedAt.toISOString(), cancelled: order.cancelled, financialStatus: order.financialStatus,
+        eligiblePayment: order.eligiblePayment, returnPending: !!order.returnPending,
+        grossCents: order.grossCents, netCents: order.netCents });
     if (delta || ticketDelta) {
       await db.query("INSERT INTO rewards_movements (campaign_id,shopify_id,event_id,grams_delta,ticket_delta) VALUES ($1,$2,$3,$4,$5)",
         [campaign.id, order.id, eventId, delta, ticketDelta]);
-      await audit(db, campaign.id, "shopify_order_synced", "shopify",
-        { eventId, orderId: order.id, revision, gramsDelta: delta, ticketDelta });
       await db.query(`UPDATE rewards_campaigns SET grams=$2,updated_at=now(),
         state=CASE WHEN $3 AND state='active' THEN 'goal_reached' ELSE state END,
         goal_at=CASE WHEN $3 THEN now() ELSE goal_at END,
