@@ -6,7 +6,7 @@ const Module = require('node:module');
 const ts = require('typescript');
 const root = path.resolve(__dirname, '..');
 require.extensions['.ts'] = (module, filename) => module._compile(ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true },
 }).outputText, filename);
 const originalLoad = Module._load;
 Module._load = function(name, parent, main) {
@@ -114,5 +114,41 @@ test('Commercial checkout preserves live variant IDs and disables purchases in P
     global.fetch = originalFetch;
     if (wasVercel === undefined) delete process.env.VERCEL_ENV;
     else process.env.VERCEL_ENV = wasVercel;
+  }
+});
+
+test('Meta CAPI Purchase preserves Shopify variant IDs and the checkout event ID', async () => {
+  const names = ['META_PIXEL_ID', 'META_CAPI_ACCESS_TOKEN', 'META_TEST_EVENT_CODE'];
+  const previous = names.map(name => process.env[name]);
+  process.env.META_PIXEL_ID = '123456789000001';
+  process.env.META_CAPI_ACCESS_TOKEN = 'fixture-token';
+  delete process.env.META_TEST_EVENT_CODE;
+  const eventId = 'fixture-checkout-sid';
+  const box = { id: SHOPIFY_VARIANTS.premium[5], item_price: 122.50, quantity: 1 };
+  const extra = { id: EXTRA_KG_ID, item_price: 21.90, quantity: 1 };
+  let checked = false;
+  global.fetch = async (url, options) => {
+    assert.equal(new URL(url).origin, 'https://graph.facebook.com');
+    assert.equal(options.method, 'POST');
+    const [event] = JSON.parse(options.body).data;
+    assert.equal(event.event_name, 'Purchase');
+    assert.equal(event.event_id, eventId);
+    assert.deepEqual(event.custom_data, {
+      currency: 'EUR', value: 144.40, order_id: 'order-fixture', content_type: 'product',
+      content_ids: [box.id, extra.id], contents: [box, extra],
+    });
+    checked = true;
+    return Response.json({ events_received: 1 });
+  };
+  try {
+    const { sendMetaPurchase } = require('../app/lib/meta-capi.ts');
+    await sendMetaPurchase({ eventId, value: 144.40, currency: 'EUR', orderId: 'order-fixture', contents: [box, extra] });
+    assert.ok(checked);
+  } finally {
+    global.fetch = originalFetch;
+    names.forEach((name, index) => {
+      if (previous[index] === undefined) delete process.env[name];
+      else process.env[name] = previous[index];
+    });
   }
 });

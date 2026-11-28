@@ -7,6 +7,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const WebSocket = require('next/dist/compiled/ws');
 const origin = process.env.SHOWROOM_ORIGIN || 'http://127.0.0.1:3100';
+const metaFixture = process.env.SHOWROOM_META_FIXTURE === '1';
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'km-showroom-'));
 const pause = ms => new Promise(r => setTimeout(r, ms));
 async function until(check, message) { const end = Date.now() + 25000; while (Date.now() < end) { if (await check()) return; await pause(100); } throw Error(message); }
@@ -46,6 +47,23 @@ async function until(check, message) { const end = Date.now() + 25000; while (Da
     await send('Page.enable'); await send('Runtime.enable');
     await send('Fetch.enable', { patterns: [{ urlPattern: '*/api/showroom/catalog*' }, { urlPattern: '*/api/checkout/create*' }, { urlPattern: '*/api/order-by-sid?*' }] });
     await send('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('km-newsletter-dismissed','1');localStorage.setItem('km-cookie-consent','reject');` });
+    if (metaFixture) {
+      await send('Network.enable');
+      await send('Network.setBlockedURLs', { urls: ['*facebook.*/*', '*facebook.net/*', '*tiktok.com/*', '*googletagmanager.com/*', '*google-analytics.com/*'] });
+      await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+        if (new URLSearchParams(location.search).has('meta-fixture')) {
+          sessionStorage.removeItem('qa-meta-events');
+          localStorage.removeItem('km-cookie-consent');
+          localStorage.removeItem('km-cart-v1');
+          document.cookie = 'km_cookie_consent=; Max-Age=0; Path=/';
+        }
+        window.fbq = (...args) => {
+          const calls = JSON.parse(sessionStorage.getItem('qa-meta-events') || '[]');
+          calls.push(args);
+          sessionStorage.setItem('qa-meta-events', JSON.stringify(calls));
+        };
+      ` });
+    }
     const click = text => evaluate(`Array.from(document.querySelectorAll('#prodotti button')).find(b => b.textContent.trim() === ${JSON.stringify(text)}).click()`);
     const ready = () => until(() => evaluate(`Array.from(document.querySelectorAll('#prodotti button')).some(b => b.textContent.includes('Aggiungi al carrello') && !b.disabled)`), 'Catalog did not load');
     const shot = async name => { const screenshot = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(temp, name), Buffer.from(screenshot.data, 'base64')); };
@@ -284,6 +302,38 @@ async function until(check, message) { const end = Date.now() + 25000; while (Da
     }
     assert.deepEqual(errors, []);
     console.log('PASS Amazon mobile first render without a catalog request, catalog on approach, 44 px controls, six strategic URLs with heading parity and no horizontal overflow at 320, 390 and 768 px.');
+    if (metaFixture) {
+      await viewport(390, 844, true);
+      const pixelEvents = () => evaluate(`JSON.parse(sessionStorage.getItem('qa-meta-events') || '[]')`);
+      const chooseAccepted = `Array.from(document.querySelectorAll('button')).find(button=>button.textContent.trim() === 'Accetta tutti')`;
+      await navigateSeo('/it/products', '?meta-fixture=1');
+      await ready();
+      assert.doesNotMatch(await evaluate(`document.querySelector('main').innerText`), /\b(?:Standard|Premium)\b/i);
+      await until(() => evaluate(`!!(${chooseAccepted}) && window.__kmConsentChoice === 'reject'`), 'Consent banner did not initialize');
+      assert.ok(!(await pixelEvents()).some(event => event[0] === 'init' || event[0] === 'track'), 'Pixel ran before consent');
+      await evaluate(`(${chooseAccepted}).click()`);
+      await until(() => evaluate(`window.__kmConsentChoice === 'accept'`), 'Consent was not stored');
+      await evaluate(`document.querySelector('#prodotti [role="group"]').scrollIntoView({block:'center'})`);
+      await until(async () => (await pixelEvents()).some(event => event[1] === 'ViewContent'), 'Meta ViewContent missing');
+      await click('Aggiungi al carrello↗');
+      await until(async () => (await pixelEvents()).some(event => event[1] === 'AddToCart'), 'Meta AddToCart missing');
+      await evaluate(`document.querySelector('#storefront-cart a[href="/it/cart"]').click()`);
+      await until(() => evaluate(`location.pathname === '/it/cart' && Array.from(document.querySelectorAll('button')).some(b=>b.textContent.includes('Vai al checkout'))`), 'Cart did not load after consent');
+      checkoutRequest = undefined;
+      await evaluate(`Array.from(document.querySelectorAll('button')).find(button=>button.textContent.includes('Vai al checkout')).click()`);
+      await until(() => !!checkoutRequest, 'Checkout request missing after consent');
+      const events = await pixelEvents();
+      assert.ok(events.some(event => event[0] === 'init' && event[1] === '123456789000001'));
+      assert.ok(events.some(event => event[1] === 'PageView'));
+      for (const type of ['ViewContent', 'AddToCart', 'InitiateCheckout']) {
+        const calls = events.filter(event => event[0] === 'track' && event[1] === type);
+        assert.equal(calls.length, 1, `Unexpected number of Meta events for ${type}`);
+        assert.equal(calls[0][2].currency, 'EUR');
+        assert.deepEqual(calls[0][2].contents.map(item => item.content_id), [initial.id]);
+        assert.equal(calls[0][2].value, initial.price);
+      }
+      console.log('PASS Meta Pixel consent, PageView, ViewContent, AddToCart and InitiateCheckout with blocked analytics network and an intercepted checkout.');
+    }
     console.log(`Screenshots: ${temp}`);
   } finally { socket?.close(); chrome.kill(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
