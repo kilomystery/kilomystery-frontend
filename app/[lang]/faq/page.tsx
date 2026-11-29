@@ -1,3 +1,5 @@
+import { returnsPreview } from "@/app/components/returns/copy";
+import { CompareExperiences, ExperienceQuestions } from "@/app/components/experiences/ExperienceSections";
 /* eslint-disable react/no-unescaped-entities */
 
 import { localizedAlternates } from "@/src/seo/site";
@@ -129,6 +131,10 @@ export default async function FAQPage({
 
         {/* FAQ (con JSON-LD dentro il componente) */}
         <FAQ lang={lang} />
+        {returnsPreview() && <>
+          <CompareExperiences lang={lang} />
+          <ExperienceQuestions lang={lang} line="explorer" />
+        </>}
 
         {/* Sezione finale “SEO booster” */}
         <section className="card p-6 md:p-8">

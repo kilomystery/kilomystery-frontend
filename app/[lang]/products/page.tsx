@@ -15,6 +15,9 @@ import { useEffect, useMemo, useRef, useState, use } from "react";
 import Image from "next/image";
 import Footer from "../../components/Footer";
 import MysteryShowroom from "../../components/home/MysteryShowroom";
+import { experienceCopy } from "@/app/components/experiences/copy";
+import { CatalogExperiences } from "@/app/components/experiences/CatalogExperiences";
+import { useExperiencePreview } from "@/app/components/experiences/ExperienceProvider";
 import { MysteryPackage } from "../../components/home/MysteryPackage";
 import { SHOWROOM_COPY } from "../../components/home/copy";
 import { useCart } from "../../components/cart/CartProvider";
@@ -490,6 +493,7 @@ export default function ProductsPage(props: { params: Promise<{ lang: string }> 
   const params = use(props.params);
   const lang: Lang = normalizeLang(params?.lang);
   const t = PRODUCTS_COPY[lang] ?? PRODUCTS_COPY.it;
+  const preview = useExperiencePreview();
   const listTrackedRef = useRef<string>("");
   const offers = useCartOffers();
   const explorer = offers?.explorer;
@@ -501,11 +505,11 @@ export default function ProductsPage(props: { params: Promise<{ lang: string }> 
     return () => abort.abort();
   }, []);
   useEffect(() => {
-    if (!explorer || listTrackedRef.current === explorer.id) return;
+    if (preview || !explorer || listTrackedRef.current === explorer.id) return;
     listTrackedRef.current = explorer.id;
     trackViewItemList("ProductsPage", [{ id:"Explorer-16", shopifyId:explorer.id, title:t.explorerTitle,
       tier:"Premium", weightKg:16, pricePerKg:explorer.price / 16, qty:1 }]);
-  }, [explorer, t.explorerTitle]);
+  }, [explorer, t.explorerTitle, preview]);
 
   const siteUrl = CANONICAL_SITE_URL;
   const pageUrl = `${siteUrl}/${lang}/products`;
@@ -612,7 +616,7 @@ export default function ProductsPage(props: { params: Promise<{ lang: string }> 
       <main className="container py-10 mb-16 space-y-10">
         <section className="km-catalog-hero">
           <header className="space-y-4">
-            <p className="section-kicker">KILOMYSTERY BOX — 01–10 KG</p>
+            <p className="section-kicker">{preview ? experienceCopy[lang].collection : "KILOMYSTERY BOX — 01–10 KG"}</p>
             <h1 className="text-3xl md:text-4xl font-extrabold">
               <span className="bg-gradient-to-r from-[#7A20FF] via-white to-[#20D27A] bg-clip-text text-transparent">
                 {t.heroTitleHighlight}
@@ -624,8 +628,8 @@ export default function ProductsPage(props: { params: Promise<{ lang: string }> 
             <p className="text-white/70">{t.heroSubtitle2}</p>
 
             <div className="mt-4 flex flex-wrap items-center gap-3">
-              <a href="#prodotti" className="btn btn-brand px-5 py-2">
-                {SHOWROOM_COPY[lang].explore} ↗
+              <a href={preview ? "#esperienze" : "#prodotti"} className="btn btn-brand px-5 py-2">
+                {preview ? experienceCopy[lang].catalog : SHOWROOM_COPY[lang].explore} ↗
               </a>
               <a href={`/${lang}/how-it-works`} className="btn btn-ghost px-5 py-2">
                 {t.seoCtaSecondary}
@@ -638,7 +642,7 @@ export default function ProductsPage(props: { params: Promise<{ lang: string }> 
           <div className="km-catalog-visual" aria-hidden="true"><MysteryPackage /></div>
         </section>
 
-        <MysteryShowroom lang={lang} />
+        {preview ? <CatalogExperiences lang={lang} variants={variants} postal={<MysteryShowroom lang={lang} />}/> : <MysteryShowroom lang={lang} />}
 
         <section className="grid gap-3 md:grid-cols-3 text-sm">
           <div className="card p-3 space-y-1">
@@ -695,7 +699,7 @@ export default function ProductsPage(props: { params: Promise<{ lang: string }> 
           </div>
         </section>
 
-        <ExplorerCard lang={lang} t={t} offer={explorer} />
+        {!preview && <ExplorerCard lang={lang} t={t} offer={explorer} />}
 
         <SectionInsideBox lang={lang} />
 

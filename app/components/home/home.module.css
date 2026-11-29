@@ -1174,3 +1174,15 @@
 .scrollProgress { position:absolute; bottom:26px; right:25px; display:flex; gap:6px; }
 .scrollProgress span { width:15px; height:2px; background:#ffffff20; transition:background .25s,width .25s; }
 .scrollProgress span[data-active=true] { width:30px; background:#c4b3dc; }
+
+:global([data-experience="v2"]) .showroom .stage {
+  border-color:#6c5180;
+  background:radial-gradient(ellipse at 52% 63%,#654083aa,#281937 55%,#17111f 86%);
+}
+:global([data-experience="v2"]) .showroom .productPanel { border-color:#695078; }
+:global([data-experience="v2"]) .showroom .buy { box-shadow:0 8px 26px #d9f95616; }
+
+@media (max-width:760px) {
+  :global([data-experience="v2"][data-storefront-page="products"]) .showroomLayout { grid-template-columns:minmax(0,1fr); }
+  :global([data-experience="v2"][data-storefront-page="products"]) .stageWrap { margin-inline:0; }
+}

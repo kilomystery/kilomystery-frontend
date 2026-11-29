@@ -14,6 +14,8 @@ import { BOX_NAME, BOX_WEIGHTS, type Kg } from '@/app/config/shopifyProducts';
 import type { ShowroomVariant } from './types';
 import { SHOWROOM_COPY } from './copy';
 import styles from './home.module.css';
+import { useExperiencePreview } from '../experiences/ExperienceProvider';
+import { experienceCopy } from '../experiences/copy';
 
 const WEIGHTS = BOX_WEIGHTS;
 
@@ -27,6 +29,7 @@ async function fetchCatalog(): Promise<ShowroomVariant[]> {
 
 export default function MysteryShowroom({ lang, deferCatalog = false }: { lang: Lang; deferCatalog?: boolean }) {
   const t = SHOWROOM_COPY[lang];
+  const preview = useExperiencePreview();
   const reduce = useReducedMotion();
   const { addItem } = useCart();
   const [kg, setKg] = useState<Kg>(1);
@@ -157,7 +160,7 @@ export default function MysteryShowroom({ lang, deferCatalog = false }: { lang: 
   }
 
   return <MotionConfig reducedMotion="user"><section id="prodotti" ref={showroomRef} className={styles.showroom} aria-labelledby="showroom-title">
-    <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>{t.collection} <span> / 01</span></p><h2 id="showroom-title">{t.select}</h2></div><p className={styles.micro}>{t.edition}</p></div>
+    <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>{t.collection} <span> / 01</span></p><h2 id="showroom-title">{t.select}</h2></div><p className={styles.micro}>{preview ? experienceCopy[lang].taglines[0] : t.edition}</p></div>
     {WEIGHTS.flatMap(weight => ["", "standard-", "premium-"].map(prefix =>
       <span key={`${prefix}${weight}`} id={`buy-${prefix}${weight}`} className={styles.variantAnchor} aria-hidden="true" />
     ))}

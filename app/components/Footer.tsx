@@ -1,5 +1,8 @@
 "use client";
 
+import { useExperiencePreview } from "./experiences/ExperienceProvider";
+import { lineNames, linePaths, orderedLines } from "./experiences/copy";
+
 import Link from "next/link";
 import Image from "next/image";
 import NewsletterForm from "./NewsletterForm";
@@ -190,6 +193,7 @@ export default function Footer({
   lang?: Lang;
   labels?: Partial<Labels>;
 }) {
+  const preview = useExperiencePreview();
   const baseLabels = FOOTER_LABELS[lang] ?? FOOTER_LABELS.it;
   const L: Labels = { ...baseLabels, ...(labels || {}) };
   const base = `/${lang}`;
@@ -223,6 +227,7 @@ export default function Footer({
             <ul className="space-y-2">
               {[
                 ["/products", L.products],
+                ...(preview ? orderedLines.map(line=>[linePaths[line],lineNames[line]]) : []),
                 ["/how-it-works", L.how],
                 ["/faq", L.faq],
                 ["/blog", L.blog],

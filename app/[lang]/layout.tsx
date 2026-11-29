@@ -1,3 +1,4 @@
+import { returnsPreview } from "@/app/components/returns/copy";
 import { CANONICAL_SITE_URL } from "@/src/seo/site";
 import { CartDrawer } from "@/app/components/cart/CartDrawer";
 import type { Metadata } from "next";
@@ -145,7 +146,7 @@ gtag('config', '${GA_MEASUREMENT_ID}', {
         }}
       />
 
-      <StorefrontTheme className={`${inter.className} antialiased`} lang={lang}>
+      <StorefrontTheme className={`${inter.className} antialiased`} lang={lang} experiencePreview={returnsPreview()}>
         <CartProviderRoot>
           {children}
           <CartDrawer lang={lang} />

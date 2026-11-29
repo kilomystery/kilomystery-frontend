@@ -6,6 +6,8 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import styles from "./storefront.module.css";
+import { useExperiencePreview } from "./experiences/ExperienceProvider";
+import { lineNames, linePaths, orderedLines } from "./experiences/copy";
 import CartIcon from "@/app/components/cart/CartIcon";
 
 type Lang = "it" | "en" | "es" | "fr" | "de";
@@ -126,12 +128,17 @@ export default function Header({ lang = "it" as Lang }) {
   const menuButton = useRef<HTMLButtonElement>(null);
   const home = pathname === `/${currentLang}`;
   const langLinks = useMemo(() => Object.fromEntries(SUPPORTED.map(code => [code, replaceLang(pathname, code)])), [pathname]);
-  const primary = [
+  const preview = useExperiencePreview();
+  const primary = preview ? [
+    [`/${currentLang}/products`, labels.navProducts],
+    ...orderedLines.map(line=>[`/${currentLang}${linePaths[line]}`,lineNames[line]]),
+  ] : [
     [home ? '#prodotti' : `/${currentLang}/products`, labels.navProducts],
     [home ? '#come-funziona' : `/${currentLang}/how-it-works`, labels.navHow],
     [`/${currentLang}/unboxing-experience`, 'Unboxing ↗'],
   ];
   const secondary = [
+    ...(preview ? [[home ? "#come-funziona" : `/${currentLang}/how-it-works`, labels.navHow], [`/${currentLang}/unboxing-experience`, "Unboxing"]] : []),
     [`/${currentLang}/pacchi-smarriti`, labels.navLostParcels],
     [`/${currentLang}/live-tiktok`, labels.navLive],
     [`/${currentLang}/about`, labels.navAbout],
@@ -155,7 +162,7 @@ export default function Header({ lang = "it" as Lang }) {
   }, []);
 
   return (
-    <header ref={headerRef} className={styles.header}>
+    <header ref={headerRef} className={styles.header} data-collection={preview ? "v2" : undefined}>
       <div className={styles.headerInner}>
         <Link href={`/${currentLang}`} className={styles.logo} aria-label="KiloMystery">
           <Image src="/logo.svg" alt="" width={56} height={40} priority />

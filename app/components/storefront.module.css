@@ -29,3 +29,7 @@
   .explore { right:0; width:100%; padding:22px 6%; border-inline:0; }
   .explore nav .mobilePrimary { display:flex; }.explore nav { gap:0 22px; }
 }
+
+.header[data-collection="v2"] .primaryNav { gap:clamp(.5rem,1.75vw,1.7rem); }
+.header[data-collection="v2"] .primaryNav a { white-space:nowrap; }
+@media(max-width:900px) { .header[data-collection="v2"] .primaryNav { display:none; } }
