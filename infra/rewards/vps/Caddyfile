@@ -1,0 +1,12 @@
+{
+	admin off
+	auto_https disable_redirects
+}
+
+rewards.kilomystery.com {
+	tls internal
+
+	header X-Robots-Tag "noindex, nofollow"
+	respond /healthz "Rewards maintenance" 200
+	respond 404
+}

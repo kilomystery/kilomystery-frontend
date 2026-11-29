@@ -1,0 +1,8 @@
+# Apply only after DNS and public TLS have been authorized.
+services:
+  edge:
+    ports: !override
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile.public:/etc/caddy/Caddyfile:ro

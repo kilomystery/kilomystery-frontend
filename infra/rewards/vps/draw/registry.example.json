@@ -1,0 +1,8 @@
+{
+  "registryId": "REPLACE_APPROVED_REGISTRY",
+  "bucket": "REPLACE_MILAN_BUCKET",
+  "bucketOwner": "REPLACE_12_DIGIT_ACCOUNT",
+  "locationEvidence": "REPLACE_SIGNED_LOCATION_REFERENCE",
+  "bucketPolicySha256": "REPLACE_FROM_GET_BUCKET_POLICY",
+  "supervisionEnabled": false
+}

@@ -1,0 +1,12 @@
+{
+	admin off
+}
+
+rewards.kilomystery.com {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Robots-Tag "noindex, nofollow"
+	}
+	respond /healthz "Rewards maintenance" 200
+	respond 404
+}

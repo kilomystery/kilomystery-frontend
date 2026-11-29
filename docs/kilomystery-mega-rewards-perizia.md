@@ -73,3 +73,7 @@ L'importazione controlla byte esatti e SHA-256 ottenuto separatamente, versione 
 ### Aggiornamento della bozza #001
 
 Alla prima apertura autenticata della dashboard, la Preview applica la configurazione una volta sola al database `rewards_preview` verificato senza negozio Shopify. L’aggiornamento è atomico e registra l’evento nel log di audit. È ammesso solo in bozza a zero kg, senza autorizzazione, ordini o ticket. Immagini e valori disponibili per i tre premi sono riutilizzati. Le varianti e i pesi del contatore mantengono la configurazione precedente. Il PDF e i riferimenti agli adempimenti della formula precedente devono essere validati di nuovo. Il catalogo e il checkout commerciali mantengono il loro comportamento.
+
+## Fase 14 · predisposizione operativa del VPS
+
+La [checklist VPS](kilomystery-mega-rewards-vps-fase-14.md) distingue bootstrap locale, migrazione della sola bozza, HTTPS, backup, restore e archivio immutabile. Sul VPS predisposto il proxy serve la sola manutenzione. Al collaudo registrare versione dell’OS, digest delle immagini, durata del ripristino, ultima impronta verificata, configurazione SSH effettiva e risultati delle prove negative di archivio. App e DB partono su reti separate. La configurazione di produzione, la custodia dei segreti e l’abilitazione del runner seguono approvazioni distinte.

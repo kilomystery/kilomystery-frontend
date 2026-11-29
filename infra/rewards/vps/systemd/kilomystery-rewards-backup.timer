@@ -1,0 +1,10 @@
+[Unit]
+Description=Backup notturno di KiloMystery Rewards
+
+[Timer]
+OnCalendar=*-*-* 02:30:00 Europe/Rome
+Persistent=true
+RandomizedDelaySec=10m
+
+[Install]
+WantedBy=timers.target

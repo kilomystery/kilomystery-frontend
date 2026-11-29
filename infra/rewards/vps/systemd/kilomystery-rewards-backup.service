@@ -1,0 +1,16 @@
+[Unit]
+Description=Backup PostgreSQL cifrato di KiloMystery Rewards
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/kilomystery-rewards/infra/rewards/vps
+ExecStart=/usr/bin/bash /opt/kilomystery-rewards/infra/rewards/vps/backup.sh
+UMask=0077
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/backups/kilomystery-rewards
+NoNewPrivileges=yes
+TimeoutStartSec=30min
