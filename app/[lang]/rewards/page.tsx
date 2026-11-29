@@ -50,15 +50,15 @@ export default async function RewardsPage({ params }: { params: Promise<{ lang: 
       <RewardsSteps campaign={campaign} />
       <RewardsShop initial={campaign} lang={lang} />
       <RewardsReels reels={reels} lang={lang} />
-      <section id="storico-rewards" className={styles.storySection} aria-labelledby="history-title">
+      {!!history.length && <section id="storico-rewards" className={styles.storySection} aria-labelledby="history-title">
         <Reveal>
           <div className={styles.sectionHeading}><h2 id="history-title">Storico delle edizioni</h2></div>
-          {history.length ? <ul className={styles.history}>{history.map(item => <li key={item.edition}>
+          <ul className={styles.history}>{history.map(item => <li key={item.edition}>
             <span>Edizione {edition(item.edition)}</span><strong>{item.prize}</strong><time dateTime={item.awarded}>{day(item.awarded)}</time>
             {!!item.winnerNames.length && <p>{item.winnerNames.join(", ")}</p>}
-          </li>)}</ul> : <p className={styles.storyCopy}>Nessun premio assegnato da mostrare.</p>}
+          </li>)}</ul>
         </Reveal>
-      </section>
+      </section>}
       <RewardsFAQ campaign={campaign} lang={lang} />
       <div className={`${styles.storySection} ${styles.resources}`}>
         <section id="regolamento-rewards" className={styles.resource} aria-labelledby="rules-title">

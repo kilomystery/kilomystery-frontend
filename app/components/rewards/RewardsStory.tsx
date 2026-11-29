@@ -2,6 +2,7 @@
 
 import { EXTRA_KG_ID, LEGACY_EXTRA_ID, LEGACY_BOX_IDS } from "@/app/config/shopifyProducts";
 import { MysteryPackage } from "../home/MysteryPackage";
+import type { ShopImage, ShowroomVariant } from "../home/types";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -49,7 +50,7 @@ export function RewardsSteps({ campaign }: { campaign: PublicCampaign }) {
         <li><div className={styles.stepVisual}><TicketArt /></div>
           <div><span className={styles.stepNumber}>02</span><h3>Ricevi i tuoi ticket</h3><p>Ricevi le partecipazioni digitali associate al tuo acquisto idoneo.</p></div></li>
         <li><div className={styles.stepVisual}><PrizeScene campaign={campaign} miniature /></div>
-          <div><span className={styles.stepNumber}>03</span><h3>Segui l’assegnazione</h3><p>{campaign.prizeLevels
+          <div><span className={styles.stepNumber}>03</span><h3>Partecipa all’estrazione</h3><p>{campaign.prizeLevels
             ? "Tutti i ticket validi dell’edizione concorrono al montepremi finale dopo i 30 giorni e la riconciliazione."
             : "Segui il contatore e scopri quando termina la raccolta delle partecipazioni."}</p></div></li>
       </ol>
@@ -78,11 +79,33 @@ function weightLabel(choice: Choice) {
   return choice.bonus ? `${kg(choice.grams)}+${kg(choice.bonus)} kg` : `${kg(choice.grams)} kg`;
 }
 
-function cartItem(choice: Choice, price: number, quantity: number) {
+function cartItem(choice: Choice, price: number, quantity: number, image?: string) {
   const tier = "Premium" as const;
   const weightKg = (choice.grams + choice.bonus) / 1000;
   return { id: choice.tier === "Explorer" ? "Explorer-16" : `${tier}-${weightKg}`, title: choice.label,
-    tier, weightKg, pricePerKg: price / weightKg, qty: quantity, shopifyId: choice.id, image: choice.tier === "Explorer" ? "/videos/packs/ExplorerBox.jpg" : undefined };
+    tier, weightKg, pricePerKg: price / weightKg, qty: quantity, shopifyId: choice.id, image: image ?? storefrontPhotos[choice.tier] };
+}
+
+// Last verified storefront photos cover the protected Preview when the catalog feed is unavailable.
+const storefrontPhotos = {
+  "KiloMystery Box": "https://cdn.shopify.com/s/files/1/1016/0468/8210/files/Scatola_misteriosa_neon_Kilo.png?v=1795887889",
+  Explorer: "https://cdn.shopify.com/s/files/1/1016/0468/8210/files/explorerbox500.png?v=1763722097",
+};
+
+async function storefrontImages(signal: AbortSignal) {
+  async function read(path: string) {
+    const response = await fetch(path, { cache: "no-store", signal });
+    if (!response.ok) throw new Error("Catalogo non disponibile");
+    return response.json();
+  }
+  const [boxes, offers] = await Promise.allSettled([
+    read("/api/showroom/catalog") as Promise<{ variants: ShowroomVariant[] }>,
+    read("/api/showroom/catalog?offers") as Promise<{ offers: { explorer?: { id: string; image?: ShopImage } } }>,
+  ]);
+  const variants = boxes.status === "fulfilled" ? boxes.value.variants : [];
+  const explorer = offers.status === "fulfilled" ? offers.value.offers.explorer : undefined;
+  return new Map((explorer ? [...variants, explorer] : variants).flatMap(variant =>
+    variant.image?.url ? [[variant.id, variant.image.url] as const] : []));
 }
 
 async function getPrices(signal?: AbortSignal): Promise<Prices> {
@@ -105,6 +128,7 @@ function RewardsShopView({ campaign, lang, available }: { campaign: PublicCampai
   const [selectedId, selectId] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [prices, setPrices] = useState<Prices>();
+  const [images, setImages] = useState<Map<string, string>>();
   const [catalogError, setCatalogError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -123,6 +147,14 @@ function RewardsShopView({ campaign, lang, available }: { campaign: PublicCampai
     }).finally(() => clearTimeout(timeout));
     return () => { request.abort(); clearTimeout(timeout); };
   }, [editionKey]);
+
+  useEffect(() => {
+    const request = new AbortController();
+    void storefrontImages(AbortSignal.any([request.signal, AbortSignal.timeout(10000)])).then(data => {
+      if (!request.signal.aborted) setImages(data);
+    }).catch(() => {});
+    return () => request.abort();
+  }, []);
 
   const selected = choices.find(choice => choice.id === selectedId) ?? choices[0];
   const price = prices?.variants.find(row => row.id === selected?.id);
@@ -154,7 +186,7 @@ function RewardsShopView({ campaign, lang, available }: { campaign: PublicCampai
         setNotice("Prezzo o disponibilità aggiornati. Verifica la variante e riprova.");
         return;
       }
-      const item = cartItem(selected, fresh.price, quantity);
+      const item = cartItem(selected, fresh.price, quantity, images?.get(selected.id));
       addItem(item);
       if (!campaign.demo) trackAddToCart(item, quantity);
       setAdded(true);
@@ -174,8 +206,10 @@ function RewardsShopView({ campaign, lang, available }: { campaign: PublicCampai
               {weights.map(weight => {
                 const matching = choices.filter(choice => choice.grams === weight);
                 const choice = matching.find(choice => choice.tier === selected.tier) ?? matching[0];
-                return <button type="button" key={weight} aria-pressed={selected.grams === weight} onClick={() => select(choice)}>
-                  {choice.tier === "Explorer" ? "Explorer " : ""}{weightLabel(choice)}
+                const label = `${choice.tier === "Explorer" ? "Explorer " : ""}${weightLabel(choice)}`;
+                const perBox = estimate(campaign, [{ variantId: choice.id, quantity: 1 }]).tickets;
+                return <button type="button" key={weight} data-weight={label} aria-pressed={selected.grams === weight} onClick={() => select(choice)}>
+                  <span>{label}</span><strong>{perBox} ticket</strong>
                 </button>;
               })}
             </fieldset>
@@ -198,7 +232,7 @@ function RewardsShopView({ campaign, lang, available }: { campaign: PublicCampai
           <div className={styles.selectorResult}>
             <div key={selected.id} className={styles.ticketEntrance}><TicketArt /></div>
             <p aria-live="polite"><strong><AnimatedNumber value={tickets} /></strong><span>{tickets === 1 ? "ticket digitale" : "ticket digitali"}</span></p>
-            <small>Stima per {quantity === 1 ? "una confezione idonea" : `${quantity} confezioni idonee`}.</small>
+            <small>{selected.label} · {quantity === 1 ? "1 confezione" : `${quantity} confezioni`}</small>
           </div>
         </div>
         <RewardsTrackedDetails campaign={campaign}>
@@ -220,8 +254,8 @@ function RewardsShopView({ campaign, lang, available }: { campaign: PublicCampai
           if (!first) return [];
           const minimum = prices?.variants.filter(row => row.available && group.some(choice => choice.id === row.id)).map(row => row.price);
           return [<li key={tier}>
-            {first.tier === "Explorer" ? <Image src="/videos/packs/ExplorerBox.jpg" alt="" width={390} height={240} sizes="(max-width: 740px) 40vw, 390px" /> :
-              <span className={styles.boxArt}><MysteryPackage /></span>}
+            <Image src={images?.get(first.id) ?? storefrontPhotos[tier]} alt="" width={390} height={240}
+              sizes="(max-width: 740px) 40vw, 420px" unoptimized />
             <div><h3>{tier}</h3><p>{group.map(weightLabel).join(" · ")}</p>
               {!!minimum?.length && <p>{prices?.simulation ? "Da (collaudo)" : "Da"} <strong>{euro(Math.round(Math.min(...minimum) * 100))}</strong></p>}
               <a className={styles.textLink} href="#selettore-ticket" onClick={() => select(first)}>Scegli {tier} <span aria-hidden="true">↗</span></a></div>
@@ -249,7 +283,7 @@ export function RewardsReels({ reels, lang }: { reels: Reel[]; lang: string }) {
                 {reel.captions && <track kind="captions" srcLang="it" label="Italiano" src={reel.captions} />}
               </video>
             : <button type="button" aria-label={`Riproduci ${reel.title}`} onClick={() => setPlaying(reel.id)}>
-                <Image src={reel.poster} alt="" width={360} height={640} sizes="(max-width: 740px) 45vw, 270px" unoptimized={reel.poster.startsWith("https://")} loading="lazy" />
+                <Image src={reel.poster} alt="" width={360} height={640} sizes="(max-width: 740px) 45vw, 322px" unoptimized={reel.poster.startsWith("https://")} loading="lazy" />
                 <span aria-hidden="true">▶</span>
               </button>}
         </div><figcaption>{reel.title}</figcaption>

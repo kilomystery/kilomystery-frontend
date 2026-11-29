@@ -161,9 +161,10 @@ function CampaignClock({ campaign }: { campaign: PublicCampaign }) {
     const timer = window.setInterval(tick, 1000);
     return () => window.clearInterval(timer);
   }, []);
-  const demoEnd = campaign.simulation && demoStart.current !== null
+  const simulated = campaign.demo && campaign.simulation === true;
+  const demoEnd = simulated && demoStart.current !== null
     ? demoStart.current + (campaign.durationDays ?? defaultDurationDays) * 86_400_000 : null;
-  const ends = campaign.ends ? Date.parse(campaign.ends) : demoEnd;
+  const ends = simulated ? demoEnd : campaign.ends ? Date.parse(campaign.ends) : null;
   const scheduled = campaign.state === "scheduled" && !!campaign.starts;
   const deadline = scheduled ? Date.parse(campaign.starts!) : ends;
   if (now === null || deadline === null || (campaign.state !== "active" && !scheduled)) return null;
@@ -173,7 +174,7 @@ function CampaignClock({ campaign }: { campaign: PublicCampaign }) {
   const groups = [["Giorni", Math.floor(seconds / 86400)], ["Ore", Math.floor(seconds / 3600) % 24],
     ["Minuti", Math.floor(seconds / 60) % 60], ["Secondi", seconds % 60]] as const;
   return <div className={styles.clock}>
-    <p>{scheduled ? "Apertura tra" : campaign.simulation ? "Tempo rimanente · simulazione" : "Tempo rimanente"}</p>
+    <p>{scheduled ? "Apertura tra" : simulated ? "Countdown dimostrativo" : "Tempo rimanente"}</p>
     <div className={styles.clockDigits} role="timer">{groups.map(([label, value]) => <span key={label}>
       <strong>{String(value).padStart(2, "0")}</strong><small>{label}</small>
     </span>)}</div>
@@ -183,6 +184,7 @@ function CampaignClock({ campaign }: { campaign: PublicCampaign }) {
 }
 
 function CampaignProgress({ campaign, unavailable }: { campaign: PublicCampaign; unavailable: boolean }) {
+  const simulated = campaign.demo && campaign.simulation === true;
   const milestones = campaign.prizeLevels?.slice(1).map(level => level.grams) ?? [...milestoneGrams.filter(mark => mark < campaign.goal), campaign.goal];
   const scale = campaign.prizeLevels;
   const prize = scale && prizeProgress(scale, campaign.grams ?? 0);
@@ -199,7 +201,7 @@ function CampaignProgress({ campaign, unavailable }: { campaign: PublicCampaign;
     before.current = { edition: campaign.edition, weight };
   }, [weight, campaign.edition, campaign.goal, celebration, scale]);
   return <div className={styles.progressCard}>
-    <div className={styles.progressStatus}><span aria-hidden="true" />{states[campaign.state]}</div>
+    <div className={styles.progressStatus}><span aria-hidden="true" />{states[campaign.state]}{simulated && " · Simulazione"}</div>
     {unavailable ? <p role="status">Aggiornamento del contatore temporaneamente non disponibile.</p> :
       campaign.grams !== null && campaign.percent !== null && campaign.remaining !== null && <>
         <div className={styles.progressNumbers}>
@@ -228,9 +230,9 @@ function CampaignProgress({ campaign, unavailable }: { campaign: PublicCampaign;
       {campaign.state === "scheduled" && campaign.starts && <span>Apertura <time dateTime={campaign.starts}>{day(campaign.starts)}</time></span>}
       {campaign.ends && <span>Chiusura massima <time dateTime={campaign.ends}>{day(campaign.ends)}</time></span>}
       {!unavailable && campaign.updated && campaign.grams !== null && <span>Aggiornato <time dateTime={campaign.updated}>{day(campaign.updated)}</time></span>}
-      {campaign.simulation && !campaign.ends && <span>Scadenza da confermare</span>}
+      {simulated && <span>La campagna ufficiale è in bozza.</span>}
     </div>
-    {!unavailable && <CampaignClock campaign={campaign} />}
+    {!unavailable && (simulated || (!campaign.simulation && campaign.state !== "draft")) && <CampaignClock campaign={campaign} />}
   </div>;
 }
 
@@ -242,8 +244,9 @@ export function RewardsPanel({ lang, landing = false, initial, failed = false }:
   const unavailable = error || (failed && !live);
   if (!source) return unavailable ? <p className={base.section} role="status">Aggiornamento Rewards temporaneamente non disponibile.</p> : null;
   if (!landing && source.state !== "active") return null;
+  const simulated = source.demo && source.simulation === true;
   const samplePrize = source.prizeLevels && prizeProgress(source.prizeLevels, sample).current;
-  const campaign: PublicCampaign = source.simulation ? {
+  const campaign: PublicCampaign = simulated ? {
     ...source, grams: sample, remaining: Math.max(0, source.goal - sample), percent: Math.min(100, sample * 100 / source.goal),
     state: !source.prizeLevels && sample >= source.goal ? "goal_reached" : source.state,
     ...(samplePrize ? { prize: samplePrize.prize, winners: samplePrize.winners, images: [samplePrize.image] } : {}),
@@ -252,6 +255,8 @@ export function RewardsPanel({ lang, landing = false, initial, failed = false }:
   const headingId = landing ? "rewards-title" : "home-rewards-title";
   const rules = campaign.rules.url;
   const maxPrize = campaign.prizeLevels?.at(-1);
+  const iphoneHeadline = landing && maxPrize?.prize === "iPhone 18 Pro";
+  const showOfficialIphone = iphoneHeadline && simulated && campaign.edition === 1;
   const rulesHref = maxPrize ? `/${lang}/rewards/regolamento` : landing ? "#regolamento-rewards" : `/${lang}/rewards#regolamento-rewards`;
   const duration = campaign.durationDays || daysBetweenRome(campaign.starts, campaign.ends) || defaultDurationDays;
   const hasSelector = source.state === "active" && !!source.ticketMode && Object.keys(source.variants).length > 0;
@@ -274,28 +279,30 @@ export function RewardsPanel({ lang, landing = false, initial, failed = false }:
     <div className={styles.promoInner}>
       <div className={styles.promoHeading}>
         <p className={styles.eyebrow}>{campaign.title} <span>—</span> Edizione {edition(campaign.edition)}</p>
-        {campaign.demo && <p className={styles.demoLabel}>{campaign.simulation ? "Simulazione · Condizioni dimostrative" : "Preview riservata · Collaudo"}</p>}
-        <Heading id={headingId}>{maxPrize ? <>30 giorni. 3 livelli. <em>Un solo montepremi.</em></> : source.state === "active"
+        {campaign.demo && <p className={styles.demoLabel}>{simulated ? "Demo · Campagna in bozza" : "Preview riservata · Collaudo"}</p>}
+        <Heading id={headingId} className={iphoneHeadline ? styles.commercialTitle : undefined}>{iphoneHeadline ? <>Acquista pacchi non reclamati. <em>Puoi vincere un iPhone 18 Pro.</em></> : maxPrize ? <>30 giorni. 3 livelli. <em>Un solo montepremi.</em></> : source.state === "active"
           ? landing
             ? <><span>{duration} giorni.</span>{" "}<span>{kg(campaign.goal)} kg.</span>{" "}<em>{campaign.winners === 1 ? "Un vincitore." : `${campaign.winners} vincitori.`}</em></>
             : <><span>{kg(campaign.goal)} kg.</span>{" "}<span>{duration} giorni.</span>{" "}<em>{/\biPhone\b/i.test(campaign.prize) ? "Un iPhone in palio." : "Un premio in palio."}</em></>
           : "KiloMystery Rewards"}</Heading>
-        <p className={styles.prizeTitle}>{maxPrize ? "Premio base" : source.state === "active" ? "In palio" : "Premio dell’edizione"} <strong>{campaign.prizeLevels?.[0].prize ?? campaign.prize}</strong></p>
+        {iphoneHeadline ? <p className={styles.commercialSubtitle}>30 giorni. Un vincitore. Un premio che cresce con i kg acquistati dalla community.</p> :
+          <p className={styles.prizeTitle}>{maxPrize ? "Premio base" : source.state === "active" ? "In palio" : "Premio dell’edizione"} <strong>{campaign.prizeLevels?.[0].prize ?? campaign.prize}</strong></p>}
       </div>
-      {maxPrize ? <MegaSpotlight prize={maxPrize} priority={landing} /> : <PrizeScene campaign={campaign} priority={landing} />}
+      {maxPrize ? <MegaSpotlight prize={maxPrize} priority={landing} showOfficialIphone={showOfficialIphone} /> : <PrizeScene campaign={campaign} priority={landing} />}
       <div className={styles.promoDetails} data-mega={Boolean(maxPrize)}>
         {maxPrize && actions}
+        {iphoneHeadline && <p className={styles.prizeTerms}><strong>Premio massimo a {kg(maxPrize.grams)} kg.</strong> I premi sono alternativi. Si assegna solo il premio del livello finale, dopo la verifica.</p>}
         <p className={styles.lead}>{description}</p>
         <CampaignProgress campaign={campaign} unavailable={unavailable} />
         {!maxPrize && actions}
       </div>
     </div>
-    {campaign.simulation && <fieldset className={styles.simulator}>
+    {simulated && <fieldset className={styles.simulator}>
       <legend>Simula l’avanzamento</legend>
       {DEMO_REWARDS_STOPS.map(value => <button key={value} type="button" aria-pressed={sample === value}
         onClick={() => selectSample(value)}>{kg(value)} kg</button>)}
     </fieldset>}
-    {campaign.prizeLevels && <MegaPrizeTrack levels={campaign.prizeLevels} grams={unavailable ? null : campaign.grams} />}
+    {campaign.prizeLevels && <MegaPrizeTrack levels={campaign.prizeLevels} grams={unavailable ? null : campaign.grams} showOfficialIphone={showOfficialIphone} />}
   </section>;
 }
 

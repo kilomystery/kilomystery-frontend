@@ -60,8 +60,8 @@ async function until(test, message) {
       if (request.url.includes("/api/checkout/create")) requests.push(JSON.parse(request.postData));
       if (availability==="error" && request.url.includes("/api/rewards/campaign")) {
         respond("Fetch.fulfillRequest",{requestId,responseCode:503,body:"",responseHeaders:[]});
-      } else if (availability==="scheduled" && request.url.includes("/api/rewards/campaign")) {
-        const body = Buffer.from(JSON.stringify({campaign:{...fixtureCampaign,state:"scheduled",simulation:false}})).toString("base64");
+      } else if (["scheduled", "draft"].includes(availability) && request.url.includes("/api/rewards/campaign")) {
+        const body = Buffer.from(JSON.stringify({campaign:{...fixtureCampaign,state:availability,simulation:false,demo:false}})).toString("base64");
         respond("Fetch.fulfillRequest",{requestId,responseCode:200,body,responseHeaders:[{name:"Content-Type",value:"application/json"}]});
       } else respond("Fetch.continueRequest",{requestId});
     });
@@ -146,6 +146,12 @@ async function until(test, message) {
     assert.equal(requests[0].items[0].qty,2);
     await until(()=>evaluate(`document.querySelector("#rewards-title")?.closest("section")?.textContent.includes("iPhone 18 Pro")`),"Checkout dimostrativo non terminato");
     assert.equal(await evaluate(`document.querySelectorAll("video").length`),0);
+    assert.match(await evaluate(`document.querySelector("#rewards-title").textContent`),/Acquista pacchi non reclamati. Puoi vincere un iPhone 18 Pro./);
+    assert.match(await evaluate(`document.querySelector("#rewards-title").parentElement.textContent`),/30 giorni. Un vincitore. Un premio che cresce/);
+    assert.equal(await evaluate(`!!document.querySelector("#storico-rewards")`),false);
+    assert.equal(await evaluate(`document.querySelector("#come-partecipare").textContent.includes("Partecipa all’estrazione")`),true);
+    assert.match(await evaluate(`document.querySelector('img[alt="iPhone 18 Pro"]').getAttribute("src")`),/iphone-18-pro-apple/);
+    assert.equal(await evaluate(`[...document.querySelectorAll("#mystery-box li img")].filter(img=>img.src.includes("cdn.shopify.com")).length`),2);
     await until(()=>evaluate(`document.querySelector("#selettore-ticket")?.textContent.includes("Prezzo di collaudo")`),"Prezzo della fixture non disponibile");
     for (const width of [320,390,768,1440]) {
       await viewport(width,width < 768 ? 844 : 1000,width < 768);
@@ -165,13 +171,15 @@ async function until(test, message) {
     await clickText('fieldset button[aria-pressed]',"500 kg");
     await until(()=>evaluate(`document.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')==="25"`),"Diminuzione del valore non mostrata");
     await until(()=>evaluate(`document.querySelector('[role="timer"]')?.textContent.includes("Secondi")`),"Countdown mobile assente");
+    assert.equal(await evaluate(`document.body.textContent.includes("Attiva · Simulazione") && document.body.textContent.includes("Countdown dimostrativo")`),true);
     assert.equal(await evaluate(`[...document.querySelectorAll('[aria-label="Soglie dell’obiettivo"] li')].map(n=>n.textContent).join(",")`),
       "1.000 kg,2.000 kg");
     const clock = await evaluate(`document.querySelector('[role="timer"]').textContent`);
     await until(()=>evaluate(`document.querySelector('[role="timer"]').textContent!==${JSON.stringify(clock)}`),"Il countdown non avanza");
     const liveDemo = await (await fetch(origin+"/api/rewards/campaign")).json();
     assert.equal(liveDemo.campaign.grams,0);
-    await clickText("#selettore-ticket fieldset button","5 kg");
+    await evaluate(`document.querySelector('#selettore-ticket button[data-weight="5 kg"]').click()`);
+    assert.equal(await evaluate(`document.querySelector('#selettore-ticket button[data-weight="5 kg"] strong').textContent`),"10 ticket");
     await until(()=>evaluate(`document.querySelector("#selettore-ticket").textContent.includes("KiloMystery Box · 5 kg") && document.querySelector("#selettore-ticket").textContent.includes("122,50")`),"Variante o prezzo non aggiornati");
     await evaluate(`[...document.querySelectorAll("#selettore-ticket button")].find(node=>node.textContent.includes("Aggiungi al carrello")).click()`);
     await until(()=>evaluate(`document.querySelector("#selettore-ticket [role=status]")?.textContent.includes("aggiunta")`),"Selettore non aggiunge la variante");
@@ -181,7 +189,7 @@ async function until(test, message) {
     await until(()=>evaluate(`!document.querySelector("#storefront-cart[open]")`),"Carrello non si chiude");
     await evaluate(`window.scrollTo({top:1200,behavior:"instant"})`);
     assert.equal(await evaluate(`document.querySelector('header button[aria-controls="storefront-cart"]').getBoundingClientRect().top < 100`),true);
-    await clickText("#selettore-ticket fieldset button","Explorer 15+1 kg");
+    await evaluate(`document.querySelector('#selettore-ticket button[data-weight="Explorer 15+1 kg"]').click()`);
     await until(()=>evaluate(`document.querySelector("#selettore-ticket").textContent.includes("50ticket digitali") || document.querySelector("#selettore-ticket").textContent.includes("50 ticket digitali")`),"Stima Explorer assente");
     const reels='button[aria-label^="Riproduci Unboxing"]';
     assert.equal(await evaluate(`document.querySelectorAll('${reels}').length`),2);
@@ -242,6 +250,11 @@ async function until(test, message) {
     availability="scheduled";
     await navigate("/it/rewards");
     await until(()=>evaluate(`document.querySelector("#rewards-title")?.closest("section").querySelector('a[href="/it#prodotti"]') && !document.querySelector("#selettore-ticket")`),"CTA catalogo assente con campagna programmata");
+    availability="draft";
+    await navigate("/it/rewards");
+    await until(()=>evaluate(`document.querySelector('a[id="rewards-primary-purchase"][href="/it#prodotti"]') && !document.querySelector('[role=timer]') &&
+      !document.querySelector('#selettore-ticket') && !document.body.textContent.includes("Attiva · Simulazione") &&
+      !document.body.textContent.includes("Simula l’avanzamento")`),"La bozza non deve mostrare stato attivo, timer o simulatore");
     availability="normal";
     const denied=await fetch(origin+"/api/rewards/admin");
     assert.equal(denied.status,401);
