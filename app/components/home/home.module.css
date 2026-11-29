@@ -149,6 +149,7 @@
 }
 
 .heroCopy {
+  min-width:0;
   position:relative;
   z-index:4;
  
@@ -162,6 +163,14 @@
   line-height:1.8;
   font-weight:500;
  
+}
+.heroCopy .heroKicker {
+  align-items:baseline;
+  font-size:clamp(1rem,2.15vw,1.4rem);
+  font-weight:650;
+  letter-spacing:.055em;
+  line-height:1.35;
+  text-transform:uppercase;
 }
 .liveDot {
   display:inline-block;
@@ -977,6 +986,7 @@
  
 }
 .hero h1 {
+  overflow-wrap:anywhere;
   font-size:clamp(46px,10.6vw,72px);
   letter-spacing:-2.6px;
   margin:23px 0 20px;
