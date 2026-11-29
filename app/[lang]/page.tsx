@@ -136,7 +136,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
 
     faqTitle: "FAQ",
     faq1Q: "Cosa c'è nelle mystery box?",
-    faq1A: "Contenuti misti e legali da stock: il bello è la sorpresa. Ogni box è sigillata e tracciata.",
+    faq1A: "Le box possono contenere pacchi postali smarriti o non reclamati, prodotti da resi e stock invenduti. Ogni box è sigillata e tracciata.",
     faq2Q: "Posso scegliere la categoria?",
     faq2A: "No, ma puoi scegliere il peso della box. La selezione è curata per varietà e qualità.",
     faq3Q: "Tempi di spedizione?",
@@ -160,7 +160,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
     eventsCard1Text:
       "Scopri quando saremo vicino a te, passa al corner e scopri da vicino il mondo KiloMystery.",
     eventsCard2Kicker: "Area sostenibilità",
-    eventsCard2Title: "Scopri come recuperiamo pacchi e stock ♻️",
+    eventsCard2Title: "Scopri da dove arrivano i pacchi smarriti e non reclamati ♻️",
     eventsCard2Text:
       "Uno spazio dedicato per raccontarti come funzionano i lotti, perché evitiamo sprechi e come funziona l'economia circolare dietro le box.",
     eventsCard3Kicker: "Community",
@@ -224,7 +224,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
 
     faqTitle: "FAQ",
     faq1Q: "What’s inside the mystery boxes?",
-    faq1A: "A mixed, fully legal assortment from stock: the fun is in the surprise. Every box is sealed and traceable.",
+    faq1A: "Boxes may contain lost or unclaimed postal parcels, returned items and unsold stock. Every box is sealed and traceable.",
     faq2Q: "Can I choose the category?",
     faq2A: "No, but you can choose weight. The selection is curated for variety and quality.",
     faq3Q: "What about shipping times?",
@@ -248,7 +248,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
     eventsCard1Text:
       "Find out when we’ll be near you, drop by the corner and discover the KiloMystery world up close.",
     eventsCard2Kicker: "Sustainability area",
-    eventsCard2Title: "See how we recover parcels and stock ♻️",
+    eventsCard2Title: "Find out where lost and unclaimed parcels come from ♻️",
     eventsCard2Text:
       "A dedicated space where we explain how batches work, why we avoid waste and how the circular economy behind the boxes works.",
     eventsCard3Kicker: "Community",
@@ -312,7 +312,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
 
     faqTitle: "FAQ",
     faq1Q: "¿Qué hay dentro de las mystery box?",
-    faq1A: "Contenido mixto y legal procedente de stock: la gracia está en la sorpresa. Cada caja está sellada y es trazable.",
+    faq1A: "Las cajas pueden contener paquetes postales perdidos o sin reclamar, devoluciones y excedentes de stock. Cada caja está sellada y es trazable.",
     faq2Q: "¿Puedo elegir la categoría?",
     faq2A: "No, pero puedes elegir peso. La selección se cuida para asegurar variedad y calidad.",
     faq3Q: "¿Plazos de envío?",
@@ -336,7 +336,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
     eventsCard1Text:
       "Descubre cuándo estaremos cerca de ti, acércate al corner y conoce de cerca el mundo KiloMystery.",
     eventsCard2Kicker: "Zona sostenibilidad",
-    eventsCard2Title: "Descubre cómo recuperamos paquetes y stock ♻️",
+    eventsCard2Title: "Descubre de dónde vienen los paquetes perdidos y sin reclamar ♻️",
     eventsCard2Text:
       "Un espacio dedicado para explicarte cómo funcionan los lotes, por qué evitamos el desperdicio y cómo funciona la economía circular detrás de las cajas.",
     eventsCard3Kicker: "Comunidad",
@@ -400,7 +400,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
 
     faqTitle: "FAQ",
     faq1Q: "Que trouve-t-on dans les mystery box ?",
-    faq1A: "Contenu varié et 100 % légal issu de stocks : tout l’intérêt est dans la surprise. Chaque box est scellée et traçable.",
+    faq1A: "Les box peuvent contenir des colis postaux perdus ou non réclamés, des articles retournés et des invendus. Chaque box est scellée et traçable.",
     faq2Q: "Puis-je choisir la catégorie ?",
     faq2A: "Non, mais tu peux choisir le poids. La sélection est pensée pour la variété et la qualité.",
     faq3Q: "Quels sont les délais de livraison ?",
@@ -424,7 +424,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
     eventsCard1Text:
       "Découvre quand nous serons près de chez toi, passe au corner et découvre l’univers KiloMystery de près.",
     eventsCard2Kicker: "Espace durabilité",
-    eventsCard2Title: "Découvre comment nous récupérons colis et stocks ♻️",
+    eventsCard2Title: "Découvrez d’où viennent les colis perdus et non réclamés ♻️",
     eventsCard2Text:
       "Un espace dédié pour t’expliquer le fonctionnement des lots, pourquoi nous évitons le gaspillage et comment fonctionne l’économie circulaire derrière les box.",
     eventsCard3Kicker: "Communauté",
@@ -488,7 +488,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
 
     faqTitle: "FAQ",
     faq1Q: "Was steckt in den Mystery Boxen?",
-    faq1A: "Gemischte, vollständig legale Inhalte aus Lagerbeständen – der Reiz liegt in der Überraschung. Jede Box ist versiegelt und nachverfolgbar.",
+    faq1A: "Die Boxen können verlorene oder nicht abgeholte Postpakete, Retouren und unverkaufte Lagerbestände enthalten. Jede Box ist versiegelt und nachverfolgbar.",
     faq2Q: "Kann ich die Kategorie auswählen?",
     faq2A: "Nein, aber du kannst Gewicht wählen. Die Auswahl wird für Vielfalt und Qualität kuratiert.",
     faq3Q: "Wie lange dauert der Versand?",
@@ -512,7 +512,7 @@ const HOME_COPY: Record<Lang, CopyPerLang> = {
     eventsCard1Text:
       "Finde heraus, wann wir in deiner Nähe sind, besuche unseren Corner und entdecke die Welt von KiloMystery aus nächster Nähe.",
     eventsCard2Kicker: "Nachhaltigkeitsbereich",
-    eventsCard2Title: "So retten wir Pakete und Lagerbestände ♻️",
+    eventsCard2Title: "Woher kommen verlorene und nicht abgeholte Pakete? ♻️",
     eventsCard2Text:
       "Ein eigener Bereich, in dem wir erklären, wie die Posten funktionieren, warum wir Abfall vermeiden und wie die Kreislaufwirtschaft hinter den Boxen aussieht.",
     eventsCard3Kicker: "Community",
