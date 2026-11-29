@@ -2,7 +2,7 @@ export {};
 
 type KMConsentChoice = "accept" | "reject";
 
-type MetaQueueEntry = { event: string; payload: Record<string, any>; standard?: boolean; eventId?: string };
+type MetaQueueEntry = { event: string; payload: Record<string, any>; standard?: boolean };
 type TikTokQueueEntry = { type: "page" | "track"; event?: string; payload?: Record<string, any> };
 
 declare global {

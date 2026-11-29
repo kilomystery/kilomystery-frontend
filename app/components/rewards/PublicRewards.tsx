@@ -220,7 +220,7 @@ function CampaignProgress({ campaign, unavailable }: { campaign: PublicCampaign;
             <strong data-testid="current-prize">{prize.current.prize}</strong>
             <span>{prize.current.winners} {prize.current.winners === 1 ? "vincitore" : "vincitori"}</span></div>
           <div><small>{prize.next ? "Prossimo premio" : "Livello massimo raggiunto"}</small>
-            <strong data-testid="next-prize">{prize.next?.prize ?? "Solo il TMAX"}</strong>
+            <strong data-testid="next-prize">{prize.next?.prize ?? "Livello massimo raggiunto"}</strong>
             {prize.next && <span>Mancano {kg(prize.next.grams - campaign.grams)} kg</span>}</div>
         </div> : <p className={styles.remaining}>{campaign.remaining > 0 ? `Mancano ${kg(campaign.remaining)} kg all’obiettivo.` : "Obiettivo raggiunto."}</p>}
       </>}
@@ -261,7 +261,7 @@ export function RewardsPanel({ lang, landing = false, initial, failed = false }:
     if (!campaign.demo) trackRewards(action, campaign.edition);
   };
   const description = maxPrize
-    ? "30 giorni, senza proroghe né chiusura anticipata. Tutti i ticket validi concorrono allo stesso montepremi finale. I premi non si sommano: al livello massimo il TMAX sostituisce i premi precedenti."
+    ? "30 giorni, senza proroghe né chiusura anticipata. Tutti i ticket validi concorrono allo stesso montepremi finale. Si assegna un solo premio al vincitore, secondo il livello finale."
     : campaign.description || `Le Mystery Box idonee acquistate online ti danno ticket digitali. La partecipazione si chiude a ${kg(campaign.goal)} kg venduti o alla scadenza prevista dal regolamento.`;
 
   const actions = <div className={styles.promoActions}>
@@ -275,7 +275,7 @@ export function RewardsPanel({ lang, landing = false, initial, failed = false }:
       <div className={styles.promoHeading}>
         <p className={styles.eyebrow}>{campaign.title} <span>—</span> Edizione {edition(campaign.edition)}</p>
         {campaign.demo && <p className={styles.demoLabel}>{campaign.simulation ? "Simulazione · Condizioni dimostrative" : "Preview riservata · Collaudo"}</p>}
-        <Heading id={headingId}>{maxPrize ? <>30 giorni. 7 livelli. <em>Un solo montepremi.</em></> : source.state === "active"
+        <Heading id={headingId}>{maxPrize ? <>30 giorni. 3 livelli. <em>Un solo montepremi.</em></> : source.state === "active"
           ? landing
             ? <><span>{duration} giorni.</span>{" "}<span>{kg(campaign.goal)} kg.</span>{" "}<em>{campaign.winners === 1 ? "Un vincitore." : `${campaign.winners} vincitori.`}</em></>
             : <><span>{kg(campaign.goal)} kg.</span>{" "}<span>{duration} giorni.</span>{" "}<em>{/\biPhone\b/i.test(campaign.prize) ? "Un iPhone in palio." : "Un premio in palio."}</em></>

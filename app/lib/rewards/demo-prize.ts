@@ -3,6 +3,8 @@ import { demoPrizeImages, REWARDS_DEMO_CAMPAIGN } from "./demo-presentation";
 import { defaultPrizeLevels, publicPrizeLevel } from "./mega";
 import { campaignConfig, type Config } from "./rules";
 
+import { editionOneDraft, isEditionOneDraftAligned } from "./edition-one";
+
 export const uploadedPrizePath = /^\/api\/rewards\/assets\/[a-f0-9]{64}\.(?:png|jpg|webp)$/;
 
 async function demoConfig(): Promise<Config | null> {
@@ -11,7 +13,8 @@ async function demoConfig(): Promise<Config | null> {
     const { rows: [row] } = await database().query<{ config: unknown }>(
       "SELECT config FROM rewards_campaigns WHERE edition=$1 AND state='draft' AND authorized_at IS NULL", [REWARDS_DEMO_CAMPAIGN.edition]);
     const parsed = campaignConfig.safeParse(row?.config);
-    return parsed.success ? parsed.data : null;
+    if (!parsed.success) return null;
+    return isEditionOneDraftAligned(parsed.data) ? parsed.data : editionOneDraft(parsed.data);
   } catch { return null; }
 }
 

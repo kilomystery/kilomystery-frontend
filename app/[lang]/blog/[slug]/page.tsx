@@ -1,3 +1,5 @@
+import { CANONICAL_SITE_URL } from "@/src/seo/site";
+import Header from "../../../components/Header";
 import Footer from "../../../components/Footer";
 import { normalizeLang, type Lang } from "@/i18n/lang";
 import { getPostBySlug, getAllPostsMeta } from "@/lib/blog";
@@ -60,16 +62,17 @@ export async function generateStaticParams() {
   return params;
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: { lang: string; slug: string };
-}): Promise<Metadata> {
+export async function generateMetadata(
+  props: {
+    params: Promise<{ lang: string; slug: string }>;
+  }
+): Promise<Metadata> {
+  const params = await props.params;
   const lang: Lang = normalizeLang(params.lang);
   const post = getPostBySlug(params.slug, lang);
 
   const site =
-    process.env.NEXT_PUBLIC_SITE_URL || "https://www.kilomystery.com";
+    CANONICAL_SITE_URL;
 
   if (!post) {
     return {
@@ -108,18 +111,19 @@ export async function generateMetadata({
   };
 }
 
-export default async function BlogPostPage({
-  params,
-}: {
-  params: { lang: string; slug: string };
-}) {
+export default async function BlogPostPage(
+  props: {
+    params: Promise<{ lang: string; slug: string }>;
+  }
+) {
+  const params = await props.params;
   const lang: Lang = normalizeLang(params.lang);
   const post = getPostBySlug(params.slug, lang);
 
   if (!post) {
     return (
       <>
-
+        <Header lang={lang} />
         <main className="container py-10 mb-16">
           <div className="card p-6">
             <h1 className="text-2xl font-extrabold">
@@ -152,7 +156,7 @@ export default async function BlogPostPage({
   }
 
   const site =
-    process.env.NEXT_PUBLIC_SITE_URL || "https://www.kilomystery.com";
+    CANONICAL_SITE_URL;
 
   const title = post.title[lang] || post.title.it;
   const description = post.description[lang] || post.description.it;
@@ -193,6 +197,7 @@ export default async function BlogPostPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
       />
 
+      <Header lang={lang} />
 
       <main className="container py-10 mb-16 space-y-6">
         <header className="space-y-3">

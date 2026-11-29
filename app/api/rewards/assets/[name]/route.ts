@@ -4,11 +4,12 @@ import { demoPrizeUploads, uploadedPrizePath } from "@/app/lib/rewards/demo-priz
 
 export const dynamic = "force-dynamic";
 
-export async function GET(_request: Request, { params }: { params: { name: string } }) {
-  if (!/^[a-f0-9]{64}\.(pdf|png|jpg|webp)$/.test(params.name)) return new Response(null, { status: 404 });
+export async function GET(_request: Request, { params }: { params: Promise<{ name: string }> }) {
+  const { name } = await params;
+  if (!/^[a-f0-9]{64}\.(pdf|png|jpg|webp)$/.test(name)) return new Response(null, { status: 404 });
   const admin = flag("ADMIN") && !await requireRewardsAdmin();
   const live = isLive() && flag("PUBLISH");
-  const path = `/api/rewards/assets/${params.name}`;
+  const path = `/api/rewards/assets/${name}`;
   const demoAsset = !admin && !live && uploadedPrizePath.test(path) && (await demoPrizeUploads()).includes(path);
   if (!admin && !live && !demoAsset) return new Response(null, { status: 404 });
   try {
@@ -17,7 +18,7 @@ export async function GET(_request: Request, { params }: { params: { name: strin
       AND (config->'images' ? $3 OR config->'rules'->>'url'=$3 OR EXISTS (
         SELECT 1 FROM jsonb_array_elements(coalesce(config->'prizeLevels','[]'::jsonb)) level WHERE level->>'image'=$3
       ))))`,
-      [params.name, admin || demoAsset, path]);
+      [name, admin || demoAsset, path]);
     if (!asset) return new Response(null, { status: 404 });
     return new Response(new Uint8Array(asset.body), { headers: { ...noStore, "Content-Type": asset.type,
       "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; sandbox",

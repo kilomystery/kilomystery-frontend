@@ -1,4 +1,5 @@
 /* eslint-disable react/no-unescaped-entities */
+import Header from "@/app/components/Header";
 import Footer from "@/app/components/Footer";
 import { Lang, normalizeLang } from "@/i18n/lang";
 import type { Metadata } from "next";
@@ -326,13 +327,13 @@ export default async function ShippingPage({
   const t = SHIPPING_COPY[lang] ?? SHIPPING_COPY.it;
   const today = new Date().toLocaleDateString(DATE_LOCALE[lang]);
 
-  const returnsHref = `/${lang}/returns`;
-  const termsHref = `/${lang}/terms`;
+  const returnsHref = `/${lang}/policy/returns`;
+  const termsHref = `/${lang}/policy/terms`;
   const contactHref = `/${lang}/contact`;
 
   return (
     <>
-
+      <Header lang={lang} />
 
       <main className="container py-10 space-y-10">
         {/* HERO */}

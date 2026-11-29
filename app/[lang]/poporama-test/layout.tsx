@@ -5,10 +5,18 @@ import PoporamaSessionBoundary from "@/app/components/PoporamaSessionBoundary";
 
 export const dynamic = "force-dynamic";
 
-export default async function PoporamaLayout({ children, params }: {
-  children: React.ReactNode; params: { lang: string };
-}) {
-  const expiresAt = await verifyPoporamaSession(cookies().get(POPORAMA_COOKIE)?.value);
+export default async function PoporamaLayout(
+  props: {
+    children: React.ReactNode; params: Promise<{ lang: string }>;
+  }
+) {
+  const params = await props.params;
+
+  const {
+    children
+  } = props;
+
+  const expiresAt = await verifyPoporamaSession((await cookies()).get(POPORAMA_COOKIE)?.value);
   if (!expiresAt) redirect(`/${params.lang}/poporama-accesso`);
   return <PoporamaSessionBoundary lang={params.lang} expiresAt={expiresAt}>{children}</PoporamaSessionBoundary>;
 }

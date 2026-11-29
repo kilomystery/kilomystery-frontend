@@ -1,5 +1,5 @@
 export const aggregateTicketMode = "aggregate_weight_v1";
-export const draftTicketRuleVersion = "bozza-11.1";
+export const draftTicketRuleVersion = "bozza-12";
 export const aggregateTicketScale = [0, 1, 3, 5, 7, 10, 13, 16, 19, 22, 30] as const;
 
 export function aggregateTickets(eligibleGrams: number) {

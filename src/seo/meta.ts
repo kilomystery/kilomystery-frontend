@@ -1,9 +1,10 @@
 // src/seo/meta.ts
+import { CANONICAL_SITE_URL } from "@/src/seo/site";
 import type { Metadata } from "next";
 import { Lang, SUPPORTED_LANGS } from "@/i18n/lang";
 
 const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://www.kilomystery.com";
+  CANONICAL_SITE_URL;
 
 export type PageId =
   | "home"
@@ -38,29 +39,29 @@ type MetaCopy = {
 const PAGE_COPY: Record<PageId, Record<Lang, MetaCopy>> = {
   home: {
     it: {
-      title: "Mystery box al kg – Standard & Premium",
+      title: "Mystery box al kg",
       description:
-        "Mystery box al kg da 1 a 10 kg. Scegli Standard o Premium, ricevi pacchi sorpresa da stock reali, spedizione 48–72h tracciata in tutta Europa.",
+        "Mystery box al kg da 1 a 10 kg. Scegli il peso della KiloMystery Box, ricevi pacchi sorpresa da stock reali, spedizione 48–72h tracciata in tutta Europa.",
     },
     en: {
-      title: "Mystery boxes by the kilo – Standard & Premium",
+      title: "Mystery boxes by the kilo",
       description:
-        "Mystery boxes by the kilo from 1 to 10 kg. Choose Standard or Premium, get surprise parcels from real stock, tracked 48–72h shipping across Europe.",
+        "Mystery boxes by the kilo from 1 to 10 kg. Choose the weight of your KiloMystery Box, get surprise parcels from real stock, tracked 48–72h shipping across Europe.",
     },
     es: {
-      title: "Mystery box al kilo – Standard y Premium",
+      title: "Mystery box al kilo",
       description:
-        "Mystery box al kilo de 1 a 10 kg. Elige Standard o Premium, recibe cajas sorpresa de stock real, envío 48–72h con seguimiento por Europa.",
+        "Mystery box al kilo de 1 a 10 kg. Elige el peso de tu KiloMystery Box, recibe cajas sorpresa de stock real, envío 48–72h con seguimiento por Europa.",
     },
     fr: {
-      title: "Mystery box au kilo – Standard & Premium",
+      title: "Mystery box au kilo",
       description:
-        "Mystery box au kilo de 1 à 10 kg. Choisis Standard ou Premium, reçois des colis surprises issus de stocks réels, livraison suivie 48–72h en Europe.",
+        "Mystery box au kilo de 1 à 10 kg. Choisis le poids de ta KiloMystery Box, reçois des colis surprises issus de stocks réels, livraison suivie 48–72h en Europe.",
     },
     de: {
-      title: "Mystery Box zum Kilo-Preis – Standard & Premium",
+      title: "Mystery Box zum Kilo-Preis",
       description:
-        "Mystery Box zum Kilo-Preis von 1 bis 10 kg. Wähle Standard oder Premium, erhalte Überraschungspakete aus echten Beständen, Versand 48–72h in ganz Europa.",
+        "Mystery Box zum Kilo-Preis von 1 bis 10 kg. Wähle das Gewicht deiner KiloMystery Box, erhalte Überraschungspakete aus echten Beständen, Versand 48–72h in ganz Europa.",
     },
   },
 

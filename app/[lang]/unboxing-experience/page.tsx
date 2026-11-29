@@ -1,9 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, use } from "react";
+import Header from "../../components/Header";
 import { Lang, normalizeLang } from "@/i18n/lang";
 
-import { UNBOXING_VIDEOS as VIDEOS, type UnboxingVideo } from "@/app/lib/unboxing-videos";
+type UnboxingVideo = {
+  id: string;
+  title: Partial<Record<Lang, string>>;
+  caption?: Partial<Record<Lang, string>>;
+  src: string;
+  poster?: string;
+  ctaHref?: string;
+};
 
 const COPY: Record<Lang, { sticky: string; cta: string; audioOn: string; audioOff: string }> = {
   it: { sticky: "🎁 Acquista la tua Mystery Box", cta: "Scopri le box", audioOn: "Audio ON", audioOff: "Audio OFF" },
@@ -12,6 +20,28 @@ const COPY: Record<Lang, { sticky: string; cta: string; audioOn: string; audioOf
   fr: { sticky: "🎁 Acheter ta Mystery Box", cta: "Voir les box", audioOn: "Son ON", audioOff: "Son OFF" },
   de: { sticky: "🎁 Mystery Box kaufen", cta: "Boxen ansehen", audioOn: "Ton ON", audioOff: "Ton OFF" },
 };
+
+const R2_BASE = "https://pub-739cba076b6b438d93a3d5ca5c1df978.r2.dev";
+
+const VIDEOS: UnboxingVideo[] = [
+  {
+    id: "u-001",
+    title: { it: "Unboxing 2kg – pacchi smarriti" },
+    caption: { it: "Nessun filtro. Solo sorpresa." },
+    src: `${R2_BASE}/u-001.mp4`,
+    poster: "/videos/unboxing/posters/u-001.jpg",
+    ctaHref: "/products#buy-2",
+  },
+  {
+    id: "u-002",
+    title: { it: "Unboxing 3kg – cosa c’era dentro?" },
+    caption: { it: "Potrebbe esserci QUALSIASI COSA…" },
+    src: `${R2_BASE}/u-002.mp4`,
+    poster: "/videos/unboxing/posters/u-002.jpg",
+    ctaHref: "/products#buy-3",
+  },
+];
+
 
 function useActiveIndex(count: number) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -218,7 +248,8 @@ function Slide({
   );
 }
 
-export default function UnboxingExperiencePage({ params }: { params: { lang: string } }) {
+export default function UnboxingExperiencePage(props: { params: Promise<{ lang: string }> }) {
+  const params = use(props.params);
   const lang: Lang = normalizeLang(params?.lang);
   const t = COPY[lang] ?? COPY.it;
 
@@ -243,7 +274,7 @@ export default function UnboxingExperiencePage({ params }: { params: { lang: str
   return (
     <>
       <div className="fixed inset-x-0 top-0 z-50">
-
+        <Header lang={lang} />
       </div>
 
       <main className="h-[100svh] w-full">

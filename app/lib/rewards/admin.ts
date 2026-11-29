@@ -1,3 +1,5 @@
+import { editionOneDraft, editionOneVariants, isEditionOneDraftAligned, isEditionOneStructure } from "./edition-one";
+import { isDemo, localDemo, onlinePreview } from "./environment";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { database, flag, isLive, transaction } from "./db";
@@ -9,6 +11,28 @@ import { aggregateTicketMode } from "./aggregate-tickets";
 import { participantIds, registryIntegrity } from "./registry";
 import { closeInRome, fromRomeInput } from "./timing";
 import { megaDuration, prizeProgress, publicPrizeLevel } from "./mega";
+
+async function alignEditionOnePreview() {
+  const dedicatedPreview = onlinePreview() &&
+    process.env.VERCEL_GIT_COMMIT_REF === "feature/kilomystery-rewards" &&
+    new URL(process.env.REWARDS_PREVIEW_DATABASE_URL || "about:blank").pathname === "/rewards_preview";
+  if (!isDemo() || process.env.REWARDS_ENABLED !== "false" || (!dedicatedPreview && !localDemo())) return;
+
+  await transaction(async db => {
+    const { rows: [campaign] } = await db.query<Campaign>(`SELECT * FROM rewards_campaigns c
+      WHERE edition=1 AND state='draft' AND authorized_at IS NULL AND grams=0 AND frozen_at IS NULL
+        AND NOT EXISTS (SELECT 1 FROM rewards_orders WHERE campaign_id=c.id)
+        AND NOT EXISTS (SELECT 1 FROM rewards_tickets WHERE campaign_id=c.id)
+      FOR UPDATE`);
+    if (!campaign || isEditionOneDraftAligned(campaign.config)) return;
+    const config = editionOneDraft(campaign.config);
+    const endsAt = campaign.opens_at ? closeInRome(campaign.opens_at, megaDuration) : null;
+    await db.query("UPDATE rewards_campaigns SET config=$2,ends_at=$3,updated_at=now() WHERE id=$1", [campaign.id, config, endsAt]);
+    await audit(db, campaign.id, "save", "rewards-admin", {
+      edition: 1, ruleVersion: config.rules.version, reason: "phase-12-draft-configuration",
+    });
+  });
+}
 
 export class AdminError extends Error {}
 
@@ -39,11 +63,16 @@ export async function runCommand(command: z.infer<typeof adminCommand>) {
       case "save": {
         if (campaign && campaign.state !== "draft") deny("La configurazione è bloccata dopo l’autorizzazione.");
         const levels = command.config.prizeLevels;
-        if (campaign?.config.prizeLevels && !levels) deny("Mantieni i sette livelli per questa edizione Mega Rewards.");
-        const config = levels ? { ...command.config, durationDays: megaDuration, overflow: "include" as const,
+        if (levels && !isEditionOneStructure(command.config)) deny("La configurazione richiede tre livelli e un vincitore.");
+        const applyEditionOne = command.edition === 1 && Boolean(campaign?.config.prizeLevels || levels);
+        if (applyEditionOne && (command.config.ticketMode !== aggregateTicketMode ||
+            command.config.refundMode !== "refunded_quantity")) deny("La formula ticket dell’edizione #001 è fissa.");
+        if (campaign?.config.prizeLevels && !levels) deny("Mantieni i tre livelli per questa edizione Mega Rewards.");
+        const configured = levels ? { ...command.config, durationDays: megaDuration, overflow: "include" as const,
           prizeGuarantee: "guaranteed" as const, goalGrams: levels.at(-1)!.grams, prize: levels[0].prize,
           winners: levels[0].winners, images: levels[0].image ? [levels[0].image] : [],
           thresholds: levels.slice(1).map(level => level.grams) } : command.config;
+        const config = applyEditionOne ? { ...configured, variants: editionOneVariants(configured.variants) } : configured;
         const before = campaign?.config;
         if (before?.rules.sha256 && before.ticketMode !== config.ticketMode &&
             (before.ticketMode === aggregateTicketMode || config.ticketMode === aggregateTicketMode) &&
@@ -209,6 +238,7 @@ export async function runCommand(command: z.infer<typeof adminCommand>) {
 }
 
 export async function adminOverview(id: string | null, search: string) {
+  await alignEditionOnePreview();
   const db = database();
   const { rows: campaigns } = await db.query<Campaign>("SELECT * FROM rewards_campaigns ORDER BY edition DESC");
   const selected = campaigns.find(c => c.id === id) ?? campaigns.find(c => ["active","scheduled","goal_reached","verification"].includes(c.state)) ?? campaigns[0];

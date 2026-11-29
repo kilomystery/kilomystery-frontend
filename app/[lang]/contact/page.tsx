@@ -1,7 +1,8 @@
 /* eslint-disable react/no-unescaped-entities */
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useState, use } from 'react';
+import Header from '@/app/components/Header';
 import Footer from '@/app/components/Footer';
 import { Lang, normalizeLang } from '@/i18n/lang';
 
@@ -274,7 +275,8 @@ type FormState =
   | { status: 'ok' }
   | { status: 'error'; message: string };
 
-export default function ContactPage({ params }: { params: { lang: string } }) {
+export default function ContactPage(props: { params: Promise<{ lang: string }> }) {
+  const params = use(props.params);
   const lang: Lang = normalizeLang(params?.lang);
   const t = CONTACT_COPY[lang] ?? CONTACT_COPY.it;
 
@@ -333,7 +335,7 @@ export default function ContactPage({ params }: { params: { lang: string } }) {
 
   return (
     <>
-
+      <Header lang={lang} />
 
       <main className="container py-10 space-y-8">
         <header className="space-y-2 max-w-2xl">

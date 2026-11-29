@@ -255,7 +255,7 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
     });
 
     await t.test("Flusso Shopify sandbox simulato: test order, annullamento e recupero senza webhook", async () => {
-      await restart({config:{prizeLevels:defaultPrizeLevels,goalGrams:10_000_000,ticketMode:"combined_weight"}});
+      await restart({config:{prizeLevels:defaultPrizeLevels,goalGrams:2_000_000,ticketMode:"combined_weight"}});
       Object.assign(process.env,{VERCEL_ENV:"preview",REWARDS_PREVIEW_SHOP_DOMAIN:process.env.SHOPIFY_STORE_DOMAIN,
         REWARDS_SHOPIFY_ADMIN_TOKEN:"mock-dev-token",REWARDS_SHOPIFY_VARIANT_IDS:"true",REWARDS_EMAIL:"false",
         REWARDS_ENABLED:"false",REWARDS_SANDBOX_RUN:"true",VERCEL_GIT_COMMIT_REF:"feature/kilomystery-rewards",
@@ -321,7 +321,7 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
 
     await t.test("I riferimenti obbligatori e il preavviso bloccano l’autorizzazione Mega", async () => {
       await restart({opens:date(60),ends:date(60+30*24*60),state:"draft",config:{
-        prizeLevels:defaultPrizeLevels,goalGrams:10_000_000,durationDays:30,
+        prizeLevels:defaultPrizeLevels,goalGrams:2_000_000,durationDays:30,
       }});
       assert.equal(adminCommand.safeParse({action:"save",edition:2,opensAt:null,endsAt:null,
         config:{...config,rules:{...config.rules,date:"2026-02-30"}}}).success,false);
@@ -364,13 +364,13 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
         }
         const {rows:[draft]}=await db.query("SELECT config FROM rewards_campaigns WHERE id=$1",[id]);
         const dateField=romeInput(dated).slice(0,10);
-        const validConfig={...draft.config,description:"Campagna interna di test",rules:{
+        const validConfig={...draft.config,ticketMode:aggregateTicketMode,description:"Campagna interna di test",rules:{
           version:"fixture-valid",date:dateField,url:assets.pdf.url,sha256:"a".repeat(64),
         },compliance:{...draft.config.compliance,filingDate:dateField},
         prizeLevels:defaultPrizeLevels.map(level=>({...level,valueCents:100,costCents:100,image:assets.image.url}))};
         await runCommand({action:"save",id,edition:1,config:validConfig,opensAt,endsAt:null});
-        await assert.rejects(runCommand({action:"save",id,edition:1,config:{...validConfig,ticketMode:aggregateTicketMode},
-          opensAt,endsAt:null}),/nuova versione/);
+        await assert.rejects(runCommand({action:"save",id,edition:1,config:{...validConfig,ticketMode:"combined_weight"},
+          opensAt,endsAt:null}),/formula ticket/);
         await assert.rejects(activate(),/impronta/);
         await runCommand({action:"save",id,edition:1,config:{...validConfig,rules:{...validConfig.rules,sha256:assets.pdf.sha256}},
           opensAt,endsAt:null});
@@ -401,16 +401,16 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
       await assert.rejects(db.query("UPDATE rewards_movements SET grams_delta=999"));
     });
 
-    await t.test("Box e extra aderente: aggregazione per ordine e revoca dopo rimborso", async () => {
-      const extra = {label:"Extra 1 kg",sku:"UP-STD-1KG",grams:1000,ticketKey:"1000"};
+    await t.test("Extra escluso dai ticket, peso e quantità residue conservati", async () => {
+      const extra = {label:"Extra 1 kg",sku:"UP-STD-1KG",grams:1000,ticketKey:"1000",ticketExcluded:true};
       const extraId = "52089042993490";
       await restart({config:{variants:{...config.variants,[extraId]:extra},ticketMode:aggregateTicketMode,
-        rules:{...config.rules,version:"fixture-11.1"}}});
+        rules:{...config.rules,version:"bozza-12"}}});
       const active = async n => (await db.query(`SELECT count(*)::int AS n FROM rewards_tickets
         WHERE shopify_id=$1 AND status='provisional'`,[orderId(n)])).rows[0].n;
       await record(order(220,[...asLines(premium5kg),{variantId:"",sku:"UP-STD-1KG",quantity:1}]));
       assert.equal((await ledger()).grams,6000);
-      assert.equal(await active(220),13);
+      assert.equal(await active(220),10);
       await record(order(220,asLines(premium5kg),{updatedAt:date(-43),netCents:6800}));
       assert.equal((await ledger()).grams,5000);
       assert.equal(await active(220),10);
@@ -422,13 +422,13 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
       assert.equal((await ledger()).grams,7000);
       assert.deepEqual([await active(221),await active(222)],[10,3]);
       await record(order(223,[...asLines(premium5kg,2),...asLines(extraId)]));
-      assert.equal(await active(223),34);
-      await record(order(223,asLines(premium5kg,2),{updatedAt:date(-43),netCents:8000}));
       assert.equal(await active(223),30);
+      await record(order(223,[...asLines(premium5kg),...asLines(extraId)],{updatedAt:date(-43),netCents:8000}));
+      assert.equal(await active(223),10);
       const {rows: [result]} = await db.query(`SELECT count(*)::int AS revoked,
-        count(*) FILTER (WHERE rule_version='fixture-11.1')::int AS versioned FROM rewards_tickets
+        count(*) FILTER (WHERE rule_version='bozza-12')::int AS versioned FROM rewards_tickets
         WHERE shopify_id=$1 AND status='revoked'`,[orderId(223)]);
-      assert.deepEqual(result,{revoked:4,versioned:4});
+      assert.deepEqual(result,{revoked:20,versioned:20});
       await assert.rejects(runCommand({action:"save",id,edition:1,opensAt:null,endsAt:null,config}),/bloccata/);
     });
 
@@ -454,20 +454,21 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
       assert.deepEqual(await ledger(),{grams:1_999_000,state:"goal_reached"});
     });
 
-    await t.test("Mega oltre 10.000 kg, rimborso, scadenza e montepremi congelato", async () => {
+    await t.test("Mega oltre 2.000 kg, rimborso, scadenza e montepremi congelato", async () => {
       const opening = date(-300);
       const paid = date(-160);
-      await restart({opens:opening, ends:date(-90), grams:9_990_000, config:{
-        prizeLevels:defaultPrizeLevels, goalGrams:10_000_000, durationDays:30,
+      await restart({opens:opening, ends:date(-90), grams:1_990_000, config:{
+        prizeLevels:defaultPrizeLevels, goalGrams:2_000_000, durationDays:30,
       }});
       await record(order(410,asLines(standard[2],201),{createdAt:date(-180),paidAt:paid,updatedAt:paid}));
-      assert.deepEqual(await ledger(),{grams:12_000_000,state:"active"});
-      assert.equal(prizeProgress(defaultPrizeLevels,(await ledger()).grams).current.key,"tmax");
+      assert.deepEqual(await ledger(),{grams:4_000_000,state:"active"});
+      assert.equal(prizeProgress(defaultPrizeLevels,(await ledger()).grams).current.key,"iphone");
       assert.equal((await db.query("SELECT count(*)::int AS n FROM rewards_tickets")).rows[0].n,6030);
       await transaction(advanceClock);
       assert.equal((await ledger()).state,"verification");
       await record(order(410,[],{createdAt:date(-180),paidAt:paid,updatedAt:date(-70),eligiblePayment:false,netCents:0}));
-      assert.deepEqual(await ledger(),{grams:9_990_000,state:"verification"});
+      assert.deepEqual(await ledger(),{grams:1_990_000,state:"verification"});
+      assert.equal(prizeProgress(defaultPrizeLevels,(await ledger()).grams).current.key,"ps5");
       await db.query("UPDATE rewards_sync SET watermark=$1",[date(-10)]);
       await assert.rejects(runCommand({action:"freeze",id,reference:"Verbale Mega dimostrativo"}), /totali/);
     });
@@ -475,7 +476,7 @@ test("Rewards persistence, Shopify ingestion, permissions, lifecycle and email",
     await t.test("Consolidamento Mega, identità collegate, esportazioni e riserve", async () => {
       const datePast = date(-160);
       await restart({opens:date(-300),ends:date(-90),config:{
-        prizeLevels:defaultPrizeLevels, goalGrams:10_000_000, durationDays:30,
+        prizeLevels:defaultPrizeLevels, goalGrams:2_000_000, durationDays:30,
         rules:{version:"fixture-v3",date:"2026-01-20",url:"/fixture.pdf",sha256:"a".repeat(64)},
       }});
       const times={createdAt:date(-180),paidAt:datePast,updatedAt:datePast};

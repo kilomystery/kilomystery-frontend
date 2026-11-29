@@ -2,7 +2,6 @@ import "./globals.css";
 import "./storefront.css";
 import ClientTracking from "./providers/ClientTracking";
 import Script from "next/script";
-import { isDemo, onlinePreview, sandboxMeta } from "./lib/rewards/environment";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -22,7 +21,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </Script>
       </head>
       <body>
-        {!isDemo() && (!onlinePreview() || sandboxMeta()) && <ClientTracking metaOnly={onlinePreview()} />}
+        <ClientTracking />
         {children}
       </body>
     </html>

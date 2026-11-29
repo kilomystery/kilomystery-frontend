@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import type { AdminOverview } from "@/app/lib/rewards/admin";
+import { isCommercialExtra } from "@/app/lib/rewards/edition-one";
 import { filterCatalog, type RewardsCatalogVariant } from "@/app/lib/rewards/catalog";
 import type { Campaign, Config } from "@/app/lib/rewards/rules";
 import { aggregateTicketMode, aggregateTicketScale, aggregateTickets, draftTicketRuleVersion } from "@/app/lib/rewards/aggregate-tickets";
@@ -111,7 +112,7 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
     setConfig(old => {
       const variants = { ...old.variants };
       if (included) variants[variant.id] = prior ?? { label: variant.title, sku: variant.sku ?? undefined,
-        grams: variant.grams!, ticketKey, ...(variant.explorer ? { bonusGrams: old.explorer.bonusGrams } : {}) };
+        grams: variant.grams!, ticketKey, ...(campaign.edition === 1 && isCommercialExtra(variant.id, variant.sku) ? { ticketExcluded: true } : {}), ...(variant.explorer ? { bonusGrams: old.explorer.bonusGrams } : {}) };
       else delete variants[variant.id];
       return { ...old, variants };
     });
@@ -176,7 +177,7 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
         <label>Ore di verifica<input name="review" type="number" min="1" defaultValue={c.reviewHours ?? ""} /></label>
         <label>Canali Shopify separati da virgola<input name="channels" defaultValue={c.channels.join(", ")} required /></label>
         {!levels && <label>Soglie email in kg<input name="thresholds" defaultValue={c.thresholds.map(value => value / 1000).join(", ")} /></label>}
-        <label>Attribuzione ticket<select name="ticketMode" value={c.ticketMode ?? ""} onChange={event => setConfig(old => ({ ...old, ticketMode: (event.target.value || null) as Config["ticketMode"] }))}>
+        <label>Attribuzione ticket<select name="ticketMode" disabled={campaign.edition === 1 && Boolean(levels) && !fresh} value={c.ticketMode ?? ""} onChange={event => setConfig(old => ({ ...old, ticketMode: (event.target.value || null) as Config["ticketMode"] }))}>
           <option value="">Seleziona</option><option value={aggregateTicketMode}>Peso totale per ordine, +4 ticket/kg oltre 10 kg</option>
           <option value="per_box">Per confezione · storico</option><option value="combined_weight">Fascia esatta con fallback · storico</option>
         </select></label>
@@ -202,11 +203,11 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
       </fieldset>}
       {levels && <fieldset className={styles.variantChooser}>
         <legend>Montepremi progressivo</legend>
-        <p>A chiusura si applica un solo livello, verificato dopo rimborsi e riconciliazione. Indica importi complessivi per ciascun livello.</p>
+        <p>A chiusura si assegna un unico premio a un vincitore, dopo rimborsi e riconciliazione. Indica importi complessivi per ciascun livello.</p>
         {levels.map((level, index) => <fieldset key={level.key} className={styles.variantChooser}>
           <legend>{index === 0 ? "Premio base" : `Livello ${index + 1}`}</legend>
           <div className={styles.grid}>
-            <label>Soglia kg<input type="number" required min="1" step=".001" disabled={index === 0}
+            <label>Soglia kg<input type="number" required min="1" step=".001" readOnly
               value={level.grams / 1000} onChange={event => updateLevel(level.key, { grams: grams(Number(event.target.value)) })} /></label>
             <label>Premio e modello esatto<input required value={level.prize}
               onChange={event => updateLevel(level.key, { prize: event.target.value })} /></label>
@@ -214,7 +215,7 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
               onChange={event => updateLevel(level.key, { valueCents: event.target.value === "" ? null : eur(Number(event.target.value)) })} /></label>
             <label>Costo aziendale EUR<input type="number" step=".01" min="0" value={level.costCents === null ? "" : level.costCents / 100}
               onChange={event => updateLevel(level.key, { costCents: event.target.value === "" ? null : eur(Number(event.target.value)) })} /></label>
-            <label>Vincitori<input type="number" min="1" max="50" required disabled={level.key === "tmax"} value={level.winners}
+            <label>Vincitori<input type="number" min="1" max="1" readOnly value={level.winners}
               onChange={event => updateLevel(level.key, { winners: Number(event.target.value) })} /></label>
             <label>Immagine del livello<input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading}
               onChange={event => void upload(event.target.files?.[0], level.key)} /></label>
@@ -235,6 +236,7 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
       {c.rules.url && <p><a className={styles.link} href={c.rules.url}>Scarica PDF</a> · {c.rules.date && <time dateTime={c.rules.date}>{c.rules.date.split("-").reverse().join("/")}</time>} · SHA-256 <code>{c.rules.sha256}</code></p>}
       <fieldset className={styles.variantChooser}>
         <legend>Varianti Shopify aderenti</legend>
+        <p>L’extra da 21,90 € genera zero ticket nell’edizione #001.</p>
         <label>Cerca per nome, SKU o ID<input value={catalogTerm} onChange={event => setCatalogTerm(event.target.value)} /></label>
         {catalogSource === "loading" && <p role="status">Caricamento catalogo…</p>}
         {catalogSource === "error" && <p role="status">Catalogo Shopify non disponibile. Sono visibili le varianti già configurate.</p>}
@@ -272,7 +274,7 @@ function CampaignForm({ campaign, nextEdition, act, report }: { campaign: Campai
 function TicketSimulator({ version }: { version: string }) {
   const [weight, setWeight] = useState("11");
   return <div className={styles.form}>
-    <p>{version ? `Versione ${version}.` : "Proposta da associare al regolamento."} Inserisci il peso aderente di un singolo ordine.</p>
+    <p>{version ? `Versione ${version}.` : "Proposta da associare al regolamento."} Inserisci il peso aderente di un singolo ordine. Per la #001, escludi l’extra da 21,90 € e il kg omaggio di Explorer.</p>
     <label>Kg aderenti dell’ordine<input type="number" min="0" step=".001" value={weight} onChange={event => setWeight(event.target.value)} /></label>
     <output aria-live="polite" aria-label="Ticket stimati nel simulatore">{aggregateTickets(grams(Number(weight)))} ticket</output>
   </div>;

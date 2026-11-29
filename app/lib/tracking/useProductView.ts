@@ -4,8 +4,8 @@ import { useEffect, useRef, type RefObject } from "react";
 import type { KMCartItem } from "@/app/lib/ga";
 import { trackViewContent } from "./index";
 
-export function useProductView(item: KMCartItem | undefined, enabled = true, target?: RefObject<HTMLElement>) {
-  const last = useRef<string>();
+export function useProductView(item: KMCartItem | undefined, enabled = true, target?: RefObject<HTMLElement | null>) {
+  const last = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (!item || !enabled) return;
     const node = target?.current;

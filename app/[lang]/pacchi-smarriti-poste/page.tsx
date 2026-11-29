@@ -1,3 +1,6 @@
+import { CANONICAL_SITE_URL } from "@/src/seo/site";
+import { RETURNS_SUMMARY } from "@/app/lib/consumer-returns";
+import Header from "../../components/Header";
 import { boxCollectionJsonLd } from "@/app/lib/box-structured-data";
 // app/[lang]/pacchi-smarriti-poste/page.tsx
 import type { Metadata } from "next";
@@ -8,7 +11,7 @@ import ProductsTabs from "../../components/ProductsTabs";
 type Lang = "it" | "en" | "es" | "fr" | "de";
 
 const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://www.kilomystery.com";
+  CANONICAL_SITE_URL;
 
 function normLang(l: string): Lang {
   const x = String(l || "it").toLowerCase();
@@ -128,10 +131,10 @@ const COPY: Record<
   it: {
     title: "Pacchi smarriti Poste: pacchi in giacenza e non reclamati | KiloMystery",
     description:
-      "Cerchi pacchi smarriti Poste o pacchi in giacenza non reclamati? Scopri cosa significa, perché succede e acquista box sorpresa KiloMystery Box da 1 a 10 kg.",
+      "Cerchi pacchi smarriti Poste o pacchi in giacenza non reclamati? Scopri cosa significa, perché succede e acquista box sorpresa da 1 a 10 kg.",
     h1: "Pacchi smarriti Poste: cosa sono e cosa succede ai pacchi in giacenza",
     intro:
-      "Molti cercano “pacchi smarriti Poste” o “pacchi in giacenza” per capire dove finiscono i colli non consegnati o non reclamati. Qui trovi una spiegazione semplice e un modo diretto per acquistare box sorpresa al kg .",
+      "Molti cercano “pacchi smarriti Poste” o “pacchi in giacenza” per capire dove finiscono i colli non consegnati o non reclamati. Qui trovi una spiegazione semplice e un modo diretto per acquistare box sorpresa al kg.",
     disclaimer:
       "Nota: questa pagina è informativa. KiloMystery non è affiliata a Poste Italiane. “Poste” indica l’intento di ricerca (giacenza, non consegnati, non reclamati).",
 
@@ -139,7 +142,7 @@ const COPY: Record<
     venditaIntro:
       "Su KiloMystery acquisti box sorpresa al kg (1–10 kg). Il contenuto è variabile: la trasparenza è nel processo (peso, sigillo, lotto), non nelle promesse.",
     venditaBullets: [
-
+      "Il contenuto della KiloMystery Box resta a sorpresa per tutte le pezzature.",
       "Formati 1, 2, 3, 5, 10 kg con prezzi chiari (€/kg).",
       "Peso netto con tolleranza ±3% e sigillo con ID lotto e data.",
       "Spedizione e tracking secondo policy (quando disponibili).",
@@ -196,7 +199,7 @@ const COPY: Record<
       },
       {
         q: "Posso fare reso?",
-        a: "Di norma no, perché è un formato sorpresa/variabile. Consulta la policy resi per i dettagli.",
+        a: RETURNS_SUMMARY.it,
       },
       {
         q: "C’è tracking?",
@@ -214,7 +217,7 @@ const COPY: Record<
   en: {
     title: "Poste lost parcels: undelivered parcels & storage | KiloMystery",
     description:
-      "Searching for Poste lost parcels or parcels in storage? Learn what it means and shop kilo-based surprise boxes  from 1 to 10 kg.",
+      "Searching for Poste lost parcels or parcels in storage? Learn what it means and shop kilo-based surprise boxes from 1 to 10 kg.",
     h1: "Poste lost parcels: what they are and what happens to parcels in storage",
     intro:
       "People search for “Poste lost parcels” or “parcels in storage” to understand where undelivered or unclaimed shipments end up. Here’s a clear explanation and a direct way to shop kilo surprise boxes.",
@@ -225,7 +228,7 @@ const COPY: Record<
     venditaIntro:
       "On KiloMystery you buy kilo surprise boxes (1–10 kg). Contents vary: transparency is in the process (weight, seal, batch).",
     venditaBullets: [
-
+      "The KiloMystery Box contents are a surprise at every weight.",
       "1, 2, 3, 5, 10 kg options with clear pricing (€/kg).",
       "Net weight ±3% and a seal with batch ID and date.",
       "Shipping/tracking according to policy (when available).",
@@ -283,7 +286,7 @@ const COPY: Record<
       },
       {
         q: "Can I return it?",
-        a: "Typically no (surprise/variable-content). Check the Returns policy.",
+        a: RETURNS_SUMMARY.en,
       },
       {
         q: "Do you provide tracking?",
@@ -301,7 +304,7 @@ const COPY: Record<
   es: {
     title: "Paquetes perdidos Poste: paquetes en almacén | KiloMystery",
     description:
-      "¿Buscas paquetes perdidos Poste o paquetes en almacén? Aprende qué significa y compra cajas sorpresa por kilo  de 1 a 10 kg.",
+      "¿Buscas paquetes perdidos Poste o paquetes en almacén? Aprende qué significa y compra cajas sorpresa por kilo de 1 a 10 kg.",
     h1: "Paquetes perdidos Poste: qué son y qué pasa con los paquetes en almacén",
     intro:
       "Se busca “paquetes perdidos Poste” o “paquetes en almacén” para entender qué ocurre con envíos no entregados o no reclamados. Aquí lo explicamos y puedes comprar cajas sorpresa por kilo.",
@@ -312,7 +315,7 @@ const COPY: Record<
     venditaIntro:
       "En KiloMystery compras cajas sorpresa por kilo (1–10 kg). El contenido es variable: transparencia en el proceso (peso, precinto, lote).",
     venditaBullets: [
-
+      "El contenido de KiloMystery Box es sorpresa en todos los pesos.",
       "Formatos 1, 2, 3, 5, 10 kg con precios claros (€/kg).",
       "Peso neto ±3% y precinto con ID de lote y fecha.",
       "Envío/seguimiento según política (cuando esté disponible).",
@@ -370,7 +373,7 @@ const COPY: Record<
       },
       {
         q: "¿Puedo devolverlo?",
-        a: "Normalmente no (formato sorpresa/variable). Consulta la política de devoluciones.",
+        a: RETURNS_SUMMARY.es,
       },
       {
         q: "¿Hay tracking?",
@@ -388,7 +391,7 @@ const COPY: Record<
   fr: {
     title: "Colis perdus Poste : colis en instance | KiloMystery",
     description:
-      "Tu cherches colis perdus Poste ou colis en instance ? Comprends ce que cela signifie et achète des box surprise au kilo  de 1 à 10 kg.",
+      "Tu cherches colis perdus Poste ou colis en instance ? Comprends ce que cela signifie et achète des box surprise au kilo de 1 à 10 kg.",
     h1: "Colis perdus Poste : définition et que deviennent les colis en instance",
     intro:
       "On recherche “colis perdus Poste” ou “colis en instance” pour comprendre ce qui arrive aux envois non livrés ou non réclamés. Ici, c’est expliqué clairement, et tu peux acheter des box surprise au kilo.",
@@ -399,7 +402,7 @@ const COPY: Record<
     venditaIntro:
       "Sur KiloMystery, tu achètes des box surprise au kilo (1–10 kg). Contenu variable : transparence sur le process (poids, scellé, lot).",
     venditaBullets: [
-
+      "Le contenu de la KiloMystery Box reste une surprise quel que soit le poids.",
       "Formats 1, 2, 3, 5, 10 kg avec prix clairs (€/kg).",
       "Poids net ±3 % et scellé avec ID de lot et date.",
       "Livraison/tracking selon la policy (quand disponible).",
@@ -457,7 +460,7 @@ const COPY: Record<
       },
       {
         q: "Puis-je retourner ?",
-        a: "Généralement non (format surprise/variable). Voir la policy retours.",
+        a: RETURNS_SUMMARY.fr,
       },
       {
         q: "Tracking ?",
@@ -475,7 +478,7 @@ const COPY: Record<
   de: {
     title: "Poste verlorene Pakete: Pakete in Lagerung | KiloMystery",
     description:
-      "Suchst du Poste verlorene Pakete oder Pakete in Lagerung? Erfahre, was das bedeutet, und kaufe Kilo-Überraschungsboxen  von 1 bis 10 kg.",
+      "Suchst du Poste verlorene Pakete oder Pakete in Lagerung? Erfahre, was das bedeutet, und kaufe Kilo-Überraschungsboxen von 1 bis 10 kg.",
     h1: "Poste verlorene Pakete: was sie sind und was mit Paketen in Lagerung passiert",
     intro:
       "Viele suchen nach „Poste verlorene Pakete“ oder „Pakete in Lagerung“, um zu verstehen, wo nicht zugestellte oder nicht abgeholte Sendungen enden. Hier erklären wir es klar und du kannst Kilo-Überraschungsboxen kaufen.",
@@ -486,7 +489,7 @@ const COPY: Record<
     venditaIntro:
       "Bei KiloMystery kaufst du Kilo-Überraschungsboxen (1–10 kg). Inhalt variabel: Transparenz im Prozess (Gewicht, Siegel, Posten).",
     venditaBullets: [
-      "KiloMystery Box: zwei Stufen, gleiches Überraschungsformat.",
+      "Der Inhalt der KiloMystery Box bleibt bei jedem Gewicht eine Überraschung.",
       "1, 2, 3, 5, 10 kg Formate mit klaren Preisen (inkl. €/kg).",
       "Nettogewicht ±3 % und Siegel mit Posten-ID und Datum.",
       "Versand/Tracking gemäß Policy (wenn verfügbar).",
@@ -544,7 +547,7 @@ const COPY: Record<
       },
       {
         q: "Kann ich zurückgeben?",
-        a: "Meistens nein (Überraschungs-/variabler Inhalt). Rückgabe-Policy prüfen.",
+        a: RETURNS_SUMMARY.de,
       },
       {
         q: "Tracking?",
@@ -563,11 +566,12 @@ const COPY: Record<
 /* =========================
    METADATA
 ========================= */
-export async function generateMetadata({
-  params,
-}: {
-  params: { lang: string };
-}): Promise<Metadata> {
+export async function generateMetadata(
+  props: {
+    params: Promise<{ lang: string }>;
+  }
+): Promise<Metadata> {
+  const params = await props.params;
   const lang = normLang(params?.lang);
   const c = COPY[lang];
   const url = `${SITE_URL}/${lang}/pacchi-smarriti-poste`;
@@ -597,11 +601,12 @@ export async function generateMetadata({
 /* =========================
    PAGE
 ========================= */
-export default function PacchiSmarritiPostePage({
-  params,
-}: {
-  params: { lang: string };
-}) {
+export default async function PacchiSmarritiPostePage(
+  props: {
+    params: Promise<{ lang: string }>;
+  }
+) {
+  const params = await props.params;
   const lang = normLang(params?.lang);
   const c = COPY[lang];
   const pageUrl = `${SITE_URL}/${lang}/pacchi-smarriti-poste`;
@@ -636,7 +641,7 @@ export default function PacchiSmarritiPostePage({
 
   return (
     <>
-
+      <Header lang={lang} />
 
       <main className="container py-10 space-y-10">
         {/* JSON-LD */}

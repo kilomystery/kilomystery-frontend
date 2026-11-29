@@ -2,6 +2,8 @@
 
 /* eslint-disable react/no-unescaped-entities */
 
+import Link from "next/link";
+import { RETURNS_SUMMARY } from "@/app/lib/consumer-returns";
 import { useMemo } from "react";
 import type { Lang } from "@/i18n/lang";
 
@@ -17,7 +19,7 @@ const FAQ_COPY: Record<Lang, { title: string; items: QA[] }> = {
           <>
             Una <b>mystery box</b> è una scatola sorpresa: scegli il peso (1–10 kg) e ricevi un mix di prodotti non
             rivelati in anticipo. Se vuoi vedere tutte le opzioni, vai alla pagina{" "}
-            <a className="underline" href="/it/products">Prodotti</a>.
+            <Link className="underline" href="/it/products">Prodotti</Link>.
           </>
         ),
         aText:
@@ -52,7 +54,7 @@ const FAQ_COPY: Record<Lang, { title: string; items: QA[] }> = {
           <>
             Spediamo con tracking. In genere consegna <b>48–72h</b> (UE, variabile in base
             alla destinazione). I dettagli completi sono nella{" "}
-            <a className="underline" href="/it/policy/shipping">policy spedizioni</a>.
+            <Link className="underline" href="/it/policy/shipping">policy spedizioni</Link>.
           </>
         ),
         aText:
@@ -62,14 +64,11 @@ const FAQ_COPY: Record<Lang, { title: string; items: QA[] }> = {
         q: "Resi e rimborsi: come funziona?",
         a: (
           <>
-            Le box sono vendute come <b>mystery</b> sigillate: il reso non è previsto per
-            semplice cambio idea/mancato gradimento. Se il pacco arriva danneggiato,
-            contattaci entro <b>48h</b> con foto. Dettagli nella{" "}
-            <a className="underline" href="/it/policy/returns">policy resi</a>.
+            {RETURNS_SUMMARY.it}{" "}
+            <Link className="underline" href="/it/policy/returns">Politica resi</Link>.
           </>
         ),
-        aText:
-          "Le box mystery sigillate non prevedono reso per cambio idea. Se pacco danneggiato, contattaci entro 48h con foto. Dettagli su /it/policy/returns.",
+        aText: RETURNS_SUMMARY.it,
       },
     ],
   },
@@ -83,7 +82,7 @@ const FAQ_COPY: Record<Lang, { title: string; items: QA[] }> = {
           <>
             A <b>mystery box</b> is a surprise box: choose the weight (1–10 kg), and receive a mixed selection of items
             revealed only when you unbox. See options on{" "}
-            <a className="underline" href="/en/products">Products</a>.
+            <Link className="underline" href="/en/products">Products</Link>.
           </>
         ),
         aText:
@@ -117,7 +116,7 @@ const FAQ_COPY: Record<Lang, { title: string; items: QA[] }> = {
           <>
             Tracked shipping across Europe. Typical delivery <b>48–72h</b> (varies by
             destination). Full details in the{" "}
-            <a className="underline" href="/en/policy/shipping">shipping policy</a>.
+            <Link className="underline" href="/en/policy/shipping">shipping policy</Link>.
           </>
         ),
         aText:
@@ -127,14 +126,11 @@ const FAQ_COPY: Record<Lang, { title: string; items: QA[] }> = {
         q: "Returns and refunds?",
         a: (
           <>
-            Boxes are sealed <b>mystery</b> products: returns aren’t available for “change
-            of mind”. If the parcel arrives damaged, contact us within <b>48h</b> with
-            photos. See{" "}
-            <a className="underline" href="/en/policy/returns">returns policy</a>.
+            {RETURNS_SUMMARY.en}{" "}
+            <Link className="underline" href="/en/policy/returns">Returns policy</Link>.
           </>
         ),
-        aText:
-          "Sealed mystery products: no returns for change of mind. Damaged parcel: contact within 48h with photos. Details on /en/policy/returns.",
+        aText: RETURNS_SUMMARY.en,
       },
     ],
   },
@@ -148,7 +144,7 @@ const FAQ_COPY: Record<Lang, { title: string; items: QA[] }> = {
         a: (
           <>
             Una caja sorpresa: eliges peso (1–10 kg). Más
-            info en <a className="underline" href="/es/products">Productos</a>.
+            info en <Link className="underline" href="/es/products">Productos</Link>.
           </>
         ),
         aText:
@@ -176,7 +172,7 @@ const FAQ_COPY: Record<Lang, { title: string; items: QA[] }> = {
         a: (
           <>
             Une boîte surprise : choisis le poids (1–10 kg).
-            Voir <a className="underline" href="/fr/products">Produits</a>.
+            Voir <Link className="underline" href="/fr/products">Produits</Link>.
           </>
         ),
         aText:
@@ -204,7 +200,7 @@ const FAQ_COPY: Record<Lang, { title: string; items: QA[] }> = {
         a: (
           <>
             Eine Überraschungsbox: Gewicht (1–10 kg). Mehr auf{" "}
-            <a className="underline" href="/de/products">Produkte</a>.
+            <Link className="underline" href="/de/products">Produkte</Link>.
           </>
         ),
         aText:

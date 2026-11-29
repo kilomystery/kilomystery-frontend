@@ -5,10 +5,10 @@ import { normalizeLang } from "@/i18n/lang";
 
 export const dynamic = "force-dynamic";
 
-export function GET(_request: Request, { params }: { params: { lang: string } }) {
+export async function GET(_request: Request, { params }: { params: Promise<{ lang: string }> }) {
   if (!customerEnabled()) return new Response(null, { status: 404, headers: noStore });
   const nonce = randomBytes(18).toString("base64");
-  const tickets = `/${normalizeLang(params.lang)}/rewards/tickets`;
+  const tickets = `/${normalizeLang((await params).lang)}/rewards/tickets`;
   return new Response(`<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Accedi ai tuoi ticket · KiloMystery Rewards</title>
     <style nonce="${nonce}">body{background:#190e26;color:#fff;font:1rem system-ui;padding:2rem;max-width:38rem;margin:auto}button{background:#cef85e;color:#152000;border:none;border-radius:.6rem;font:700 1rem system-ui;padding:.8rem 1rem}a{color:#d1fa8a}</style>

@@ -1,3 +1,6 @@
+import { CANONICAL_SITE_URL } from "@/src/seo/site";
+import { RETURNS_SUMMARY } from "@/app/lib/consumer-returns";
+import Header from "../../components/Header";
 import { boxCollectionJsonLd } from "@/app/lib/box-structured-data";
 // app/[lang]/pacchi-smarriti-amazon/page.tsx
 import type { Metadata } from "next";
@@ -8,7 +11,7 @@ import ProductsTabs from "../../components/ProductsTabs";
 type Lang = "it" | "en" | "es" | "fr" | "de";
 
 const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://www.kilomystery.com";
+  CANONICAL_SITE_URL;
 
 function normLang(l: string): Lang {
   const x = String(l || "it").toLowerCase();
@@ -128,10 +131,10 @@ const COPY: Record<
   it: {
     title: "Pacchi smarriti Amazon: resi non ritirati e acquisto online | KiloMystery",
     description:
-      "Cerchi pacchi smarriti Amazon o resi Amazon non ritirati? Scopri come funziona il mercato dei lotti e acquista box sorpresa KiloMystery Box da 1 a 10 kg.",
+      "Cerchi pacchi smarriti Amazon o resi Amazon non ritirati? Scopri come funziona il mercato dei lotti e acquista box sorpresa da 1 a 10 kg.",
     h1: "Pacchi smarriti Amazon: cosa sono e come comprarli online",
     intro:
-      "Molte persone cercano “pacchi smarriti Amazon” o “resi Amazon non ritirati” per capire dove finiscono i colli non consegnati o non reclamati. Qui trovi una spiegazione completa e un modo semplice per acquistare box sorpresa al kg .",
+      "Molte persone cercano “pacchi smarriti Amazon” o “resi Amazon non ritirati” per capire dove finiscono i colli non consegnati o non reclamati. Qui trovi una spiegazione completa e un modo semplice per acquistare box sorpresa al kg.",
     disclaimer:
       "Nota: questa pagina è informativa. KiloMystery non è affiliata ad Amazon. Parliamo di “stile Amazon” come intenzione di ricerca (resi, giacenze, lotti logistici).",
 
@@ -139,7 +142,7 @@ const COPY: Record<
     venditaIntro:
       "Su KiloMystery acquisti box sorpresa al kg (1–10 kg). Il contenuto è variabile: la trasparenza è nel processo (peso, sigillo, lotto), non nelle promesse.",
     venditaBullets: [
-
+      "Il contenuto della KiloMystery Box resta a sorpresa per tutte le pezzature.",
       "Formati 1, 2, 3, 5, 10 kg con prezzi chiari (€/kg).",
       "Peso netto con tolleranza ±3% e sigillo con ID lotto e data.",
       "Spedizione e tracking secondo policy (quando disponibili).",
@@ -191,7 +194,7 @@ const COPY: Record<
       },
       {
         q: "Posso fare reso?",
-        a: "Di norma no, perché è un formato sorpresa/variabile. Consulta la policy resi per i dettagli.",
+        a: RETURNS_SUMMARY.it,
       },
       {
         q: "C’è tracking?",
@@ -209,10 +212,10 @@ const COPY: Record<
   en: {
     title: "Amazon lost parcels: unclaimed returns & buying online | KiloMystery",
     description:
-      "Looking for Amazon lost parcels or unclaimed Amazon returns? Learn how liquidation lots work and shop surprise boxes  from 1 to 10 kg.",
+      "Looking for Amazon lost parcels or unclaimed Amazon returns? Learn how liquidation lots work and shop surprise boxes from 1 to 10 kg.",
     h1: "Amazon lost parcels: what they are and how to buy online",
     intro:
-      "Many people search for “Amazon lost parcels” or “unclaimed Amazon returns” to understand where undelivered or unclaimed shipments end up. This page explains it clearly and lets you shop kilo-based surprise boxes .",
+      "Many people search for “Amazon lost parcels” or “unclaimed Amazon returns” to understand where undelivered or unclaimed shipments end up. This page explains it clearly and lets you shop kilo-based surprise boxes.",
     disclaimer:
       "Note: this is an informational page. KiloMystery is not affiliated with Amazon. “Amazon-style” refers to search intent (returns, storage, logistics lots).",
 
@@ -220,7 +223,7 @@ const COPY: Record<
     venditaIntro:
       "On KiloMystery you buy kilo-based surprise boxes (1–10 kg). Contents vary: transparency is in the process (weight, seal, batch), not in unrealistic guarantees.",
     venditaBullets: [
-
+      "The KiloMystery Box contents are a surprise at every weight.",
       "1, 2, 3, 5, 10 kg options with clear pricing (€/kg).",
       "Net weight ±3% and a seal with batch ID and date.",
       "Shipping/tracking according to policy (when available).",
@@ -272,7 +275,7 @@ const COPY: Record<
       },
       {
         q: "Can I return it?",
-        a: "Typically no, because it’s a surprise/variable-content format. Check the Returns policy for details.",
+        a: RETURNS_SUMMARY.en,
       },
       {
         q: "Do you provide tracking?",
@@ -290,10 +293,10 @@ const COPY: Record<
   es: {
     title: "Paquetes perdidos Amazon: devoluciones no reclamadas | KiloMystery",
     description:
-      "¿Buscas paquetes perdidos Amazon o devoluciones Amazon no reclamadas? Aprende cómo funcionan los lotes y compra cajas sorpresa  de 1 a 10 kg.",
+      "¿Buscas paquetes perdidos Amazon o devoluciones Amazon no reclamadas? Aprende cómo funcionan los lotes y compra cajas sorpresa de 1 a 10 kg.",
     h1: "Paquetes perdidos Amazon: qué son y cómo comprarlos online",
     intro:
-      "Muchas personas buscan “paquetes perdidos Amazon” o “devoluciones Amazon no reclamadas” para entender qué ocurre con envíos no entregados o no recogidos. Aquí lo explicamos y puedes comprar cajas sorpresa por kilo .",
+      "Muchas personas buscan “paquetes perdidos Amazon” o “devoluciones Amazon no reclamadas” para entender qué ocurre con envíos no entregados o no recogidos. Aquí lo explicamos y puedes comprar cajas sorpresa por kilo.",
     disclaimer:
       "Nota: página informativa. KiloMystery no está afiliada a Amazon. “Estilo Amazon” se refiere a la intención de búsqueda (devoluciones, lotes logísticos).",
 
@@ -301,7 +304,7 @@ const COPY: Record<
     venditaIntro:
       "En KiloMystery compras cajas sorpresa por kilo (1–10 kg). El contenido es variable: transparencia en el proceso (peso, precinto, lote), no en promesas irreales.",
     venditaBullets: [
-
+      "El contenido de KiloMystery Box es sorpresa en todos los pesos.",
       "Formatos 1, 2, 3, 5, 10 kg con precios claros (€/kg).",
       "Peso neto ±3% y precinto con ID de lote y fecha.",
       "Envío/seguimiento según política (cuando esté disponible).",
@@ -353,7 +356,7 @@ const COPY: Record<
       },
       {
         q: "¿Puedo devolverlo?",
-        a: "Normalmente no, porque es un formato sorpresa/variable. Consulta la política de devoluciones.",
+        a: RETURNS_SUMMARY.es,
       },
       {
         q: "¿Hay tracking?",
@@ -371,10 +374,10 @@ const COPY: Record<
   fr: {
     title: "Colis perdus Amazon : retours non réclamés | KiloMystery",
     description:
-      "Tu cherches colis perdus Amazon ou retours Amazon non réclamés ? Comprends le fonctionnement des lots et achète des box surprise  de 1 à 10 kg.",
+      "Tu cherches colis perdus Amazon ou retours Amazon non réclamés ? Comprends le fonctionnement des lots et achète des box surprise de 1 à 10 kg.",
     h1: "Colis perdus Amazon : définition et achat en ligne",
     intro:
-      "Beaucoup de personnes recherchent “colis perdus Amazon” ou “retours Amazon non réclamés” pour comprendre où finissent les envois non livrés ou non récupérés. Ici, on explique clairement et tu peux acheter des box surprise au kilo .",
+      "Beaucoup de personnes recherchent “colis perdus Amazon” ou “retours Amazon non réclamés” pour comprendre où finissent les envois non livrés ou non récupérés. Ici, on explique clairement et tu peux acheter des box surprise au kilo.",
     disclaimer:
       "Note : page informative. KiloMystery n’est pas affiliée à Amazon. “Style Amazon” = intention de recherche (retours, lots logistiques).",
 
@@ -382,7 +385,7 @@ const COPY: Record<
     venditaIntro:
       "Sur KiloMystery, tu achètes des box surprise au kilo (1–10 kg). Le contenu varie : transparence sur le process (poids, scellé, lot), pas sur des promesses irréalistes.",
     venditaBullets: [
-
+      "Le contenu de la KiloMystery Box reste une surprise quel que soit le poids.",
       "Formats 1, 2, 3, 5, 10 kg avec prix clairs (€/kg).",
       "Poids net ±3 % et scellé avec ID de lot et date.",
       "Livraison/tracking selon la policy (quand disponible).",
@@ -434,7 +437,7 @@ const COPY: Record<
       },
       {
         q: "Puis-je retourner ?",
-        a: "Généralement non, car c’est un format surprise/variable. Voir la policy retours.",
+        a: RETURNS_SUMMARY.fr,
       },
       {
         q: "Tracking ?",
@@ -452,10 +455,10 @@ const COPY: Record<
   de: {
     title: "Amazon verlorene Pakete: nicht abgeholte Rücksendungen | KiloMystery",
     description:
-      "Suchst du Amazon verlorene Pakete oder nicht abgeholte Amazon Rücksendungen? Erfahre, wie Liquidationslots funktionieren, und kaufe Überraschungsboxen  von 1 bis 10 kg.",
+      "Suchst du Amazon verlorene Pakete oder nicht abgeholte Amazon Rücksendungen? Erfahre, wie Liquidationslots funktionieren, und kaufe Überraschungsboxen von 1 bis 10 kg.",
     h1: "Amazon verlorene Pakete: was sie sind und wie man online kauft",
     intro:
-      "Viele suchen nach „Amazon verlorene Pakete“ oder „nicht abgeholte Amazon Rücksendungen“, um zu verstehen, was mit nicht zugestellten oder nicht abgeholten Sendungen passiert. Hier erklären wir es klar und du kannst Kilo-Überraschungsboxen  kaufen.",
+      "Viele suchen nach „Amazon verlorene Pakete“ oder „nicht abgeholte Amazon Rücksendungen“, um zu verstehen, was mit nicht zugestellten oder nicht abgeholten Sendungen passiert. Hier erklären wir es klar und du kannst Kilo-Überraschungsboxen kaufen.",
     disclaimer:
       "Hinweis: Diese Seite ist informativ. KiloMystery ist nicht mit Amazon verbunden. „Amazon-ähnlich“ bezieht sich auf die Suchintention (Rücksendungen, Lagerbestände, Logistik-Lots).",
 
@@ -463,7 +466,7 @@ const COPY: Record<
     venditaIntro:
       "Bei KiloMystery kaufst du Kilo-Überraschungsboxen (1–10 kg). Inhalt ist variabel: Transparenz im Prozess (Gewicht, Siegel, Posten), nicht in unrealistischen Versprechen.",
     venditaBullets: [
-      "KiloMystery Box: zwei Stufen, gleiches Überraschungsformat.",
+      "Der Inhalt der KiloMystery Box bleibt bei jedem Gewicht eine Überraschung.",
       "1, 2, 3, 5, 10 kg Formate mit klaren Preisen (inkl. €/kg).",
       "Nettogewicht ±3 % und Siegel mit Posten-ID und Datum.",
       "Versand/Tracking gemäß Policy (wenn verfügbar).",
@@ -515,7 +518,7 @@ const COPY: Record<
       },
       {
         q: "Kann ich zurückgeben?",
-        a: "Meistens nein, da es ein Überraschungs-/variabler Inhalt ist. Rückgabe-Policy prüfen.",
+        a: RETURNS_SUMMARY.de,
       },
       {
         q: "Tracking?",
@@ -534,11 +537,12 @@ const COPY: Record<
 /* =========================
    METADATA
 ========================= */
-export async function generateMetadata({
-  params,
-}: {
-  params: { lang: string };
-}): Promise<Metadata> {
+export async function generateMetadata(
+  props: {
+    params: Promise<{ lang: string }>;
+  }
+): Promise<Metadata> {
+  const params = await props.params;
   const lang = normLang(params?.lang);
   const c = COPY[lang];
   const url = `${SITE_URL}/${lang}/pacchi-smarriti-amazon`;
@@ -568,11 +572,12 @@ export async function generateMetadata({
 /* =========================
    PAGE
 ========================= */
-export default function PacchiSmarritiAmazonPage({
-  params,
-}: {
-  params: { lang: string };
-}) {
+export default async function PacchiSmarritiAmazonPage(
+  props: {
+    params: Promise<{ lang: string }>;
+  }
+) {
+  const params = await props.params;
   const lang = normLang(params?.lang);
   const c = COPY[lang];
   const pageUrl = `${SITE_URL}/${lang}/pacchi-smarriti-amazon`;
@@ -607,7 +612,7 @@ export default function PacchiSmarritiAmazonPage({
 
   return (
     <>
-
+      <Header lang={lang} />
 
       <main className="container py-10 space-y-10">
         {/* JSON-LD */}
@@ -624,7 +629,7 @@ export default function PacchiSmarritiAmazonPage({
           <p className="mt-4 text-xs text-white/55">{c.disclaimer}</p>
 
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link href={`/${lang}/products`} className="btn btn-brand px-6 py-3 font-bold">
+            <Link href={`/${lang}/products`} className="btn btn-brand min-h-11 px-6 py-3 font-bold">
               {lang === "it"
                 ? "Vai ai prodotti"
                 : lang === "en"
@@ -635,7 +640,7 @@ export default function PacchiSmarritiAmazonPage({
                 ? "Voir les produits"
                 : "Zu den Produkten"}
             </Link>
-            <Link href={`/${lang}/pacchi-smarriti`} className="btn btn-ghost px-6 py-3 font-bold">
+            <Link href={`/${lang}/pacchi-smarriti`} className="btn btn-ghost min-h-11 px-6 py-3 font-bold">
               {lang === "it"
                 ? "Guida pacchi smarriti"
                 : lang === "en"
@@ -749,9 +754,9 @@ export default function PacchiSmarritiAmazonPage({
 
           <div className="mt-5 space-y-3">
             {c.faqs.map((f, idx) => (
-              <details key={idx} className="rounded-2xl border border-white/10 bg-white/5 p-4">
-                <summary className="cursor-pointer font-bold">{f.q}</summary>
-                <p className="text-white/75 mt-2 leading-relaxed">{f.a}</p>
+              <details key={idx} className="rounded-2xl border border-white/10 bg-white/5">
+                <summary className="min-h-11 cursor-pointer px-4 py-3 font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">{f.q}</summary>
+                <p className="px-4 pb-4 text-white/75 leading-relaxed">{f.a}</p>
               </details>
             ))}
           </div>

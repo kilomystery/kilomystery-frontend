@@ -1,14 +1,14 @@
+import { CANONICAL_SITE_URL } from "@/src/seo/site";
+import { CartDrawer } from "@/app/components/cart/CartDrawer";
 import type { Metadata } from "next";
 import Script from "next/script";
 
 import CookieBanner from "../components/CookieBanner";
 import NewsletterModalDelayed from "../components/NewsletterModalDelayed";
-import { RewardsProvider } from "../components/rewards/PublicRewards";
-import { isDemo, onlinePreview } from "../lib/rewards/environment";
-import { publicAvailable } from "../lib/rewards/public";
+import { RewardsAnnouncement, RewardsProvider } from "@/app/components/rewards/PublicRewards";
+import { publicAvailable } from "@/app/lib/rewards/public";
 import CartProviderRoot from "../CartProviderRoot";
 import StorefrontTheme from "../components/StorefrontTheme";
-import { CommercialShell } from "../components/CommercialShell";
 
 import { cookies, headers } from "next/headers";
 import { detectLangFromHeader, normalizeLang, type Lang } from "@/i18n/lang";
@@ -21,9 +21,7 @@ const inter = Inter({
   weight: ["400", "500", "600", "700", "800"],
 });
 
-const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://www.kilomystery.com"
-).replace(/\/$/, "");
+const SITE_URL = CANONICAL_SITE_URL;
 
 /* =========================
    GA4 (DEVE combaciare con Shopify App Google)
@@ -109,7 +107,6 @@ export default async function LangLayout({
         }}
       />
 
-      {!isDemo() && !onlinePreview() && <>
       {/* GA4: carica gtag.js (ID corretto) */}
       <Script
         src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
@@ -150,12 +147,12 @@ gtag('config', '${GA_MEASUREMENT_ID}', {
         }}
       />
 
-      </>}
       <StorefrontTheme className={`${inter.className} antialiased`} lang={lang}>
         <CartProviderRoot>
           <RewardsProvider enabled={publicAvailable()}>
-            <CommercialShell fallbackLang={lang} />
+            <RewardsAnnouncement lang={lang} />
             {children}
+            <CartDrawer lang={lang} />
           </RewardsProvider>
           <CookieBanner />
           <NewsletterModalDelayed />

@@ -1,3 +1,6 @@
+import Header from "@/app/components/Header";
+import { publicAvailable } from "@/app/lib/rewards/public";
+import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cache } from "react";
@@ -18,9 +21,9 @@ const load = cache(async () => {
   } catch { return { campaign: null, history: [], failed: true }; }
 });
 
-export async function generateMetadata({ params }: { params: { lang: string } }): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { campaign } = await load();
-  const url = `/${normalizeLang(params.lang)}/rewards`;
+  const url = `/${normalizeLang((await params).lang)}/rewards`;
   const title = campaign ? `${campaign.title} ${edition(campaign.edition)} · ${campaign.prize}` : "KiloMystery Rewards";
   const description = campaign?.description || "Scopri il programma KiloMystery Rewards per le Mystery Box acquistate online.";
   const images = campaign?.images.length ? [campaign.images[0]] : ["/og.jpg"];
@@ -30,11 +33,12 @@ export async function generateMetadata({ params }: { params: { lang: string } })
     twitter: { card: "summary_large_image", title, description, images } };
 }
 
-export default async function RewardsPage({ params }: { params: { lang: string } }) {
-  const lang = normalizeLang(params.lang);
+export default async function RewardsPage({ params }: { params: Promise<{ lang: string }> }) {
+  if (!publicAvailable()) notFound();
+  const lang = normalizeLang((await params).lang);
   const { campaign, history, failed } = await load();
   const reels = campaign ? await getRewardsReels() : [];
-  return <main className={styles.landing}>
+  return <><Header lang={lang} /><main className={styles.landing}>
 
     <RewardsPanel lang={lang} landing initial={campaign} failed={failed} />
     {!campaign && <section className={styles.storySection}><div className={styles.sectionHeading}><h1>KiloMystery Rewards</h1>
@@ -80,5 +84,5 @@ export default async function RewardsPage({ params }: { params: { lang: string }
       </section>
       <RewardsMobilePurchase initial={campaign} />
     </>}
-  </main>;
+  </main></>;
 }

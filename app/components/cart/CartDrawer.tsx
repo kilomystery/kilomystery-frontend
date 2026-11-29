@@ -1,18 +1,19 @@
 "use client";
 
+import { RewardsEstimate } from "@/app/components/rewards/PublicRewards";
+
+import Link from "next/link";
+import { euro } from "@/app/lib/storefront-money";
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
-import { RewardsEstimate, useRewards } from "../rewards/PublicRewards";
-import { RewardsLink } from "../rewards/RewardsLink";
-import { euro } from "@/app/lib/rewards/format";
 import { trackAddToCart, trackRemoveFromCart } from "@/app/lib/tracking";
 import { useCart, type CartItem } from "./CartProvider";
-import { ExtraKg, cartItemTitle, cartPurchasedGrams } from "./ExtraKg";
+import { RetiredCartNotice } from "./RetiredCartNotice";
+import { ExtraKg, cartItemTitle } from "./ExtraKg";
 import styles from "./cart-drawer.module.css";
 
 export function CartDrawer({ lang }: { lang: string }) {
   const { items, subtotal, totalQty, cartOpen, closeCart, setQty, removeItem } = useCart();
-  const { campaign } = useRewards();
   const pathname = usePathname();
   const changedPath = useRef(pathname);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -36,7 +37,6 @@ export function CartDrawer({ lang }: { lang: string }) {
   function change(item: CartItem, qty: number) {
     if (qty > 0) setQty(item.id, qty);
     else removeItem(item.id);
-    if (campaign?.demo) return;
     if (qty > item.qty) trackAddToCart(item, qty - item.qty);
     else trackRemoveFromCart(item, item.qty - qty);
   }
@@ -50,6 +50,7 @@ export function CartDrawer({ lang }: { lang: string }) {
         <button type="button" autoFocus aria-label="Chiudi carrello" onClick={closeCart}>×</button>
       </header>
       <div className={styles.body}>
+        {cartOpen && <RetiredCartNotice lang={lang} onCatalogClick={closeCart} />}
         {items.length ? <>
           <ul className={styles.lines}>{items.map(item => <li key={item.id}>
             <div><strong>{cartItemTitle(item)}</strong><p>{euro(Math.round(item.pricePerKg * item.weightKg * item.qty * 100))}</p></div>
@@ -61,12 +62,12 @@ export function CartDrawer({ lang }: { lang: string }) {
             </div>
           </li>)}</ul>
           <ExtraKg lang={lang} enabled={cartOpen} />
-          <RewardsEstimate cart purchasedGrams={cartPurchasedGrams(items)} lang={lang} lines={items.map(item => ({ variantId: item.shopifyId, quantity: item.qty }))} />
+          <RewardsEstimate lang={lang} cart lines={items.map(item => ({ variantId: item.shopifyId, quantity: item.qty }))} />
         </> : <p>Il carrello è vuoto.</p>}
       </div>
       <footer className={styles.footer}>
         {!!items.length && <p>Subtotale <strong>{euro(Math.round(subtotal * 100))}</strong></p>}
-        <RewardsLink className={styles.cta} href={`/${lang}/cart`} onClick={closeCart}>Vai al carrello <span aria-hidden="true">↗</span></RewardsLink>
+        <Link className={styles.cta} href={`/${lang}/cart`} onClick={closeCart}>Vai al carrello <span aria-hidden="true">↗</span></Link>
         <button type="button" className={styles.continue} onClick={closeCart}>Continua a esplorare</button>
       </footer>
     </div>

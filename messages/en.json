@@ -134,19 +134,19 @@
     },
     "returns": {
       "title": "Return Policy",
-      "intro": "Our boxes are sealed and sold as mystery items. Therefore, returns are not accepted except for defects, shipping damage, or legal non-conformity.",
+      "intro": "For online consumer purchases, the standard withdrawal period is 14 days from delivery.",
       "sections": {
         "noReturns": {
-          "title": "No returns for content",
-          "body": "The mystery nature means contents are not customizable; returns for mere dissatisfaction are not accepted."
+          "title": "Right of withdrawal",
+          "body": "For online consumer purchases, the standard withdrawal period is 14 days from delivery."
         },
         "defects": {
           "title": "Defective or damaged items",
-          "body": "If your box arrives damaged or defective, contact us within 48 hours with photos and order number. We will assess replacement or partial/full refund."
+          "body": "Contact us if a box arrives damaged or defective. Photos can help if available."
         },
         "process": {
           "title": "How to request",
-          "body": "Email support@kilomistery.com with order number, description of the issue, and clear photos of packaging and contents."
+          "body": "Email sales@kilomystery.com."
         }
       }
     },

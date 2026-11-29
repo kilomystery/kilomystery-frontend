@@ -1,8 +1,9 @@
 // app/sitemap.ts
+import { CANONICAL_SITE_URL } from "@/src/seo/site";
 import type { MetadataRoute } from "next";
 import { getAllPostsMeta } from "@/lib/blog";
 
-const BASE_URL = "https://www.kilomystery.com";
+const BASE_URL = CANONICAL_SITE_URL;
 const LANGS = ["it", "en", "es", "fr", "de"] as const;
 type Lang = (typeof LANGS)[number];
 

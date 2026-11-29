@@ -29,20 +29,20 @@ test("Demo and presentation fixtures are explicit and independent of official to
   assert.equal(REWARDS_DEMO_CAMPAIGN.prize,"AirPods Pro");
   assert.equal(REWARDS_DEMO_CAMPAIGN.grams,0);
   assert.equal(REWARDS_DEMO_CAMPAIGN.simulation,true);
-  assert.deepEqual(DEMO_REWARDS_STOPS.map(kg),["0","500","999","1.000","1.387","1.999","2.000","3.999","4.000","6.000","8.000","9.999","10.000","12.000"]);
+  assert.deepEqual(DEMO_REWARDS_STOPS.map(kg),["0","500","999","1.000","1.387","1.999","2.000","2.500"]);
   assert.equal(estimate(REWARDS_DEMO_CAMPAIGN,[{variantId:"52089141363026",quantity:1}]).tickets,50);
   assert.equal(estimate(REWARDS_DEMO_CAMPAIGN,[{variantId:"52045402669394",quantity:2}]).tickets,30);
   for (const [lines, kg, tickets] of [
     [[["52045402669394",1],["52045402603858",1]],7000,16],
-    [[["52045402669394",1],["52089042993490",1]],6000,13],
-    [[["52045402669394",1],["",1]],6000,13],
+    [[["52045402669394",1],["52089042993490",1]],6000,10],
+    [[["52045402669394",1],["",1]],6000,10],
     [[["52045402669394",1]],5000,10],
-    [[["52045402702162",1],["52089042993490",1]],11000,34],
+    [[["52045402702162",1],["52089042993490",1]],11000,30],
     [[["52089141363026",1],["52045402669394",1]],20000,70],
     [[["52089141363026",2]],30000,110],
     [[["52045402702162",5]],50000,190],
-    [[["52089141363026",1],["52089042993490",1]],16000,54],
-    [[["52045402669394",2],["52089042993490",1]],11000,34],
+    [[["52089141363026",1],["52089042993490",1]],16000,50],
+    [[["52045402669394",2],["52089042993490",1]],11000,30],
   ]) {
     const result=estimate(REWARDS_DEMO_CAMPAIGN,lines.map(([variantId,quantity])=>({variantId,quantity,sku:variantId?undefined:"UP-STD-1KG"})));
     assert.deepEqual([result.grams,result.tickets],[kg,tickets]);
@@ -65,21 +65,21 @@ test("Aggregate tickets increase at every integer kg from 1 to 1000, independent
   }
   assert.deepEqual([9999,10000,10001,10250].map(aggregateTickets),[22,30,30,31]);
   const mixed=[{variantId:"52045402669394",quantity:2},{variantId:"52089042993490",quantity:1}];
-  assert.equal(estimate({...REWARDS_DEMO_CAMPAIGN,ticketMode:"combined_weight"},mixed).tickets,21);
+  assert.equal(estimate({...REWARDS_DEMO_CAMPAIGN,ticketMode:"combined_weight"},mixed).tickets,30);
   const variants={...REWARDS_DEMO_CAMPAIGN.variants};
   delete variants["52089042993490"];
   assert.equal(estimate({...REWARDS_DEMO_CAMPAIGN,variants},mixed).tickets,30);
 });
 
-test("Mega selects one prize and counts all seven boundaries inclusively", () => {
+test("Mega selects one prize and counts all three boundaries inclusively", () => {
   for (const [kg, key, winners] of [
     [0,"airpods",1], [999,"airpods",1], [1000,"ps5",1], [1999,"ps5",1], [2000,"iphone",1],
-    [3999,"iphone",1], [4000,"iphone2",2], [6000,"iphone3",3], [8000,"iphone4",4], [9999,"iphone4",4],
-    [10000,"tmax",1], [12000,"tmax",1],
+    [3999,"iphone",1], [4000,"iphone",1], [6000,"iphone",1], [8000,"iphone",1], [9999,"iphone",1],
+    [10000,"iphone",1], [12000,"iphone",1],
   ]) {
     const { current, next } = prizeProgress(defaultPrizeLevels, kg * 1000);
     assert.deepEqual([current.key, current.winners], [key,winners], String(kg));
-    if (kg >= 10000) assert.equal(next, undefined);
+    if (kg >= 2000) assert.equal(next, undefined);
   }
   assert.equal(prizeProgress(defaultPrizeLevels, 999_000).next.key, "ps5");
 });

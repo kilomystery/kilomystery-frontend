@@ -65,9 +65,9 @@ export async function revokeAdmin(token?: string) {
 
 export async function requireRewardsAdmin() {
   if (!flag("ADMIN")) return new Response(null, { status: 404, headers: noStore });
-  if (headers().get("sec-fetch-site") === "cross-site") return new Response(null, { status: 403, headers: noStore });
+  if ((await headers()).get("sec-fetch-site") === "cross-site") return new Response(null, { status: 403, headers: noStore });
   try {
-    if (await checkAdminToken(cookies().get(adminCookie)?.value)) return null;
+    if (await checkAdminToken((await cookies()).get(adminCookie)?.value)) return null;
     return Response.json({ error: "Accedi alla dashboard Rewards." }, { status: 401, headers: noStore });
   } catch {
     return Response.json({ error: "Accesso Rewards temporaneamente non disponibile." }, { status: 503, headers: noStore });

@@ -1,11 +1,18 @@
 /* eslint-disable react/no-unescaped-entities */
+import { localizedAlternates } from "@/src/seo/site";
+import { RETURNS_SUMMARY } from "@/app/lib/consumer-returns";
+import Header from "@/app/components/Header";
 import Footer from "@/app/components/Footer";
 import { Lang, normalizeLang } from "@/i18n/lang";
 import Image from "next/image";
 
-export const metadata = {
-  title: "Termini e Condizioni",
-};
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }) {
+  const lang = normalizeLang((await params).lang);
+  return {
+    title: "Termini e Condizioni",
+    alternates: localizedAlternates(lang, "/policy/terms"),
+  };
+}
 
 type Copy = {
   heroTitle: string;
@@ -95,13 +102,12 @@ const TERMS_COPY: Record<Lang, Copy> = {
       "Le KiloMystery Box sono box a contenuto non predeterminato. Non garantiamo specifici brand, modelli o categorie salvo esplicita indicazione nella pagina prodotto. Eventuali immagini sono indicative. Restano salvi i diritti del consumatore (recesso, garanzia legale e tutele per non conformità).",
 
     withdrawalTitle: "Recesso, resi e rimborsi",
-    withdrawalText:
-      "Se acquisti come consumatore, puoi esercitare il diritto di recesso entro 14 giorni dalla consegna e richiedere reso/rimborso secondo le condizioni indicate nella nostra Politica Resi.",
+    withdrawalText: RETURNS_SUMMARY.it,
     withdrawalCta: "Leggi la Politica Resi",
 
     warrantyTitle: "Garanzia legale e non conformità",
     warrantyText:
-      "Per i consumatori si applica la garanzia legale di conformità prevista dalla normativa vigente. In caso di problemi, contattaci e valuteremo la soluzione più adeguata (ad es. sostituzione, rimborso o altra misura prevista dalla legge).",
+      "Ai consumatori si applica la garanzia legale di conformità. In caso di difetto sono previsti i rimedi di legge, tra cui riparazione o sostituzione senza spese e, nei casi previsti, riduzione del prezzo o risoluzione del contratto.",
 
     liabilityTitle: "Limitazione di responsabilità",
     liabilityP1:
@@ -162,13 +168,12 @@ const TERMS_COPY: Record<Lang, Copy> = {
       "KiloMystery Boxes have non-predetermined contents. We do not guarantee specific brands, models or categories unless explicitly stated on the product page. Images are for illustration purposes. Consumer rights (withdrawal, legal warranty, non-conformity protections) remain unaffected.",
 
     withdrawalTitle: "Withdrawal, returns & refunds",
-    withdrawalText:
-      "If you purchase as a consumer, you may withdraw within 14 days from delivery and request a return/refund according to our Return Policy.",
+    withdrawalText: RETURNS_SUMMARY.en,
     withdrawalCta: "Read the Return Policy",
 
     warrantyTitle: "Legal warranty & non-conformity",
     warrantyText:
-      "Consumers benefit from the legal warranty of conformity under applicable law. If something is wrong, contact us and we will evaluate the most appropriate solution (e.g., replacement, refund or other legal remedies).",
+      "Consumers have a legal guarantee of conformity. Remedies for a lack of conformity include free repair or replacement and, where applicable, a price reduction or termination of the contract.",
 
     liabilityTitle: "Limitation of liability",
     liabilityP1:
@@ -229,13 +234,12 @@ const TERMS_COPY: Record<Lang, Copy> = {
       "Las KiloMystery Boxes tienen contenido no predeterminado. No garantizamos marcas/modelos/categorías concretas salvo indicación expresa en la página del producto. Las imágenes son orientativas. No se ven afectados los derechos del consumidor (desistimiento, garantía legal y protección por no conformidad).",
 
     withdrawalTitle: "Desistimiento, devoluciones y reembolsos",
-    withdrawalText:
-      "Si compras como consumidor, puedes desistir dentro de los 14 días desde la entrega y solicitar devolución/reembolso según nuestra Política de Devoluciones.",
+    withdrawalText: RETURNS_SUMMARY.es,
     withdrawalCta: "Leer Política de Devoluciones",
 
     warrantyTitle: "Garantía legal y no conformidad",
     warrantyText:
-      "A los consumidores se les aplica la garantía legal de conformidad conforme a la normativa vigente. Si surge un problema, contáctanos y evaluaremos la solución más adecuada (p. ej., sustitución, reembolso u otras medidas legales).",
+      "Los consumidores tienen derecho a la garantía legal de conformidad. Los remedios incluyen la reparación o sustitución sin coste y, cuando proceda, la reducción del precio o la resolución del contrato.",
 
     liabilityTitle: "Limitación de responsabilidad",
     liabilityP1:
@@ -296,13 +300,12 @@ const TERMS_COPY: Record<Lang, Copy> = {
       "Les KiloMystery Boxes ont un contenu non prédéterminé. Nous ne garantissons pas de marques/modèles/catégories spécifiques sauf mention explicite sur la page produit. Les images sont illustratives. Les droits du consommateur (rétractation, garantie légale, non-conformité) restent applicables.",
 
     withdrawalTitle: "Rétractation, retours et remboursements",
-    withdrawalText:
-      "Si tu achètes en tant que consommateur, tu peux exercer ton droit de rétractation dans les 14 jours suivant la livraison et demander un retour/remboursement selon notre Politique de retours.",
+    withdrawalText: RETURNS_SUMMARY.fr,
     withdrawalCta: "Lire la Politique de retours",
 
     warrantyTitle: "Garantie légale et non-conformité",
     warrantyText:
-      "Les consommateurs bénéficient de la garantie légale de conformité prévue par la réglementation applicable. En cas de problème, contacte-nous : nous évaluerons la solution la plus appropriée (remplacement, remboursement ou autre recours légal).",
+      "Les consommateurs bénéficient de la garantie légale de conformité. Les recours comprennent la réparation ou le remplacement sans frais et, selon les cas, une réduction du prix ou la résolution du contrat.",
 
     liabilityTitle: "Limitation de responsabilité",
     liabilityP1:
@@ -363,13 +366,12 @@ const TERMS_COPY: Record<Lang, Copy> = {
       "KiloMystery Boxen haben nicht vorab festgelegte Inhalte. Wir garantieren keine bestimmten Marken/Modelle/Kategorien, sofern dies nicht ausdrücklich auf der Produktseite angegeben ist. Bilder dienen der Veranschaulichung. Verbraucherrechte (Widerruf, gesetzliche Gewährleistung, Nichtkonformität) bleiben unberührt.",
 
     withdrawalTitle: "Widerruf, Rückgabe und Erstattung",
-    withdrawalText:
-      "Wenn du als Verbraucher kaufst, kannst du innerhalb von 14 Tagen nach Lieferung widerrufen und gemäß unserer Rückgaberichtlinie eine Rückgabe/Erstattung beantragen.",
+    withdrawalText: RETURNS_SUMMARY.de,
     withdrawalCta: "Rückgaberichtlinie lesen",
 
     warrantyTitle: "Gesetzliche Gewährleistung & Nichtkonformität",
     warrantyText:
-      "Für Verbraucher gilt die gesetzliche Gewährleistung nach anwendbarem Recht. Bei Problemen kontaktiere uns – wir prüfen die passende Lösung (z. B. Ersatz, Erstattung oder andere gesetzliche Rechtsbehelfe).",
+      "Verbraucher genießen die gesetzliche Gewährleistung. Bei Mängeln bestehen Ansprüche auf kostenlose Nachbesserung oder Ersatzlieferung sowie gegebenenfalls Preisminderung oder Vertragsauflösung.",
 
     liabilityTitle: "Haftungsbeschränkung",
     liabilityP1:
@@ -403,7 +405,7 @@ export default async function TermsPage({
 
   return (
     <>
-
+      <Header lang={lang} />
 
       <main className="container py-10 space-y-10">
         {/* HERO */}
@@ -514,7 +516,7 @@ export default async function TermsPage({
             </h2>
             <p className="text-white/70 text-sm">
               {t.withdrawalText}{" "}
-              <a href={`/${lang}/returns`} className="btn-link">
+              <a href={`/${lang}/policy/returns`} className="btn-link">
                 {t.withdrawalCta}
               </a>
               .

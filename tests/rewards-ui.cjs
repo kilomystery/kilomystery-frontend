@@ -1,6 +1,6 @@
 // Runs against npm run rewards:preview. Catalog, checkout and email providers are isolated.
 const assert = require("node:assert/strict");
-const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = require("node:fs");
+const { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require("node:fs");
 const { spawn } = require("node:child_process");
 const os = require("node:os");
 const path = require("node:path");
@@ -19,13 +19,18 @@ async function until(test, message) {
 
 (async () => {
   const chrome=spawn(process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",[
-    "--headless=new","--no-first-run","--disable-background-networking","--disable-extensions","--remote-debugging-port=9336",
+    "--headless=new","--no-first-run","--disable-background-networking","--disable-extensions","--remote-debugging-port=0",
     `--user-data-dir=${temp}`,"about:blank",
   ],{stdio:"ignore"});
   let socket;
   try {
     let page;
-    await until(async () => page=(await (await fetch("http://127.0.0.1:9336/json/list")).json()).find(entry=>entry.type==="page"),"Chrome non disponibile");
+    await until(async () => {
+      const [port] = readFileSync(path.join(temp, "DevToolsActivePort"), "utf8").split("\n");
+      const pages = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+      page = pages.find(entry => entry.type === "page");
+      return page;
+    }, "Chrome non disponibile");
     socket=new WebSocket(page.webSocketDebuggerUrl);
     await new Promise((resolve,reject)=>{socket.once("open",resolve);socket.once("error",reject)});
     let seq=0;
@@ -39,6 +44,11 @@ async function until(test, message) {
     let availability="normal";
     const fixtureCampaign=(await (await fetch(origin+"/api/rewards/campaign")).json()).campaign;
     const requests=[];
+    const respond = (method, params) => {
+      void call(method, params).catch(error => {
+        if (!error.message.includes("Invalid InterceptionId")) throw error;
+      });
+    };
     socket.on("message", raw => {
       const message=JSON.parse(raw);
       if (message.id) {
@@ -49,11 +59,11 @@ async function until(test, message) {
       const {requestId,request}=message.params;
       if (request.url.includes("/api/checkout/create")) requests.push(JSON.parse(request.postData));
       if (availability==="error" && request.url.includes("/api/rewards/campaign")) {
-        void call("Fetch.fulfillRequest",{requestId,responseCode:503,body:"",responseHeaders:[]});
+        respond("Fetch.fulfillRequest",{requestId,responseCode:503,body:"",responseHeaders:[]});
       } else if (availability==="scheduled" && request.url.includes("/api/rewards/campaign")) {
         const body = Buffer.from(JSON.stringify({campaign:{...fixtureCampaign,state:"scheduled",simulation:false}})).toString("base64");
-        void call("Fetch.fulfillRequest",{requestId,responseCode:200,body,responseHeaders:[{name:"Content-Type",value:"application/json"}]});
-      } else void call("Fetch.continueRequest",{requestId});
+        respond("Fetch.fulfillRequest",{requestId,responseCode:200,body,responseHeaders:[{name:"Content-Type",value:"application/json"}]});
+      } else respond("Fetch.continueRequest",{requestId});
     });
     const evaluate=async expression=>{
       const data=await call("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true});
@@ -88,11 +98,11 @@ async function until(test, message) {
     `});
     await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
     await navigate("/it?utm_source=meta&utm_campaign=demo-rewards&fbclid=ignored");
-    await until(()=>evaluate(`!!document.querySelector("#home-rewards-title") && !!document.querySelector('#prodotti button[aria-label="1 kg, 1 ticket"]')`),"Rewards non visibile in homepage");
+    await until(()=>evaluate(`!!document.querySelector("#home-rewards-title") && !!document.querySelector('#prodotti button[aria-label="1 kg, 1 ticket"]:not(:disabled)')`),"Rewards non visibile in homepage");
     assert.equal(await evaluate(`document.querySelectorAll("h1").length`),1);
-    assert.match(await evaluate(`document.querySelector("#home-rewards-title").textContent`),/30 giorni\. 7 livelli\. Un solo montepremi/i);
+    assert.match(await evaluate(`document.querySelector("#home-rewards-title").textContent`),/30 giorni\. 3 livelli\. Un solo montepremi/i);
     await until(()=>evaluate(`[...document.querySelectorAll('a')].some(a=>a.href.includes('/it/rewards?utm_source=meta&utm_campaign=demo-rewards')&&
-      a.textContent.includes("0 / 10.000 kg")&&!a.href.includes("fbclid"))`),"Barra Rewards e UTM assenti");
+      a.textContent.includes("0 / 2.000 kg")&&!a.href.includes("fbclid"))`),"Barra Rewards e UTM assenti");
     assert.equal(await evaluate(`document.documentElement.scrollWidth <= innerWidth`),true);
     assert.equal(await evaluate(`getComputedStyle(document.querySelector('[role="progressbar"] span')).transitionDuration`),"0s");
     await evaluate(`document.querySelector('#prodotti button[aria-label="5 kg, 10 ticket"]').click()`);
@@ -100,14 +110,16 @@ async function until(test, message) {
     await evaluate(`document.querySelector('#prodotti button[aria-label="Aumenta quantità"]').click()`);
     await until(()=>evaluate(`document.querySelector("#prodotti").textContent.includes("30 partecipazioni stimate")`),"Stima quantità nella scheda non aggiornata");
     await evaluate(`document.querySelector('#prodotti button[aria-label="Diminuisci quantità"]').click()`);
+    await until(()=>evaluate(`document.querySelector('#prodotti button[aria-label="Diminuisci quantità"]').disabled &&
+      document.querySelector("#prodotti").textContent.includes("10 partecipazioni stimate")`), "Quantità singola non ripristinata");
     await evaluate(`[...document.querySelectorAll("#prodotti button")].find(b=>b.textContent.includes("Aggiungi al carrello")).click()`);
     await until(()=>evaluate(`document.querySelector("#prodotti").textContent.includes("Aggiunta al carrello")`),"Carrello non aggiornato");
     await until(()=>evaluate(`document.querySelector("#storefront-cart[open]")?.textContent.includes("10 partecipazioni stimate")`),"Drawer non aperto automaticamente o stima assente");
     assert.equal(await evaluate(`document.querySelector('header button[aria-controls="storefront-cart"][aria-expanded=true]').textContent.trim()`),"1");
-    await until(()=>evaluate(`document.querySelector("#storefront-cart[open]")?.textContent.includes("6 kg · 13 ticket stimati")`),"Incremento extra nel drawer assente");
+    await until(()=>evaluate(`document.querySelector("#storefront-cart[open]")?.textContent.includes("21,90")`),"Offerta extra nel drawer assente");
     await clickText("#storefront-cart button","Aggiungi 1 kg extra");
     await until(()=>evaluate(`JSON.parse(localStorage.getItem("km-cart-v1")).some(item=>item.shopifyId==="52089042993490" && item.pricePerKg===21.9)`),"Extra non aggiunto");
-    await until(()=>evaluate(`document.querySelector("#storefront-cart[open]")?.textContent.includes("13 partecipazioni stimate")`),"Stima dopo l’extra assente");
+    await until(()=>evaluate(`document.querySelector("#storefront-cart[open]")?.textContent.includes("10 partecipazioni stimate")`),"Acquisto extra ha alterato la stima");
     await clickText("#storefront-cart button","Rimuovi");
     await until(()=>evaluate(`!document.querySelector("#storefront-cart[open]")?.textContent.includes("KiloMystery Box · 5 kg")`),"Rimozione box non riflessa");
     await evaluate(`document.querySelector('#storefront-cart button[aria-label="Chiudi carrello"]').click()`);
@@ -125,7 +137,7 @@ async function until(test, message) {
     await until(()=>evaluate(`document.body.textContent.includes("10 partecipazioni stimate")`),"Stima carrello assente");
     await evaluate(`[...document.querySelectorAll("button")].find(b=>b.textContent.trim()==="+").click()`);
     await until(()=>evaluate(`document.body.textContent.includes("30 partecipazioni stimate")`),"Stima quantità non aggiornata");
-    await until(()=>evaluate(`document.querySelector("main").textContent.includes("11 kg · 34 ticket stimati")`),"Vantaggio extra oltre 10 kg assente");
+    await until(()=>evaluate(`document.querySelector("main").textContent.includes("30 partecipazioni stimate")`),"Stima finale oltre 10 kg errata");
     assert.equal(await evaluate(`document.body.textContent.includes("dopo il pagamento e la verifica")`),true);
     await evaluate(`[...document.querySelectorAll("button")].find(b=>b.textContent.includes("Vai al checkout")).click()`);
     await until(()=>requests.length,"Checkout Shopify non avviato");
@@ -146,21 +158,21 @@ async function until(test, message) {
     await evaluate(`document.querySelector('[class*="mobilePurchase"]').click()`);
     await until(()=>evaluate(`location.hash === "#selettore-ticket" && !document.querySelector('[class*="mobilePurchase"]')`),"La CTA mobile non lascia spazio al selettore");
     await clickText('fieldset button[aria-pressed]',"1.387 kg");
-    await until(()=>evaluate(`document.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')==="13.87"`),"Avanzamento 13,87% assente");
-    assert.equal(await evaluate(`document.querySelector('[role="progressbar"]').getAttribute('aria-valuetext')`),"1.387 kg su 10.000 kg");
-    await clickText('fieldset button[aria-pressed]',"12.000 kg");
+    await until(()=>evaluate(`document.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')==="69.35"`),"Avanzamento 69,35% assente");
+    assert.equal(await evaluate(`document.querySelector('[role="progressbar"]').getAttribute('aria-valuetext')`),"1.387 kg su 2.000 kg");
+    await clickText('fieldset button[aria-pressed]',"2.500 kg");
     await until(()=>evaluate(`document.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')==="100"`),"Obiettivo simulato assente");
     await clickText('fieldset button[aria-pressed]',"500 kg");
-    await until(()=>evaluate(`document.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')==="5"`),"Diminuzione del valore non mostrata");
+    await until(()=>evaluate(`document.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')==="25"`),"Diminuzione del valore non mostrata");
     await until(()=>evaluate(`document.querySelector('[role="timer"]')?.textContent.includes("Secondi")`),"Countdown mobile assente");
     assert.equal(await evaluate(`[...document.querySelectorAll('[aria-label="Soglie dell’obiettivo"] li')].map(n=>n.textContent).join(",")`),
-      "1.000 kg,2.000 kg,4.000 kg,6.000 kg,8.000 kg,10.000 kg");
+      "1.000 kg,2.000 kg");
     const clock = await evaluate(`document.querySelector('[role="timer"]').textContent`);
     await until(()=>evaluate(`document.querySelector('[role="timer"]').textContent!==${JSON.stringify(clock)}`),"Il countdown non avanza");
     const liveDemo = await (await fetch(origin+"/api/rewards/campaign")).json();
     assert.equal(liveDemo.campaign.grams,0);
     await clickText("#selettore-ticket fieldset button","5 kg");
-    await until(()=>evaluate(`document.querySelector("#selettore-ticket").textContent.includes("KiloMystery Box · 5 kg") && document.querySelector("#selettore-ticket").textContent.includes("122,50")`),"Variante Premium o prezzo non aggiornati");
+    await until(()=>evaluate(`document.querySelector("#selettore-ticket").textContent.includes("KiloMystery Box · 5 kg") && document.querySelector("#selettore-ticket").textContent.includes("122,50")`),"Variante o prezzo non aggiornati");
     await evaluate(`[...document.querySelectorAll("#selettore-ticket button")].find(node=>node.textContent.includes("Aggiungi al carrello")).click()`);
     await until(()=>evaluate(`document.querySelector("#selettore-ticket [role=status]")?.textContent.includes("aggiunta")`),"Selettore non aggiunge la variante");
     assert.equal(await evaluate(`JSON.parse(localStorage.getItem("km-cart-v1")).some(item=>item.shopifyId==="52045402669394")`),true);
@@ -208,9 +220,9 @@ async function until(test, message) {
           if (hasSimulation) {
             await until(()=>evaluate(`[...document.querySelectorAll("fieldset button")].some(button=>button.textContent.trim()==="1.387 kg")`),"Simulazione non pronta");
             await clickText('fieldset button[aria-pressed]',"1.387 kg");
-            await until(()=>evaluate(`document.querySelector('[role=progressbar]').getAttribute("aria-valuenow")==="13.87"`),"Contatore screenshot non pronto");
+            await until(()=>evaluate(`document.querySelector('[role=progressbar]').getAttribute("aria-valuenow")==="69.35"`),"Contatore screenshot non pronto");
           }
-          if(pageName==="carrello") await until(()=>evaluate(`document.querySelector("main").textContent.includes("6 kg · 13 ticket stimati")`),"Extra non pronto per lo screenshot");
+          if(pageName==="carrello") await until(()=>evaluate(`document.querySelector("main").textContent.includes("21,90")`),"Extra non pronto per lo screenshot");
           if(pageName==="prodotti") await until(()=>evaluate(`document.querySelector("#prodotti [data-testid=showroom-price]")?.textContent.includes("€")`),"Catalogo non pronto");
           assert.equal(await evaluate(`document.documentElement.scrollWidth <= innerWidth`),true,`Overflow ${pageName} ${width}px`);
           await screenshot(`${pageName}-${width}.jpg`,width,end);
@@ -243,6 +255,10 @@ async function until(test, message) {
     assert.equal(await evaluate(`document.documentElement.scrollWidth <= innerWidth`),true);
     await clickText("details summary","Configurazione e pubblicazione");
     assert.equal(await evaluate(`document.querySelector('input[name="opens"]').type`),"datetime-local");
+    const edition = await evaluate(`fetch("/api/rewards/admin").then(r => r.json()).then(({selected:s}) =>
+      ({ state:s.state, grams:s.grams, days:s.config.durationDays, prizes:s.config.prizeLevels.map(p=>[p.key,p.grams,p.winners]), version:s.config.rules.version }))`);
+    assert.deepEqual(edition,{state:"draft",grams:0,days:30,
+      prizes:[["airpods",0,1],["ps5",1000000,1],["iphone",2000000,1]],version:"bozza-12"});
     if (await evaluate(`[...document.querySelectorAll('button')].some(button=>button.textContent.trim()==="Configura i livelli Mega")`))
       await clickText("button","Configura i livelli Mega");
     assert.equal(await evaluate(`[...document.querySelectorAll("output")].some(output=>output.textContent==="30 giorni fissi")`),true);

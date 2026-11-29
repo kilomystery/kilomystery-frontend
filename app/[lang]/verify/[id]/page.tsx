@@ -1,3 +1,4 @@
+import Header from "@/app/components/Header";
 import Footer from "@/app/components/Footer";
 import Link from "next/link";
 
@@ -292,7 +293,8 @@ function formatCo2(kg: number) {
   return String(co2).replace(".", ",");
 }
 
-export default function VerifyResultPage({ params }: { params: { lang: string; id: string } }) {
+export default async function VerifyResultPage(props: { params: Promise<{ lang: string; id: string }> }) {
+  const params = await props.params;
   const lang = (params?.lang || "it") as Lang;
   const t = VERIFY_COPY[lang] ?? VERIFY_COPY.it;
 
@@ -306,7 +308,7 @@ export default function VerifyResultPage({ params }: { params: { lang: string; i
 
   return (
     <>
-
+      <Header lang={lang} />
 
       <main className="container py-10">
         <div className="card border-white/15 bg-[#0b0f14]/60 p-6 md:p-8">

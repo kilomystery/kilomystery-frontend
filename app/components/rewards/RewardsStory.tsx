@@ -203,7 +203,7 @@ function RewardsShopView({ campaign, lang, available }: { campaign: PublicCampai
         </div>
         <RewardsTrackedDetails campaign={campaign}>
           <p className={styles.storyCopy}>{campaign.ticketMode === aggregateTicketMode ?
-            "Si sommano i kg aderenti del singolo ordine. Oltre 10 kg si aggiungono 4 ticket per kg. Explorer conta 15 kg utili e l’extra conta 1 kg se aderente."
+            "Si sommano i kg aderenti del singolo ordine. Oltre 10 kg si aggiungono 4 ticket per kg. Explorer conta 15 kg utili e l’extra da 21,90 € non genera ticket."
             : campaign.ticketMode === "combined_weight" ? "Per ogni ordine si applica la fascia esatta del peso aderente, se prevista. Oltre le fasce previste si sommano i ticket delle confezioni. Explorer vale 50 ticket e il kg omaggio è escluso." : "I ticket si calcolano per singola confezione."}</p>
           <ul className={styles.ticketList}>{campaign.ticketMode === aggregateTicketMode ?
             aggregateTicketScale.slice(1).map((tickets, index) => <li key={index}><span>{index + 1} kg</span><strong>{tickets} ticket</strong></li>) :
@@ -266,8 +266,8 @@ export function RewardsFAQ({ campaign, lang }: { campaign: PublicCampaign; lang:
   const entries: [string, ReactNode][] = [
     ["Come funziona KiloMystery Rewards?", "Le Mystery Box aderenti acquistate online contribuiscono all’obiettivo e possono assegnare ticket secondo le condizioni dell’edizione."],
     ...(campaign.ticketMode === aggregateTicketMode ? [
-      ["Come si calcolano i ticket oltre 10 kg?", "Si parte da 30 ticket a 10 kg e se ne aggiungono 4 per ogni kg aderente oltre i 10. Due box da 5 kg e un extra aderente valgono 34 ticket."],
-      ["Come contano Explorer e l’extra?", "Explorer contribuisce con 15 kg, escluso il kg omaggio. L’extra contribuisce con 1 kg se tra le varianti approvate. Si calcola ogni ordine separatamente."],
+      ["Come si calcolano i ticket oltre 10 kg?", "Si parte da 30 ticket a 10 kg e se ne aggiungono 4 per ogni kg aderente oltre i 10. Due box da 5 kg e un extra da 21,90 € valgono 30 ticket."],
+      ["Come contano Explorer e l’extra?", "Explorer contribuisce con 15 kg, escluso il kg omaggio. L’extra da 21,90 € non contribuisce al peso usato per calcolare i ticket. Si calcola ogni ordine separatamente."],
     ] as [string, ReactNode][] : []),
     ["Come ricevo i miei ticket?", "Le partecipazioni vengono associate agli acquisti idonei. Se previsto per l’edizione, riceverai i codici all’indirizzo email dell’ordine."],
     ["Quando si conclude la campagna?", campaign.prizeLevels ? "La raccolta termina dopo 30 giorni, anche se il livello massimo viene raggiunto prima."

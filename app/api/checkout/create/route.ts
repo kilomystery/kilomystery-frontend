@@ -1,6 +1,5 @@
-import { EXTRA_KG_ID, LEGACY_EXTRA_ID } from "@/app/config/shopifyProducts";
+import { COMMERCIAL_BOX_IDS, EXTRA_KG_ID, isRetiredVariant } from "@/app/config/shopifyProducts";
 import { NextRequest, NextResponse } from "next/server";
-import { sandboxRun, onlinePreview } from "@/app/lib/rewards/environment";
 import { randomUUID } from "crypto";
 
 const STOREFRONT_DOMAIN = process.env.SHOPIFY_STORE_DOMAIN;
@@ -41,8 +40,6 @@ type IncomingItem = {
   tier?: string;
 };
 
-const extraIds = new Set([EXTRA_KG_ID, LEGACY_EXTRA_ID]);
-
 function buildSid() {
   try {
     return randomUUID();
@@ -57,7 +54,9 @@ function getClientIp(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  if (onlinePreview() && !sandboxRun()) return NextResponse.json({error:"Checkout disponibile solo nello shop di collaudo."}, {status:403});
+  if (process.env.VERCEL_ENV === "preview") {
+    return NextResponse.json({ code: "PREVIEW_CHECKOUT_DISABLED" }, { status: 403 });
+  }
   try {
     const body = await req.json();
 
@@ -68,14 +67,11 @@ export async function POST(req: NextRequest) {
     const bodyLang = typeof body?.lang === "string" ? body.lang : "it";
     const shopifyLocale = LOCALE_MAP[bodyLang] ?? "it";
 
-    const trackingConsent = req.cookies.get("km_cookie_consent")?.value === "accept";
     const originQuery =
-      trackingConsent && typeof body?.originQuery === "string" ? body.originQuery : "";
-
-    const orderNote =
-      typeof body?.orderNote === "string" ? body.orderNote : "";
+      typeof body?.originQuery === "string" ? body.originQuery : "";
 
     const live = body?.liveRegistration;
+    const orderNote = live && typeof body?.orderNote === "string" ? body.orderNote : "";
 
     const clientFbp =
       typeof body?.fbp === "string" ? body.fbp.trim() : "";
@@ -142,7 +138,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (items.every(item => extraIds.has(String(item.shopifyId)))) {
+    if (items.some(item => isRetiredVariant(String(item.shopifyId)))) {
+      return NextResponse.json({ code: "RETIRED_VARIANT" }, { status: 400 });
+    }
+
+    if (items.some(item => String(item.shopifyId) === EXTRA_KG_ID) &&
+        !items.some(item => COMMERCIAL_BOX_IDS.has(String(item.shopifyId)))) {
       return NextResponse.json({ error: "L’extra richiede una box nel carrello.", code: "EXTRA_REQUIRES_BOX" }, { status: 400 });
     }
 
@@ -161,7 +162,10 @@ export async function POST(req: NextRequest) {
 
       const attributes: { key: string; value: string }[] = [];
 
-      if (i.tier) attributes.push({ key: "tier", value: String(i.tier) });
+      const id = String(i.shopifyId);
+      if (i.tier && !COMMERCIAL_BOX_IDS.has(id) && id !== EXTRA_KG_ID) {
+        attributes.push({ key: "tier", value: i.tier });
+      }
       if (weight > 0) attributes.push({ key: "weightKg", value: String(weight) });
 
       const line: any = {
@@ -174,13 +178,10 @@ export async function POST(req: NextRequest) {
     });
 
     const cartAttributes: { key: string; value: string }[] = [
-      { key: "spinEligible", value: totalKg >= 10 ? "true" : "false" },
       { key: "orderedKg", value: String(totalKg) },
       { key: "locale", value: shopifyLocale },
       { key: "sid", value: sid },
     ];
-
-    if (trackingConsent) cartAttributes.push({ key: "kmMarketingConsent", value: "granted" });
 
     if (returnUrl) {
       cartAttributes.push({ key: "returnUrl", value: String(returnUrl) });
@@ -190,19 +191,19 @@ export async function POST(req: NextRequest) {
       cartAttributes.push({ key: "orderNote", value: orderNote });
     }
 
-    if (trackingConsent && clientFbp) {
+    if (clientFbp) {
       cartAttributes.push({ key: "_fbp", value: clientFbp });
     }
 
-    if (trackingConsent && clientFbc) {
+    if (clientFbc) {
       cartAttributes.push({ key: "_fbc", value: clientFbc });
     }
 
-    if (trackingConsent && clientUserAgent) {
+    if (clientUserAgent) {
       cartAttributes.push({ key: "clientUserAgent", value: clientUserAgent });
     }
 
-    if (trackingConsent && clientIp) {
+    if (clientIp) {
       cartAttributes.push({ key: "clientIp", value: clientIp });
     }
 
@@ -246,13 +247,10 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const baseOrderNote =
-      (orderNote && orderNote.trim()) ||
-      (live?.tiktokUsername
-        ? `LIVE_TIKTOK_TICKET | ${String(live.tiktokUsername).trim()}`
-        : "LIVE_TIKTOK_TICKET");
-
-    const finalOrderNote = `${baseOrderNote} | SID:${sid}`;
+    const baseOrderNote = orderNote.trim() || (live
+      ? ["LIVE_TIKTOK_TICKET", String(live.tiktokUsername || "").trim()].filter(Boolean).join(" | ")
+      : "");
+    const finalOrderNote = [baseOrderNote, `SID:${sid}`].filter(Boolean).join(" | ");
 
     const query = `
       mutation CartCreate($input: CartInput!) {

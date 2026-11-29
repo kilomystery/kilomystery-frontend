@@ -1,3 +1,6 @@
+import { CANONICAL_SITE_URL } from "@/src/seo/site";
+import { RETURNS_SUMMARY } from "@/app/lib/consumer-returns";
+import Header from "../../components/Header";
 import { boxCollectionJsonLd } from "@/app/lib/box-structured-data";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -7,7 +10,7 @@ import ProductsTabs from "../../components/ProductsTabs";
 type Lang = "it" | "en" | "es" | "fr" | "de";
 
 const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://www.kilomystery.com";
+  CANONICAL_SITE_URL;
 
 function normLang(l: string): Lang {
   const x = String(l || "it").toLowerCase();
@@ -138,7 +141,7 @@ const COPY: Record<
       },
       {
         q: "Posso fare reso?",
-        a: "Di norma no, perché si tratta di un formato sorpresa. Consulta la policy Resi.",
+        a: RETURNS_SUMMARY.it,
       },
     ],
     finalTitle: "Vuoi provare box da giacenze ecommerce?",
@@ -205,7 +208,7 @@ const COPY: Record<
       },
       {
         q: "Can I return it?",
-        a: "Usually no, because it is a surprise format. Check the Returns policy.",
+        a: RETURNS_SUMMARY.en,
       },
     ],
     finalTitle: "Want to try ecommerce-overstock boxes?",
@@ -272,7 +275,7 @@ const COPY: Record<
       },
       {
         q: "¿Puedo devolverlo?",
-        a: "Normalmente no, porque es un formato sorpresa. Consulta la política de devoluciones.",
+        a: RETURNS_SUMMARY.es,
       },
     ],
     finalTitle: "¿Quieres probar cajas de stock ecommerce?",
@@ -339,7 +342,7 @@ const COPY: Record<
       },
       {
         q: "Puis-je retourner ?",
-        a: "En général non, car il s’agit d’un format surprise. Voir la politique de retours.",
+        a: RETURNS_SUMMARY.fr,
       },
     ],
     finalTitle: "Tu veux essayer des box de stocks ecommerce ?",
@@ -406,7 +409,7 @@ const COPY: Record<
       },
       {
         q: "Kann ich zurückgeben?",
-        a: "Meistens nein, da es sich um ein Überraschungsformat handelt. Siehe Rückgabe-Policy.",
+        a: RETURNS_SUMMARY.de,
       },
     ],
     finalTitle: "Möchtest du Boxen aus E-Commerce-Lagerbeständen testen?",
@@ -417,11 +420,12 @@ const COPY: Record<
   },
 };
 
-export async function generateMetadata({
-  params,
-}: {
-  params: { lang: string };
-}): Promise<Metadata> {
+export async function generateMetadata(
+  props: {
+    params: Promise<{ lang: string }>;
+  }
+): Promise<Metadata> {
+  const params = await props.params;
   const lang = normLang(params?.lang);
   const c = COPY[lang];
   const url = `${SITE_URL}/${lang}/giacenze-ecommerce`;
@@ -448,11 +452,12 @@ export async function generateMetadata({
   };
 }
 
-export default function GiacenzeEcommercePage({
-  params,
-}: {
-  params: { lang: string };
-}) {
+export default async function GiacenzeEcommercePage(
+  props: {
+    params: Promise<{ lang: string }>;
+  }
+) {
+  const params = await props.params;
   const lang = normLang(params?.lang);
   const c = COPY[lang];
   const pageUrl = `${SITE_URL}/${lang}/giacenze-ecommerce`;
@@ -487,7 +492,7 @@ export default function GiacenzeEcommercePage({
 
   return (
     <>
-
+      <Header lang={lang} />
 
       <main className="container py-10 space-y-10">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(webPageLd) }} />

@@ -3,13 +3,16 @@
 
 /* eslint-disable react/no-unescaped-entities */
 
+import { RewardsEstimate } from "@/app/components/rewards/PublicRewards";
+import { CANONICAL_SITE_URL } from "@/src/seo/site";
+import { RETURNS_SUMMARY } from "@/app/lib/consumer-returns";
+import Header from "../../components/Header";
 import { cartOffers, useCartOffers } from "@/app/components/cart/ExtraKg";
+import { BoxQuantity } from "@/app/components/cart/BoxQuantity";
 import type { ShowroomVariant } from "@/app/components/home/types";
 import { BOX_NAME } from "@/app/config/shopifyProducts";
-import { RewardsEstimate, useRewards } from "@/app/components/rewards/PublicRewards";
-import { RewardsQuantity } from "@/app/components/rewards/RewardsQuantity";
 import { useProductView } from "@/app/lib/tracking/useProductView";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, use } from "react";
 import Image from "next/image";
 import Footer from "../../components/Footer";
 import MysteryShowroom from "../../components/home/MysteryShowroom";
@@ -46,9 +49,6 @@ type CopyKey =
   | "explorerSubtitle"
   | "explorerBadge"
   | "explorerCta"
-  | "wheelTitle"
-  | "wheelText"
-  | "wheelCtaPrm"
   | "seoCtaTitle"
   | "seoCtaText"
   | "seoCtaPrimary"
@@ -90,8 +90,7 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
 
 
     returnTitle: "Politica resi",
-    returnText:
-      "Le box sono vendute come mystery sigillate: il reso non è previsto per semplice mancato gradimento, perché il contenuto è per definizione non conosciuto in anticipo. In etichetta trovi peso, lotto e tracciabilità per la massima trasparenza.",
+    returnText: RETURNS_SUMMARY.it,
     returnCta: "Leggi la policy completa",
 
 
@@ -108,10 +107,6 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
     explorerBadge: "Best value",
     explorerCta: "Aggiungi Explorer Box",
 
-    wheelTitle: "Ruota della fortuna",
-    wheelText:
-      "Con un ordine da almeno 10 kg ottieni 1 giro automatico quando vai al carrello. Puoi vincere fino a +2 kg bonus che aggiungiamo al tuo ordine come peso extra.",
-    wheelCtaPrm: "Scegli 10 kg",
 
     seoCtaTitle: "Cerchi una Mystery Box?",
     seoCtaText:
@@ -148,8 +143,7 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
 
 
     returnTitle: "Return policy",
-    returnText:
-      "Boxes are sold as sealed mystery boxes: returns are not provided for simple lack of satisfaction, because the content is not known in advance. The label includes weight, batch and traceability for full transparency.",
+    returnText: RETURNS_SUMMARY.en,
     returnCta: "Read the full policy",
 
 
@@ -166,10 +160,6 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
     explorerBadge: "Best value",
     explorerCta: "Add Explorer Box",
 
-    wheelTitle: "Mystery Wheel",
-    wheelText:
-      "With an order of at least 10 kg you unlock 1 automatic spin when you go to the cart. You can win up to +2 kg bonus that we add as extra weight to your order.",
-    wheelCtaPrm: "Choose 10 kg",
 
     seoCtaTitle: "Looking for a Mystery Box?",
     seoCtaText:
@@ -206,8 +196,7 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
 
 
     returnTitle: "Política de devoluciones",
-    returnText:
-      "Las cajas se venden como mystery boxes precintadas: no se aceptan devoluciones por simple falta de satisfacción. En la etiqueta encontrarás peso, lote y trazabilidad para máxima transparencia.",
+    returnText: RETURNS_SUMMARY.es,
     returnCta: "Leer la política completa",
 
 
@@ -224,10 +213,6 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
     explorerBadge: "Mejor valor",
     explorerCta: "Añadir Explorer Box",
 
-    wheelTitle: "Ruleta de la suerte",
-    wheelText:
-      "Con un pedido de al menos 10 kg consigues 1 tirada automática al ir al carrito. Puedes ganar hasta +2 kg extra que añadimos a tu pedido.",
-    wheelCtaPrm: "Elige 10 kg",
 
     seoCtaTitle: "¿Buscas una Mystery Box?",
     seoCtaText:
@@ -264,8 +249,7 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
 
 
     returnTitle: "Politique de retours",
-    returnText:
-      "Les box sont vendues scellées : aucun retour n’est accepté pour simple insatisfaction. L’étiquette inclut poids, lot et traçabilité pour une transparence totale.",
+    returnText: RETURNS_SUMMARY.fr,
     returnCta: "Lire la politique complète",
 
 
@@ -282,10 +266,6 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
     explorerBadge: "Meilleur deal",
     explorerCta: "Ajouter l’Explorer Box",
 
-    wheelTitle: "Roue mystère",
-    wheelText:
-      "Avec une commande d’au moins 10 kg, tu gagnes 1 tirage automatique en arrivant au panier. Jusqu’à +2 kg bonus ajoutés comme poids supplémentaire à ta commande.",
-    wheelCtaPrm: "Choisis 10 kg",
 
     seoCtaTitle: "Tu cherches une Mystery Box ?",
     seoCtaText:
@@ -322,8 +302,7 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
 
 
     returnTitle: "Rückgabebedingungen",
-    returnText:
-      "Mystery Boxen sind versiegelt: Rückgaben bei Nichtgefallen sind ausgeschlossen. Das Etikett enthält Gewicht, Posten und Nachverfolgbarkeit.",
+    returnText: RETURNS_SUMMARY.de,
     returnCta: "Vollständige Richtlinien lesen",
 
 
@@ -340,10 +319,6 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
     explorerBadge: "Bestes Angebot",
     explorerCta: "Explorer Box hinzufügen",
 
-    wheelTitle: "Glücksrad",
-    wheelText:
-      "Mit einer Bestellung von mindestens 10 kg bekommst du 1 Dreh automatisch im Warenkorb. Gewinne bis zu +2 kg Bonus, die wir als zusätzliches Gewicht zu deiner Bestellung packen.",
-    wheelCtaPrm: "10 kg wählen",
 
     seoCtaTitle: "Suchst du eine Mystery Box?",
     seoCtaText:
@@ -360,16 +335,15 @@ const EXPLORER_COMPARE_PER_KG = EXPLORER_COMPARE_TOTAL / EXPLORER_TOTAL_KG;
 
 function ExplorerCard({ lang, t, offer }: { lang: Lang; t: CopyPerLang; offer?: Awaited<ReturnType<typeof cartOffers>>["explorer"] }) {
   const { addItem } = useCart();
-  const { campaign } = useRewards();
   const [qty, setQuantity] = useState(1);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const view = useRef<HTMLElement>(null);
   const cartItem: KMCartItem | undefined = offer && {
     id: "Explorer-16", shopifyId: offer.id, title: t.explorerTitle, tier: "Premium", weightKg: EXPLORER_TOTAL_KG,
-    pricePerKg: offer.price / EXPLORER_TOTAL_KG, qty, image: "/videos/packs/ExplorerBox.jpg",
+    pricePerKg: offer.price / EXPLORER_TOTAL_KG, qty, image: offer.image?.url ?? "/videos/packs/ExplorerBox.jpg",
   };
-  useProductView(cartItem, !campaign?.demo, view);
+  useProductView(cartItem, true, view);
 
   async function handleAdd() {
     if (!cartItem || !offer?.available || busy) return;
@@ -378,7 +352,7 @@ function ExplorerCard({ lang, t, offer }: { lang: Lang; t: CopyPerLang; offer?: 
       const latest = (await cartOffers()).explorer;
       if (latest?.available && latest.id === offer.id && latest.price === offer.price) {
         addItem(cartItem);
-        if (!campaign?.demo) trackAddToCart(cartItem, qty);
+        trackAddToCart(cartItem, qty);
       } else setStatus(SHOWROOM_COPY[lang].changed);
     } catch { setStatus(SHOWROOM_COPY[lang].error); }
     finally { setBusy(false); }
@@ -406,11 +380,12 @@ function ExplorerCard({ lang, t, offer }: { lang: Lang; t: CopyPerLang; offer?: 
             <div className="w-full md:w-1/2">
               <div className="relative aspect-video rounded-2xl bg-black/40 border border-white/10 overflow-hidden">
                 <Image
-                  src="/videos/packs/ExplorerBox.jpg"
+                  src={offer?.image?.url ?? "/videos/packs/ExplorerBox.jpg"}
                   alt="Explorer Box"
                   fill
                   className="object-cover"
                   sizes="(min-width: 768px) 520px, 92vw"
+                  unoptimized
                   priority={false}
                 />
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-3 py-2 text-xs text-white/80 flex items-center justify-between">
@@ -421,6 +396,7 @@ function ExplorerCard({ lang, t, offer }: { lang: Lang; t: CopyPerLang; offer?: 
             </div>
 
             <div className="flex-1 space-y-3 p-2 md:p-0">
+              {offer && <RewardsEstimate lang={lang} lines={[{ variantId: offer.id, quantity: qty }]} />}
               <ul className="text-sm text-white/80 space-y-1">
 
                 <li>
@@ -488,8 +464,7 @@ function ExplorerCard({ lang, t, offer }: { lang: Lang; t: CopyPerLang; offer?: 
                 </button>
               </div>
               {status && <p role="status">{status}</p>}
-              {offer?.available && <RewardsQuantity value={qty} onChange={setQuantity} disabled={busy} />}
-              {offer && <RewardsEstimate lang={lang} lines={[{ variantId: offer.id, quantity: qty }]} />}
+              {offer?.available && <BoxQuantity value={qty} onChange={setQuantity} disabled={busy} />}
             </div>
           </div>
         </div>
@@ -513,14 +488,14 @@ function ExplorerCard({ lang, t, offer }: { lang: Lang; t: CopyPerLang; offer?: 
   );
 }
 
-export default function ProductsPage({ params }: { params: { lang: string } }) {
+export default function ProductsPage(props: { params: Promise<{ lang: string }> }) {
+  const params = use(props.params);
   const lang: Lang = normalizeLang(params?.lang);
   const t = PRODUCTS_COPY[lang] ?? PRODUCTS_COPY.it;
   const listTrackedRef = useRef<string>("");
   const offers = useCartOffers();
   const explorer = offers?.explorer;
   const [variants, setVariants] = useState<ShowroomVariant[]>([]);
-  const { campaign } = useRewards();
   useEffect(() => {
     const abort = new AbortController();
     void fetch("/api/showroom/catalog", { signal: abort.signal }).then(r => r.ok ? r.json() : null)
@@ -528,18 +503,18 @@ export default function ProductsPage({ params }: { params: { lang: string } }) {
     return () => abort.abort();
   }, []);
   useEffect(() => {
-    if (!explorer || campaign?.demo || listTrackedRef.current === explorer.id) return;
+    if (!explorer || listTrackedRef.current === explorer.id) return;
     listTrackedRef.current = explorer.id;
     trackViewItemList("ProductsPage", [{ id:"Explorer-16", shopifyId:explorer.id, title:t.explorerTitle,
       tier:"Premium", weightKg:16, pricePerKg:explorer.price / 16, qty:1 }]);
-  }, [campaign?.demo, explorer, t.explorerTitle]);
+  }, [explorer, t.explorerTitle]);
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.kilomystery.com";
+  const siteUrl = CANONICAL_SITE_URL;
   const pageUrl = `${siteUrl}/${lang}/products`;
   const productJsonLd = {
     "@context": "https://schema.org", "@type": "Product", name: BOX_NAME, url: pageUrl,
     brand: { "@type": "Brand", name: "KiloMystery" },
-    ...(!campaign?.demo && variants.length > 0 && { offers: variants.map(variant => ({
+    ...(variants.length > 0 && { offers: variants.map(variant => ({
       "@type": "Offer", url: `${pageUrl}#buy-${variant.kg}`, price: variant.price.toFixed(2), priceCurrency: "EUR",
       availability: `https://schema.org/${variant.available ? "InStock" : "OutOfStock"}`,
     })) }),
@@ -619,13 +594,13 @@ export default function ProductsPage({ params }: { params: { lang: string } }) {
             "@type": "Product",
             name: t.explorerTitle,
             brand: { "@type": "Brand", name: "KiloMystery" },
-            ...(!campaign?.demo && explorer && { offers: { "@type": "Offer", priceCurrency: "EUR", price: explorer.price.toFixed(2),
+            ...(explorer && { offers: { "@type": "Offer", priceCurrency: "EUR", price: explorer.price.toFixed(2),
               availability: `https://schema.org/${explorer.available ? "InStock" : "OutOfStock"}`, url: `${pageUrl}#explorer-box` } }),
           },
         },
       ],
     }),
-    [lang, pageUrl, t.explorerTitle, campaign?.demo, explorer]
+    [lang, pageUrl, t.explorerTitle, explorer]
   );
 
   return (
@@ -634,8 +609,7 @@ export default function ProductsPage({ params }: { params: { lang: string } }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(webPageJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd) }} />
-
-
+      <Header lang={lang} />
 
       <main className="container py-10 mb-16 space-y-10">
         <section className="km-catalog-hero">
@@ -722,31 +696,6 @@ export default function ProductsPage({ params }: { params: { lang: string } }) {
             </div>
           </div>
         </section>
-
-        <section className="card flex flex-col md:flex-row items-center gap-5">
-          <div className="shrink-0 rounded-xl overflow-hidden border border-white/15 bg-white/10">
-            <Image
-              src="/wheel/wheel.png"
-              alt={t.wheelTitle}
-              width={500}
-              height={250}
-              loading="lazy"
-              sizes="(min-width: 768px) 500px, 100vw"
-            />
-          </div>
-
-          <div className="flex-1">
-            <h3 className="text-xl font-extrabold">{t.wheelTitle}</h3>
-            <p className="text-white/70 text-sm md:text-base">{t.wheelText}</p>
-          </div>
-
-          <div className="flex flex-col gap-2 w-full md:w-auto">
-            <a href="#buy-10" className="btn btn-gold">
-              {t.wheelCtaPrm}
-            </a>
-          </div>
-        </section>
-
 
         <ExplorerCard lang={lang} t={t} offer={explorer} />
 

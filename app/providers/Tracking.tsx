@@ -48,6 +48,7 @@ export default function Tracking({
   const lastTrackedRef = useRef<string>("");
 
   useEffect(() => {
+    initAttributionStorage();
     if (_gaId) {
       initGa(_gaId);
     }
@@ -74,7 +75,6 @@ export default function Tracking({
       updateGaConsent(granted);
 
       if (granted) {
-        initAttributionStorage();
         if (metaPixelId) initMetaPixel(metaPixelId);
         if (tiktokPixelId) initTikTokPixel(tiktokPixelId);
         window.ttq?.enableCookie?.();
@@ -97,7 +97,6 @@ export default function Tracking({
       }
 
       setConsent(normalized);
-      window.dispatchEvent(new Event("km:consent"));
     },
     [_gaId, metaPixelId, tiktokPixelId]
   );

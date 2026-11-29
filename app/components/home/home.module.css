@@ -639,6 +639,23 @@
   min-width:0;
  
 }
+.catalogImage {
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: 14px;
+  margin: 12px 0;
+}
+.catalogDescription {
+  font-size: .875rem;
+  margin: 8px 0 14px;
+}
+.catalogDescription summary {
+  cursor: pointer;
+}
+.catalogDescription p {
+  margin-top: 8px;
+  white-space: pre-line;
+}
 .tierTabs {
   display:flex;
   border-bottom:1px solid #ffffff1c;

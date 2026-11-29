@@ -1,8 +1,9 @@
+import { CANONICAL_SITE_URL } from "@/src/seo/site";
 // app/components/SeoStructuredData.tsx
 "use client";
 
 const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://www.kilomystery.com";
+  CANONICAL_SITE_URL;
 
 export default function SeoStructuredData() {
   const jsonLd = [

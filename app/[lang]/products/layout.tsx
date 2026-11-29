@@ -1,3 +1,4 @@
+import { localizedAlternates } from "@/src/seo/site";
 import type { Metadata } from "next";
 import { normalizeLang } from "@/i18n/lang";
 
@@ -9,12 +10,20 @@ const copy = {
   de: "Wähle KiloMystery Box mit 1, 2, 3, 5 oder 10 kg oder Explorer Box 15+1 kg.",
 };
 
-export function generateMetadata({ params }: { params: { lang: string } }): Metadata {
+const titles = {
+  it: "Mystery Box al kg ed Explorer Box",
+  en: "Mystery Boxes by the kilo and Explorer Box",
+  es: "Mystery Box por kilo y Explorer Box",
+  fr: "Mystery Box au kilo et Explorer Box",
+  de: "Mystery Box nach Gewicht und Explorer Box",
+};
+
+export async function generateMetadata(props: { params: Promise<{ lang: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const lang = normalizeLang(params.lang);
-  const title = "KiloMystery Box · Explorer Box";
-  return { title, description: copy[lang], alternates: { canonical: `/${lang}/products`,
-    languages: Object.fromEntries(Object.keys(copy).map(locale => [locale, `/${locale}/products`])) },
-    openGraph: { title, description: copy[lang], url: `/${lang}/products` } };
+  const title = titles[lang];
+  const alternates = localizedAlternates(lang, "/products");
+  return { title, description: copy[lang], alternates, openGraph: { title, description: copy[lang], url: alternates.canonical } };
 }
 
 export default function CatalogLayout({ children }: { children: React.ReactNode }) {

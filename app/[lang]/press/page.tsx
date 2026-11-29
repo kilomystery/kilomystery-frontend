@@ -1,4 +1,6 @@
 // app/[lang]/press/page.tsx
+import { CANONICAL_SITE_URL } from "@/src/seo/site";
+import Header from "../../components/Header";
 import Footer from "../../components/Footer";
 import type { Lang } from "@/i18n/lang";
 import type { Metadata } from "next";
@@ -12,13 +14,14 @@ export async function generateStaticParams() {
   return PRESS_LANGS.map((lang) => ({ lang }));
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: { lang: string };
-}): Promise<Metadata> {
+export async function generateMetadata(
+  props: {
+    params: Promise<{ lang: string }>;
+  }
+): Promise<Metadata> {
+  const params = await props.params;
   const lang: Lang = safeLang(params.lang);
-  const site = process.env.NEXT_PUBLIC_SITE_URL || "https://www.kilomystery.com";
+  const site = CANONICAL_SITE_URL;
   const c = pressCopy(lang);
 
   return {
@@ -34,7 +37,8 @@ export async function generateMetadata({
   };
 }
 
-export default function PressPage({ params }: { params: { lang: string } }) {
+export default async function PressPage(props: { params: Promise<{ lang: string }> }) {
+  const params = await props.params;
   const lang: Lang = safeLang(params.lang);
   const c = pressCopy(lang);
   const locale = getLocale(lang);
@@ -44,7 +48,7 @@ export default function PressPage({ params }: { params: { lang: string } }) {
 
   return (
     <>
-
+      <Header lang={lang} />
 
       <main className="container py-10 mb-16 space-y-10">
         {/* HERO */}

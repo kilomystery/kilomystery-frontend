@@ -1,4 +1,5 @@
 /* eslint-disable react/no-unescaped-entities */
+import Header from "@/app/components/Header";
 import type { Metadata } from "next";
 import { getPageMetadata } from "@/src/seo/meta";
 import Footer from "@/app/components/Footer";
@@ -214,6 +215,14 @@ const HOW_COPY: Record<Lang, CopyPerLang> = {
     ctaSecondary: "Versandinfos ansehen",
   },
 };
+const BOX_CONTENTS = {
+  it: ["Cosa puoi trovare dentro le box", "Articoli assortiti da pacchi smarriti, resi non reclamati e stock di magazzino. Il contenuto varia da lotto a lotto e può includere elettronica, accessori, abbigliamento o prodotti per la casa."],
+  en: ["What you can find inside", "Assorted items from lost parcels, unclaimed returns and warehouse stock. Contents vary by batch and may include electronics, accessories, clothing or home goods."],
+  es: ["Qué puedes encontrar dentro", "Artículos variados de paquetes perdidos, devoluciones no reclamadas y stock de almacén. El contenido cambia según el lote y puede incluir electrónica, accesorios, ropa o artículos para el hogar."],
+  fr: ["Ce que tu peux trouver à l’intérieur", "Des articles assortis issus de colis perdus, de retours non réclamés et de stocks. Le contenu varie selon le lot et peut inclure de l’électronique, des accessoires, des vêtements ou des articles pour la maison."],
+  de: ["Was in den Boxen stecken kann", "Gemischte Artikel aus verlorenen Paketen, nicht abgeholten Retouren und Lagerbeständen. Der Inhalt variiert je nach Posten und kann Elektronik, Zubehör, Kleidung oder Haushaltswaren umfassen."],
+} satisfies Record<Lang, [string, string]>;
+
 export async function generateMetadata({
   params,
 }: {
@@ -235,7 +244,7 @@ export default async function HowItWorks({
 
   return (
     <>
-
+      <Header lang={lang} />
 
       <main className="container py-10 space-y-10">
         {/* HERO colorato */}
@@ -285,6 +294,11 @@ export default async function HowItWorks({
         <section className="card space-y-2">
           <h2 className="text-2xl font-extrabold">{t.insideTitle}</h2>
           <p className="text-white/70">{t.step1Text}</p>
+        </section>
+
+        <section className="card space-y-3">
+          <h2 className="text-2xl font-extrabold">{BOX_CONTENTS[lang][0]}</h2>
+          <p className="text-white/75">{BOX_CONTENTS[lang][1]}</p>
         </section>
 
         {/* Trasparenza & green */}

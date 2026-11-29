@@ -1,4 +1,7 @@
 // app/[lang]/mystery-box/page.tsx
+import { CANONICAL_SITE_URL } from "@/src/seo/site";
+import { RETURNS_SUMMARY } from "@/app/lib/consumer-returns";
+import Header from "../../components/Header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Footer from "../../components/Footer";
@@ -7,7 +10,7 @@ import ProductsTabs from "../../components/ProductsTabs"; // ✅ aggiunto
 type Lang = "it" | "en" | "es" | "fr" | "de";
 
 const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://www.kilomystery.com";
+  CANONICAL_SITE_URL;
 
 function normLang(l: string): Lang {
   const x = String(l || "it").toLowerCase();
@@ -57,7 +60,7 @@ const COPY: Record<
     ctaSecondary: "Come funziona",
     section1Title: "Mystery box: come funziona (in 30 secondi)",
     section1Body:
-      "Scegli la tipologia  e il peso. Aggiungi al carrello e completi il checkout su Shopify in modo sicuro. Ricevi la tua mystery box a casa: l’unboxing è la parte divertente, ma la base è concreta: peso netto, lotto e tracciabilità.",
+      "Scegli la tipologia e il peso. Aggiungi al carrello e completi il checkout su Shopify in modo sicuro. Ricevi la tua mystery box a casa: l’unboxing è la parte divertente, ma la base è concreta: peso netto, lotto e tracciabilità.",
     section2Title: "Mystery Box al kg: cosa significa davvero",
     section2Body:
       "La mystery box al kg è un formato semplice: il prezzo è legato al peso della box. È ideale se vuoi controllare il budget e allo stesso tempo mantenere l’effetto sorpresa. La formula “al kg” rende chiaro il valore atteso e rende l’esperienza più trasparente.",
@@ -70,7 +73,7 @@ const COPY: Record<
     faqs: [
       {
         q: "Cos’è una mystery box?",
-        a: "Una mystery box è una scatola sorpresa con prodotti assortiti: non conosci l’elenco esatto prima dell’apertura, ma conosci le regole (peso, categoria e fascia).",
+        a: "Una mystery box è una scatola sorpresa con prodotti assortiti: non conosci l’elenco esatto prima dell’apertura, ma conosci le regole (peso e tracciabilità).",
       },
       {
         q: "Cos’è una mystery box al kg?",
@@ -82,7 +85,7 @@ const COPY: Record<
       },
       {
         q: "Quanto costa una mystery box?",
-        a: "Dipende dal formato e dal peso. Nel formato “mystery box al kg” il prezzo è calcolato in €/kg e varia tra KiloMystery Box.",
+        a: "Dipende dal formato e dal peso. Nel catalogo trovi il prezzo totale e il prezzo al kg per ogni pezzatura.",
       },
       {
         q: "Spedite in tutta Italia?",
@@ -90,7 +93,7 @@ const COPY: Record<
       },
       {
         q: "Posso fare il reso?",
-        a: "Le mystery box sono sigillate e vendute come “sorpresa”: di norma il reso non è previsto, perché il contenuto non è predeterminato. Leggi la policy completa nella pagina Resi.",
+        a: RETURNS_SUMMARY.it,
       },
       {
         q: "È un’idea regalo adatta?",
@@ -163,7 +166,7 @@ const COPY: Record<
       },
       {
         q: "Can I return it?",
-        a: "Mystery boxes are sealed surprise products; returns are typically not available. See Returns policy.",
+        a: RETURNS_SUMMARY.en,
       },
       {
         q: "Good gift idea?",
@@ -293,11 +296,12 @@ const COPY: Record<
   },
 };
 
-export async function generateMetadata({
-  params,
-}: {
-  params: { lang: string };
-}): Promise<Metadata> {
+export async function generateMetadata(
+  props: {
+    params: Promise<{ lang: string }>;
+  }
+): Promise<Metadata> {
+  const params = await props.params;
   const lang = normLang(params?.lang);
   const c = COPY[lang];
   const url = `${SITE_URL}/${lang}/mystery-box`;
@@ -324,7 +328,8 @@ export async function generateMetadata({
   };
 }
 
-export default function MysteryBoxPage({ params }: { params: { lang: string } }) {
+export default async function MysteryBoxPage(props: { params: Promise<{ lang: string }> }) {
+  const params = await props.params;
   const lang = normLang(params?.lang);
   const c = COPY[lang];
   const pageUrl = `${SITE_URL}/${lang}/mystery-box`;
@@ -363,7 +368,7 @@ export default function MysteryBoxPage({ params }: { params: { lang: string } })
 
   return (
     <>
-
+      <Header lang={lang} />
 
       <main className="container py-10 space-y-10">
         {/* JSON-LD */}

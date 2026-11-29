@@ -13,15 +13,15 @@ const variants: PublicCampaign["variants"] = Object.fromEntries(
     grams: Number(weight) * 1000, ticketKey: String(Number(weight) * 1000),
   }])
 );
-variants[EXTRA_KG_ID] = { label: "Extra 1 kg", sku: EXTRA_KG_SKU, grams: 1000, ticketKey: "1000" };
+variants[EXTRA_KG_ID] = { label: "Extra 1 kg", sku: EXTRA_KG_SKU, grams: 1000, ticketKey: "1000", ticketExcluded: true };
 variants["52089141363026"] = { label: "Explorer 15+1 kg", grams: 15000, bonusGrams: 1000, ticketKey: "explorer" };
 
-export const DEMO_REWARDS_STOPS = [0, 500, 999, 1000, 1387, 1999, 2000, 3999, 4000, 6000, 8000, 9999, 10000, 12000].map(kg => kg * 1000);
+export const DEMO_REWARDS_STOPS = [0, 500, 999, 1000, 1387, 1999, 2000, 2500].map(kg => kg * 1000);
 export const REWARDS_DEMO_CAMPAIGN: PublicCampaign = {
   edition: 1, state: "active", title: megaTitle, description: "",
-  prize: defaultPrizeLevels[0].prize, winners: 1, images: [defaultPrizeLevels[0].image], goal: 10_000_000,
-  prizeLevels: defaultPrizeLevels.map(publicPrizeLevel),
-  grams: 0, remaining: 10_000_000, percent: 0, updated: "", starts: null, ends: null, durationDays: defaultDurationDays,
+  prize: defaultPrizeLevels[0].prize, winners: 1, images: [defaultPrizeLevels[0].image], goal: 2_000_000,
+  prizeLevels: defaultPrizeLevels.map(publicPrizeLevel), prizeGuaranteed: true,
+  grams: 0, remaining: 2_000_000, percent: 0, updated: "", starts: null, ends: null, durationDays: defaultDurationDays,
   rules: { version: draftTicketRuleVersion, url: "" }, ticketMode: aggregateTicketMode,
   variants, ticketTable, ticketAccess: false, demo: true, simulation: true,
 };

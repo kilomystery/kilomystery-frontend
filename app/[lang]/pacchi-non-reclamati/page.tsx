@@ -1,3 +1,6 @@
+import { CANONICAL_SITE_URL } from "@/src/seo/site";
+import { RETURNS_SUMMARY } from "@/app/lib/consumer-returns";
+import Header from "../../components/Header";
 import { boxCollectionJsonLd } from "@/app/lib/box-structured-data";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -7,7 +10,7 @@ import ProductsTabs from "../../components/ProductsTabs";
 type Lang = "it" | "en" | "es" | "fr" | "de";
 
 const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://www.kilomystery.com";
+  CANONICAL_SITE_URL;
 
 function normLang(l: string): Lang {
   const x = String(l || "it").toLowerCase();
@@ -123,7 +126,6 @@ const COPY: Record<
     venditaIntro:
       "Su KiloMystery puoi acquistare box sorpresa al kg. Il contenuto è variabile: la trasparenza è nel processo, non nella promessa di articoli specifici.",
     venditaBullets: [
-
       "Formati da 1, 2, 3, 5, 10 kg con prezzi chiari.",
       "Peso netto con tolleranza ±3% e sigillo con ID lotto e data.",
       "Spedizione tracciata quando disponibile secondo policy.",
@@ -176,7 +178,7 @@ const COPY: Record<
       },
       {
         q: "Posso fare reso?",
-        a: "Di norma no, perché si tratta di un formato sorpresa a contenuto variabile. Controlla la policy Resi.",
+        a: RETURNS_SUMMARY.it,
       },
       {
         q: "C’è tracking?",
@@ -201,7 +203,6 @@ const COPY: Record<
     venditaIntro:
       "On KiloMystery you can buy kilo-based surprise boxes by choosing KiloMystery Box. Contents vary: transparency is in the process, not in promises of specific items.",
     venditaBullets: [
-
       "1, 2, 3, 5, 10 kg options with clear pricing.",
       "Net weight with ±3% tolerance and sealed batch ID/date.",
       "Tracked shipping when available according to policy.",
@@ -253,7 +254,7 @@ const COPY: Record<
       },
       {
         q: "Can I return it?",
-        a: "Usually no, because it is a surprise format with variable contents. Check the Returns policy.",
+        a: RETURNS_SUMMARY.en,
       },
       {
         q: "Do you provide tracking?",
@@ -278,7 +279,6 @@ const COPY: Record<
     venditaIntro:
       "En KiloMystery puedes comprar cajas sorpresa por kilo eligiendo KiloMystery Box. El contenido es variable: la transparencia está en el proceso, no en promesas de artículos concretos.",
     venditaBullets: [
-
       "Formatos de 1, 2, 3, 5, 10 kg con precios claros.",
       "Peso neto ±3% y sello con ID de lote y fecha.",
       "Envío con seguimiento cuando esté disponible.",
@@ -329,7 +329,7 @@ const COPY: Record<
       },
       {
         q: "¿Puedo devolverlo?",
-        a: "Normalmente no, porque es un formato sorpresa. Consulta la política de devoluciones.",
+        a: RETURNS_SUMMARY.es,
       },
       {
         q: "¿Hay tracking?",
@@ -354,7 +354,6 @@ const COPY: Record<
     venditaIntro:
       "Sur KiloMystery, tu peux acheter des box surprise au kilo en choisissant KiloMystery Box. Le contenu est variable : la transparence est dans le processus.",
     venditaBullets: [
-
       "Formats 1, 2, 3, 5, 10 kg avec prix clairs.",
       "Poids net ±3 % et scellé avec ID de lot et date.",
       "Livraison suivie quand disponible.",
@@ -405,7 +404,7 @@ const COPY: Record<
       },
       {
         q: "Puis-je retourner ?",
-        a: "En général non, car il s’agit d’un format surprise. Voir la politique de retours.",
+        a: RETURNS_SUMMARY.fr,
       },
       {
         q: "Y a-t-il un suivi ?",
@@ -430,7 +429,6 @@ const COPY: Record<
     venditaIntro:
       "Bei KiloMystery kannst du Kilo-Überraschungsboxen als KiloMystery Box kaufen. Der Inhalt ist variabel; die Transparenz liegt im Prozess.",
     venditaBullets: [
-      "KiloMystery Box: zwei Stufen, gleiches Überraschungsformat.",
       "1, 2, 3, 5, 10 kg Formate mit klaren Preisen.",
       "Nettogewicht ±3 % und Siegel mit Posten-ID und Datum.",
       "Sendungsverfolgung, wenn verfügbar.",
@@ -481,7 +479,7 @@ const COPY: Record<
       },
       {
         q: "Kann ich zurückgeben?",
-        a: "Meistens nein, da es sich um ein Überraschungsformat handelt. Siehe Rückgabe-Policy.",
+        a: RETURNS_SUMMARY.de,
       },
       {
         q: "Gibt es Tracking?",
@@ -496,11 +494,12 @@ const COPY: Record<
   },
 };
 
-export async function generateMetadata({
-  params,
-}: {
-  params: { lang: string };
-}): Promise<Metadata> {
+export async function generateMetadata(
+  props: {
+    params: Promise<{ lang: string }>;
+  }
+): Promise<Metadata> {
+  const params = await props.params;
   const lang = normLang(params?.lang);
   const c = COPY[lang];
   const url = `${SITE_URL}/${lang}/pacchi-non-reclamati`;
@@ -527,11 +526,12 @@ export async function generateMetadata({
   };
 }
 
-export default function PacchiNonReclamatiPage({
-  params,
-}: {
-  params: { lang: string };
-}) {
+export default async function PacchiNonReclamatiPage(
+  props: {
+    params: Promise<{ lang: string }>;
+  }
+) {
+  const params = await props.params;
   const lang = normLang(params?.lang);
   const c = COPY[lang];
   const pageUrl = `${SITE_URL}/${lang}/pacchi-non-reclamati`;
@@ -566,7 +566,7 @@ export default function PacchiNonReclamatiPage({
 
   return (
     <>
-
+      <Header lang={lang} />
 
       <main className="container py-10 space-y-10">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(webPageLd) }} />

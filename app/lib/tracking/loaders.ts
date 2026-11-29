@@ -10,7 +10,7 @@ const CONSENT_DENIED = {
   security_storage: "granted",
 };
 
-type MetaQueueEntry = { event: string; payload: Record<string, any>; standard?: boolean; eventId?: string };
+type MetaQueueEntry = { event: string; payload: Record<string, any>; standard?: boolean };
 type TikTokQueueEntry = { type: "page" | "track"; event?: string; payload?: Record<string, any> };
 
 function getMetaQueue() {
@@ -124,18 +124,18 @@ export function initMetaPixel(pixelId: string) {
   }
 }
 
-export function queueMetaEvent(event: string, payload: Record<string, any>, standard = true, eventId?: string) {
+export function queueMetaEvent(event: string, payload: Record<string, any>, standard = true) {
   if (typeof window === "undefined") return;
   const fbq = window.fbq;
   if (!fbq) {
-    getMetaQueue().push({ event, payload, standard, eventId });
+    getMetaQueue().push({ event, payload, standard });
     return;
   }
 
   try {
-    fbq(standard ? "track" : "trackCustom", event, payload, ...(eventId ? [{ eventID: eventId }] : []));
+    fbq(standard ? "track" : "trackCustom", event, payload);
   } catch {
-    getMetaQueue().push({ event, payload, standard, eventId });
+    getMetaQueue().push({ event, payload, standard });
   }
 }
 
@@ -149,7 +149,7 @@ export function flushMetaQueue() {
     const evt = queue.shift();
     if (!evt) continue;
     try {
-      fbq(evt.standard === false ? "trackCustom" : "track", evt.event, evt.payload, ...(evt.eventId ? [{ eventID: evt.eventId }] : []));
+      fbq(evt.standard === false ? "trackCustom" : "track", evt.event, evt.payload);
     } catch {
       // ignore single failure
     }

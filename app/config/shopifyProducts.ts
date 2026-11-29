@@ -29,3 +29,9 @@ export const EXTRA_KG_ID = "52089042993490";
 export const EXTRA_KG_SKU = "UP-STD-1KG";
 export const LEGACY_EXTRA_ID = "52089042567506";
 export const LEGACY_BOX_IDS = new Set<string>(Object.values(SHOPIFY_VARIANTS.standard));
+
+export const COMMERCIAL_BOX_IDS = new Set<string>([...Object.values(SHOPIFY_VARIANTS.premium), EXPLORER_ID]);
+
+export function isRetiredVariant(id: string) {
+  return id === LEGACY_EXTRA_ID || LEGACY_BOX_IDS.has(id);
+}

@@ -34,9 +34,9 @@ type ShopifyMetaobjectEdge = {
 };
 
 type RouteContext = {
-  params: {
+  params: Promise<{
     handle: string;
-  };
+  }>;
 };
 
 // ============================================================
@@ -69,7 +69,7 @@ export async function GET(
   try {
     const handle =
       decodeURIComponent(
-        context.params.handle || ""
+        (await context.params).handle || ""
       ).trim();
 
     if (!handle) {
