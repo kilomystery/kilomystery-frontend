@@ -137,7 +137,10 @@ async function ui() {
     }
     await viewport(390,844);
     await call("Emulation.setTouchEmulationEnabled",{enabled:true,maxTouchPoints:1});
-    await js(`document.querySelector(${JSON.stringify(openButton)}).scrollIntoView({block:"center"})`);
+    await js(`document.querySelector("[data-journey] figure").scrollIntoView({block:"start",behavior:"instant"})`);
+    await sleep(300);
+    if(!await isOpen()) await click(openButton);
+    await until(isOpen,"Open before touch");
     const point=await js(`(()=>{const r=document.querySelector(${JSON.stringify(openButton)}).getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
     await call("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[point]});
     await call("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
@@ -169,6 +172,7 @@ async function ui() {
   await browser(async({js,goto,viewport})=>{
     await viewport(390,844);
     await goto(origin+"/it/amazon-returns-box","main form");
+    await until(()=>js(`document.querySelector("[data-journey]").dataset.mode==="static"`),"Static mode after hydration");
     assert.equal(await js(`document.querySelector("main [data-engine]").dataset.engine`),"fallback");
     assert.equal(await js(`document.querySelector("main canvas")!==null`),false);
     await until(async()=>{

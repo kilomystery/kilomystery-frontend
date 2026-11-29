@@ -6,6 +6,7 @@ import type { Lang } from "@/i18n/lang";
 import { returnsCopy, returnsFormats } from "../returns/copy";
 import { VerifiedValue } from "./VerifiedValue";
 import { BoxStage } from "./BoxStage";
+import { sceneImages } from "./box-choreography";
 import { experienceCopy, explorerPrice, lineNames, money } from "./copy";
 import styles from "./experience.module.css";
 
@@ -27,15 +28,15 @@ export function DemoProduct({lang,kind,initialFormat="M"}:{lang:Lang;kind:"retur
       <p>{kind==="explorer"?t.explorer:copy.lead}</p>
     </header>
     <div className={styles.gallery}>
-      {photo?<figure className={styles.stageFigure}><div className={styles.stage}><Image className={styles.galleryImage}
-        src={`/amazon-returns/${kind==="returns"?"kraft":"explorer"}.webp`} alt="" width={1200} height={800} sizes="(max-width: 790px) 92vw, 60vw"/></div><figcaption>{t.illustrative}</figcaption></figure>
-        : <BoxStage lang={lang} kind={kind} format={format}/>}
-      <div className={styles.galleryActions}>
+      <div className={`${styles.galleryActions} ${styles.galleryActionsTop}`}>
         <button type="button" aria-pressed={!photo} onClick={()=>setPhoto(false)}>{t.view3d}</button>
         <button type="button" aria-pressed={photo} onClick={()=>setPhoto(true)}>{t.photo}</button>
       </div>
+      {photo?<figure className={styles.stageFigure}><div className={styles.stage}><Image className={styles.galleryImage}
+        src={sceneImages[kind]} alt="" width={1200} height={800} sizes="(max-width: 790px) 92vw, 60vw"/></div><figcaption>{t.illustrative}</figcaption></figure>
+        : <BoxStage lang={lang} kind={kind} format={format} selection="#box-selection"/>}
     </div>
-    <form className={styles.purchase} onSubmit={e=>{e.preventDefault();setConfirmed(true);}}>
+    <form id="box-selection" className={styles.purchase} onSubmit={e=>{e.preventDefault();setConfirmed(true);}}>
       <p className={styles.kicker}>{t.previewLabel}</p>
       <div className={styles.price} data-testid="experience-price">{money(lang,price)}</div>
       {kind==="returns"?<fieldset className={styles.formatOptions}><legend>{copy.formats}</legend>

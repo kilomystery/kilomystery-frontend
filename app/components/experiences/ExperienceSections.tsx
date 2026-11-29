@@ -4,6 +4,7 @@ import type { Lang } from "@/i18n/lang";
 import { returnsCopy, returnsFormats } from "../returns/copy";
 import { MysteryPackage } from "../home/MysteryPackage";
 import { BoxStage } from "./BoxStage";
+import { sceneImages } from "./box-choreography";
 import { experienceCopy, explorerPrice, lineCopy, lineNames, linePaths, money, orderedLines, type Line } from "./copy";
 import styles from "./experience.module.css";
 
@@ -39,7 +40,7 @@ export function HomeExperiences({lang}:{lang:Lang}) {
 
 export function LineMedia({line}:{line:Line}) {
   if(line==="postal") return <div className={styles.cardPostal}><MysteryPackage /></div>;
-  return <Image src={`/amazon-returns/${line==="returns"?"kraft":"explorer"}.webp`} alt="" width={1200} height={800}
+  return <Image src={sceneImages[line]} alt="" width={1200} height={800}
     sizes="(max-width: 680px) 92vw, (max-width: 1000px) 46vw, 400px" />;
 }
 
