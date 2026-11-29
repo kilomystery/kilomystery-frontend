@@ -1,6 +1,6 @@
 "use client";
 
-import { useExperiencePreview } from "./experiences/ExperienceProvider";
+import { useCommercialStorefront } from "./experiences/ExperienceProvider";
 import { lineNames, linePaths, orderedLines } from "./experiences/copy";
 
 import Link from "next/link";
@@ -193,7 +193,7 @@ export default function Footer({
   lang?: Lang;
   labels?: Partial<Labels>;
 }) {
-  const preview = useExperiencePreview();
+  const preview = useCommercialStorefront();
   const baseLabels = FOOTER_LABELS[lang] ?? FOOTER_LABELS.it;
   const L: Labels = { ...baseLabels, ...(labels || {}) };
   const base = `/${lang}`;

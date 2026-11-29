@@ -14,6 +14,7 @@ type StageProps = {
   format?: number;
   auto?: boolean;
   selection?: string;
+  onDemand?: boolean;
 };
 
 const instructions = {
@@ -24,8 +25,9 @@ const instructions = {
   de:["Zum Öffnen nach unten und zum Schließen nach oben scrollen","Zur Auswahl"],
 } as const;
 
-export function BoxStage({kind,lang,format=1,auto=false,selection}: StageProps) {
+export function BoxStage({kind,lang,format=1,auto=false,selection,onDemand=false}: StageProps) {
   const copy=experienceCopy[lang];
+  const [requested,setRequested]=useState(!onDemand);
   const [open,setOpen]=useState(false);
   const [status,setStatus]=useState<"pending"|"ready"|"static">("pending");
   const track=useRef<HTMLDivElement>(null);
@@ -45,6 +47,7 @@ export function BoxStage({kind,lang,format=1,auto=false,selection}: StageProps) 
   },[format]);
 
   useEffect(()=>{
+    if (!requested) return;
     const target=area.current, host=canvas.current;
     if (!target || !host) return;
     const motion=matchMedia("(prefers-reduced-motion: reduce)");
@@ -116,7 +119,7 @@ export function BoxStage({kind,lang,format=1,auto=false,selection}: StageProps) 
       model?.dispose();
       wake.current=()=>{};
     };
-  },[auto,kind]);
+  },[auto,kind,requested]);
 
   useEffect(()=>{
     const rail=track.current, pinned=figure.current;
@@ -154,6 +157,7 @@ export function BoxStage({kind,lang,format=1,auto=false,selection}: StageProps) 
   },[selection,status]);
 
   function toggle() {
+    setRequested(true);
     touched.current=true;
     overrideAt.current=window.scrollY;
     controls.current.scrollProgress=null;

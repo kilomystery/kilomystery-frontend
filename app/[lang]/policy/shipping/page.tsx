@@ -57,7 +57,7 @@ const SHIPPING_COPY: Record<Lang, Copy> = {
 
     costsTitle: "Costi & note importanti",
     costsBulletsBase: [
-      "Il costo di spedizione è calcolato al checkout in base al peso totale dell’ordine e alla destinazione.",
+      "Il checkout mostra le tariffe applicabili agli articoli del carrello e alla destinazione.",
       "Spedizione gratuita per ordini superiori a 100€ (se disponibile per la destinazione selezionata).",
       "Indirizzi incompleti o errati possono causare ritardi, giacenze o riconsegne: ricontrolla sempre i dati prima di confermare l’ordine.",
     ],
@@ -109,7 +109,7 @@ const SHIPPING_COPY: Record<Lang, Copy> = {
 
     costsTitle: "Costs & important notes",
     costsBulletsBase: [
-      "Shipping cost is calculated at checkout based on the total order weight and destination.",
+      "Checkout shows the shipping rates available for the items in your cart and destination.",
       "Free shipping on orders over €100 (if available for the selected destination).",
       "Incomplete or incorrect addresses may cause delays, holding at depot, or re-deliveries: please double-check your details before confirming the order.",
     ],
@@ -160,7 +160,7 @@ const SHIPPING_COPY: Record<Lang, Copy> = {
 
     costsTitle: "Costes y notas importantes",
     costsBulletsBase: [
-      "El coste de envío se calcula en el checkout según el peso total del pedido y el destino.",
+      "Al finalizar la compra verás las tarifas de envío para los artículos del carrito y el destino.",
       "Envío gratis en pedidos superiores a 100€ (si está disponible para el destino seleccionado).",
       "Direcciones incompletas o erróneas pueden causar retrasos o reentregas: revisa tus datos antes de confirmar el pedido.",
     ],
@@ -212,7 +212,7 @@ const SHIPPING_COPY: Record<Lang, Copy> = {
 
     costsTitle: "Coûts & notes importantes",
     costsBulletsBase: [
-      "Les frais de livraison sont calculés au checkout selon le poids total et la destination.",
+      "Les tarifs de livraison applicables aux articles du panier et à la destination s’affichent avant le paiement.",
       "Livraison gratuite dès 100€ d’achat (si disponible pour la destination choisie).",
       "Une adresse incomplète/erronée peut entraîner des retards ou de nouvelles tentatives : vérifie bien tes informations avant de valider.",
     ],
@@ -264,7 +264,7 @@ const SHIPPING_COPY: Record<Lang, Copy> = {
 
     costsTitle: "Kosten & wichtige Hinweise",
     costsBulletsBase: [
-      "Versandkosten werden im Checkout anhand des Gesamtgewichts und der Destination berechnet.",
+      "Im Checkout werden die verfügbaren Versandtarife für die Artikel im Warenkorb und das Lieferziel angezeigt.",
       "Kostenloser Versand ab 100€ Bestellwert (sofern für die gewählte Destination verfügbar).",
       "Unvollständige oder falsche Adressen können zu Verzögerungen oder erneuten Zustellversuchen führen: bitte prüfe deine Angaben vor Bestellabschluss.",
     ],

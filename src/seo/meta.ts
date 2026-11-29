@@ -66,58 +66,38 @@ const PAGE_COPY: Record<PageId, Record<Lang, MetaCopy>> = {
   },
 
   products: {
-    it: {
-      title: "Prodotti – Mystery box al kg",
-      description:
-        "Scegli tra mystery box Standard e Premium da 1 a 10 kg. Prezzo al kg chiaro, lotti tracciati, spedizione 48–72h.",
-    },
-    en: {
-      title: "Products – Mystery boxes by the kilo",
-      description:
-        "Pick Standard or Premium mystery boxes from 1 to 10 kg. Transparent price per kilo, tracked batches, 48–72h shipping.",
-    },
-    es: {
-      title: "Productos – Mystery box al kilo",
-      description:
-        "Elige mystery box Standard o Premium de 1 a 10 kg. Precio por kilo claro, lotes trazables y envío 48–72h.",
-    },
-    fr: {
-      title: "Produits – Mystery box au kilo",
-      description:
-        "Choisis des mystery box Standard ou Premium de 1 à 10 kg. Prix au kilo clair, lots traçables, livraison 48–72h.",
-    },
-    de: {
-      title: "Produkte – Mystery Box zum Kilo-Preis",
-      description:
-        "Wähle Standard oder Premium Mystery Boxen von 1 bis 10 kg. Klarer Kilo-Preis, nachvollziehbare Posten, Versand 48–72h.",
-    },
+    it: { title: "Prodotti – KiloMystery", description: "Scegli KiloMystery Box al kg, Amazon Returns Box nei formati S, M e XL o Explorer Edition in formato gigante." },
+    en: { title: "Products – KiloMystery", description: "Choose KiloMystery Box by weight, Amazon Returns Box in S, M or XL, or the giant Explorer Edition." },
+    es: { title: "Productos – KiloMystery", description: "Elige KiloMystery Box por kilo, Amazon Returns Box en S, M o XL, o Explorer Edition en formato gigante." },
+    fr: { title: "Produits – KiloMystery", description: "Choisissez KiloMystery Box au kilo, Amazon Returns Box en S, M ou XL, ou Explorer Edition en format géant." },
+    de: { title: "Produkte – KiloMystery", description: "Wähle KiloMystery Box nach Gewicht, Amazon Returns Box in S, M oder XL oder Explorer Edition im Riesenformat." },
   },
 
   how: {
     it: {
       title: "Come funziona KiloMystery",
       description:
-        "Scopri come funziona KiloMystery: scegli peso e tipologia, paghi in sicurezza e ricevi mystery box al kg con tracking e lotti tracciati.",
+        "Scopri come funziona KiloMystery: scegli l’esperienza e il formato, segui la spedizione e apri la tua box.",
     },
     en: {
       title: "How KiloMystery works",
       description:
-        "See how KiloMystery works: choose weight and type, pay securely and receive mystery boxes by the kilo with tracking and traceable batches.",
+        "See how KiloMystery works: choose your experience and format, track the delivery and open your box.",
     },
     es: {
       title: "Cómo funciona KiloMystery",
       description:
-        "Descubre cómo funciona KiloMystery: elige peso y tipo, paga con seguridad y recibe mystery box al kilo con tracking y lotes trazables.",
+        "Descubre cómo funciona KiloMystery: elige la experiencia y el formato, sigue el envío y abre tu caja.",
     },
     fr: {
       title: "Comment fonctionne KiloMystery",
       description:
-        "Découvre le fonctionnement de KiloMystery : choisis poids et type, paie en toute sécurité et reçois des mystery box au kilo avec suivi et lots traçables.",
+        "Découvre le fonctionnement de KiloMystery : choisis ton expérience et ton format, suis la livraison et ouvre ta box.",
     },
     de: {
       title: "So funktioniert KiloMystery",
       description:
-        "Erfahre, wie KiloMystery funktioniert: Gewicht und Typ wählen, sicher bezahlen und Mystery Boxen zum Kilo-Preis mit Tracking und nachvollziehbaren Posten erhalten.",
+        "Erfahre, wie KiloMystery funktioniert: Erlebnis und Format auswählen, Lieferung verfolgen und die Box öffnen.",
     },
   },
 
@@ -125,27 +105,27 @@ const PAGE_COPY: Record<PageId, Record<Lang, MetaCopy>> = {
     it: {
       title: "Chi siamo – KiloMystery",
       description:
-        "KiloMystery recupera pacchi, resi e stock fermi e li trasforma in mystery box al kg. Scopri il progetto e il team dietro le box.",
+        "KiloMystery recupera pacchi, resi e stock fermi e li propone in diverse esperienze di unboxing. Scopri il progetto e il team dietro le box.",
     },
     en: {
       title: "About us – KiloMystery",
       description:
-        "KiloMystery recovers lost parcels, returns and idle stock and turns them into mystery boxes by the kilo. Learn more about the project and team.",
+        "KiloMystery recovers lost parcels, returns and idle stock and offers different ways to experience unboxing. Learn more about the project and team.",
     },
     es: {
       title: "Quiénes somos – KiloMystery",
       description:
-        "KiloMystery recupera paquetes, devoluciones y stock parado y los convierte en mystery box al kilo. Conoce el proyecto y el equipo.",
+        "KiloMystery recupera paquetes, devoluciones y stock parado y ofrece distintas experiencias de unboxing. Conoce el proyecto y el equipo.",
     },
     fr: {
       title: "À propos – KiloMystery",
       description:
-        "KiloMystery récupère colis perdus, retours et stocks dormants pour les transformer en mystery box au kilo. Découvre le projet et l’équipe.",
+        "KiloMystery récupère colis perdus, retours et stocks dormants pour proposer plusieurs expériences d’unboxing. Découvre le projet et l’équipe.",
     },
     de: {
       title: "Über uns – KiloMystery",
       description:
-        "KiloMystery rettet verlorene Pakete, Retouren und ruhende Bestände und macht daraus Mystery Boxen zum Kilo-Preis. Erfahre mehr über das Projekt und das Team.",
+        "KiloMystery rettet verlorene Pakete, Retouren und ruhende Bestände und bietet verschiedene Unboxing-Erlebnisse. Erfahre mehr über das Projekt und das Team.",
     },
   },
 

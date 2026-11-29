@@ -9,9 +9,9 @@ import {
   useCallback,
 } from "react";
 
-import { COMMERCIAL_BOX_IDS, EXTRA_KG_ID, isRetiredVariant } from "@/app/config/shopifyProducts";
+import { EXPLORER_ID, EXTRA_KG_ID, PER_BOX_IDS, POSTAL_BOX_IDS, RETURNS_VARIANTS, isRetiredVariant } from "@/app/config/shopifyProducts";
 
-export type Tier = "Standard" | "Premium";
+export type Tier = "Standard" | "Premium" | "Amazon Returns" | "Explorer";
 
 export type CartItem = {
   id: string;
@@ -19,6 +19,7 @@ export type CartItem = {
   tier: Tier;
   weightKg: number;
   pricePerKg: number;
+  price?: number;
   qty: number;
   image?: string;
   shopifyId: string;
@@ -52,8 +53,12 @@ function hasMainProduct(items: CartItem[]) {
 
 function sanitizeCart(items: CartItem[]) {
   if (!hasMainProduct(items)) return [];
-  if (items.some(item => COMMERCIAL_BOX_IDS.has(item.shopifyId))) return items;
+  if (items.some(item => POSTAL_BOX_IDS.has(item.shopifyId))) return items;
   return items.filter(item => item.shopifyId !== EXTRA_KG_ID);
+}
+
+export function cartUnitPrice(item: CartItem) {
+  return item.price ?? item.pricePerKg * item.weightKg;
 }
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
@@ -65,6 +70,19 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   function normalize(data: any): CartItem {
     if (!data.shopifyId) {
       throw new Error("Missing Shopify ID in product");
+    }
+
+    const shopifyId = String(data.shopifyId);
+    if (PER_BOX_IDS.has(shopifyId)) {
+      const explorer = shopifyId === EXPLORER_ID;
+      const format = Object.entries(RETURNS_VARIANTS).find(([,variantId])=>variantId===shopifyId)?.[0];
+      const price = Number(data.price ?? Number(data.pricePerKg)*Number(data.weightKg));
+      if (!Number.isFinite(price) || price <= 0) throw new Error("Missing unit price");
+      return {
+        id:`unit-${shopifyId}`, shopifyId, title:explorer?"Explorer Edition":`Amazon Returns Box · ${format}`,
+        tier:explorer?"Explorer":"Amazon Returns", weightKg:0, pricePerKg:0, price:Math.round(price*100)/100,
+        qty:Math.max(1,Math.floor(Number(data.qty)||1)), image:typeof data.image==="string"?data.image:undefined,
+      };
     }
 
     const rawKg = data.weightKg ?? data.kg ?? 0;
@@ -116,7 +134,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           try {
             const item = normalize(it);
             if (isRetiredVariant(item.shopifyId)) removed = true;
-            else fixed.push(item);
+            else {
+              const same = fixed.find(line=>line.id===item.id);
+              if (same) same.qty+=item.qty;
+              else fixed.push(item);
+            }
           } catch (e) {
             console.warn("Skip invalid cart item", it);
           }
@@ -195,10 +217,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
     for (const item of items) {
       qty += item.qty;
-      total += item.pricePerKg * item.weightKg * item.qty;
+      total += Math.round(cartUnitPrice(item)*100) * item.qty;
     }
 
-    return { subtotal: total, totalQty: qty };
+    return { subtotal: total / 100, totalQty: qty };
   }, [items]);
 
   return (

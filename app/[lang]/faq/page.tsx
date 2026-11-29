@@ -1,4 +1,3 @@
-import { returnsPreview } from "@/app/components/returns/copy";
 import { CompareExperiences, ExperienceQuestions } from "@/app/components/experiences/ExperienceSections";
 /* eslint-disable react/no-unescaped-entities */
 
@@ -24,7 +23,7 @@ const COPY: Record<Lang, Copy> = {
     title: "FAQ — Mystery Box KiloMystery",
     subtitle: "Risposte chiare alle domande più comuni su mystery box, spedizioni e resi.",
     intro1:
-      "Qui trovi tutte le risposte su come funzionano le nostre mystery box, i pesi disponibili e cosa aspettarti dall’esperienza di unboxing.",
+      "Qui trovi tutte le risposte su come funzionano le nostre mystery box, i formati disponibili e cosa aspettarti dall’esperienza di unboxing.",
     intro2:
       "Se cerchi “mystery box” o “scatola sorpresa” e vuoi capire bene prima di acquistare, questa pagina è fatta apposta per te.",
     ctaProducts: "Vai ai prodotti",
@@ -35,7 +34,7 @@ const COPY: Record<Lang, Copy> = {
     title: "FAQ — KiloMystery Mystery Boxes",
     subtitle: "Clear answers about mystery boxes, shipping and returns.",
     intro1:
-      "Here you’ll find everything you need to know about our mystery boxes, available weights and the unboxing experience.",
+      "Here you’ll find everything you need to know about our mystery boxes, available formats and the unboxing experience.",
     intro2:
       "If you searched for “mystery box” or “surprise box” and want to understand everything before buying, this page is for you.",
     ctaProducts: "See products",
@@ -46,7 +45,7 @@ const COPY: Record<Lang, Copy> = {
     title: "FAQ — Mystery Boxes KiloMystery",
     subtitle: "Respuestas claras sobre mystery boxes, envíos y devoluciones.",
     intro1:
-      "Aquí encuentras información sobre nuestras mystery boxes, pesos disponibles y la experiencia de unboxing.",
+      "Aquí encuentras información sobre nuestras mystery boxes, formatos disponibles y la experiencia de unboxing.",
     intro2:
       "Si buscabas “mystery box” o “caja sorpresa”, esta página te ayuda a decidir antes de comprar.",
     ctaProducts: "Ver productos",
@@ -57,7 +56,7 @@ const COPY: Record<Lang, Copy> = {
     title: "FAQ — Mystery Boxes KiloMystery",
     subtitle: "Réponses claires sur les mystery boxes, la livraison et les retours.",
     intro1:
-      "Tout ce qu’il faut savoir sur nos mystery boxes, les poids disponibles et l’expérience d’unboxing.",
+      "Tout ce qu’il faut savoir sur nos mystery boxes, les formats disponibles et l’expérience d’unboxing.",
     intro2:
       "Si vous avez recherché “mystery box” ou “boîte surprise”, cette page vous aide avant d’acheter.",
     ctaProducts: "Voir les produits",
@@ -131,10 +130,8 @@ export default async function FAQPage({
 
         {/* FAQ (con JSON-LD dentro il componente) */}
         <FAQ lang={lang} />
-        {returnsPreview() && <>
           <CompareExperiences lang={lang} />
           <ExperienceQuestions lang={lang} line="explorer" />
-        </>}
 
         {/* Sezione finale “SEO booster” */}
         <section className="card p-6 md:p-8">

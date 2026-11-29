@@ -1,5 +1,4 @@
 import { experienceCopy } from "@/app/components/experiences/copy";
-import { returnsPreview } from "@/app/components/returns/copy";
 import { CANONICAL_SITE_URL } from "@/src/seo/site";
 import { CartDrawer } from "@/app/components/cart/CartDrawer";
 import type { Metadata } from "next";
@@ -35,7 +34,7 @@ const storefrontMetadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: "KiloMystery | Mystery Box", template: "%s | KiloMystery" },
   description:
-    "KiloMystery Box al kg ed Explorer Box 15+1 kg. Spedizione rapida e tracciata.",
+    "KiloMystery Box al kg, Amazon Returns Box ed Explorer Edition. Spedizione rapida e tracciata.",
   alternates: {
     canonical: "/",
     languages: { it: "/it", en: "/en", es: "/es", fr: "/fr", de: "/de" },
@@ -43,7 +42,7 @@ const storefrontMetadata = {
   openGraph: {
     title: "KiloMystery | Mystery Box",
     description:
-      "KiloMystery Box al kg ed Explorer Box 15+1 kg. Spedizione rapida e tracciata.",
+      "KiloMystery Box al kg, Amazon Returns Box ed Explorer Edition. Spedizione rapida e tracciata.",
     type: "website",
     url: SITE_URL,
     siteName: "KiloMystery",
@@ -59,13 +58,12 @@ const storefrontMetadata = {
   twitter: {
     card: "summary_large_image",
     title: "KiloMystery | Mystery Box",
-    description: "KiloMystery Box al kg ed Explorer Box 15+1 kg.",
+    description: "KiloMystery Box al kg, Amazon Returns Box ed Explorer Edition.",
     images: [`${SITE_URL}/og.jpg`],
   },
 } satisfies Metadata;
 
 export async function generateMetadata({params}: {params:Promise<{lang:string}>}): Promise<Metadata> {
-  if (!returnsPreview()) return storefrontMetadata;
   const description = experienceCopy[normalizeLang((await params).lang)].catalogDescription;
   return {
     ...storefrontMetadata, description,
@@ -117,6 +115,7 @@ export default async function LangLayout({
         }}
       />
 
+      {process.env.VERCEL_ENV !== "preview" && <>
       {/* GA4: carica gtag.js (ID corretto) */}
       <Script
         src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
@@ -157,7 +156,9 @@ gtag('config', '${GA_MEASUREMENT_ID}', {
         }}
       />
 
-      <StorefrontTheme className={`${inter.className} antialiased`} lang={lang} experiencePreview={returnsPreview()}>
+      </>}
+
+      <StorefrontTheme className={`${inter.className} antialiased`} lang={lang}>
         <CartProviderRoot>
           {children}
           <CartDrawer lang={lang} />

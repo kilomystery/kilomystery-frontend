@@ -3,11 +3,11 @@
 import { RetiredCartNotice } from "@/app/components/cart/RetiredCartNotice";
 import Image from "next/image";
 import Header from "@/app/components/Header";
-import { useExperiencePreview } from "@/app/components/experiences/ExperienceProvider";
 import { ExtraKg, cartItemTitle } from "@/app/components/cart/ExtraKg";
 import { useEffect, useMemo, useRef, useState, use } from "react";
 import Footer from "@/app/components/Footer";
-import { useCart } from "@/app/components/cart/CartProvider";
+import { cartUnitPrice, useCart } from "@/app/components/cart/CartProvider";
+import { commercialCopy, money } from "@/app/components/experiences/copy";
 import { normalizeLang, Lang } from "@/i18n/lang";
 
 import {
@@ -111,7 +111,6 @@ function getCookie(name: string) {
 }
 
 export default function CartPage(props: { params: Promise<{ lang: string }> }) {
-  const preview = useExperiencePreview();
   const params = use(props.params);
   const lang: Lang = normalizeLang(params?.lang);
   const { items, setQty, removeItem, subtotal, clearUpsellsIfNoMain } =
@@ -136,7 +135,7 @@ export default function CartPage(props: { params: Promise<{ lang: string }> }) {
     if (!items?.length) return;
 
     const sig = items
-      .map((i: any) => `${i.id}:${i.qty}:${i.pricePerKg}:${i.weightKg}`)
+      .map((i: any) => `${i.id}:${i.qty}:${cartUnitPrice(i)}:${i.weightKg}`)
       .sort()
       .join("|");
 
@@ -224,7 +223,12 @@ export default function CartPage(props: { params: Promise<{ lang: string }> }) {
       const data = await res.json();
 
       if (data?.code === "PREVIEW_CHECKOUT_DISABLED") {
-        setCheckoutNotice(lang === "it" ? "Il pagamento è disattivato in questa Preview." : "Checkout is disabled on this Preview.");
+        setCheckoutNotice(commercialCopy[lang].preview);
+        return;
+      }
+
+      if (data?.code === "CART_AVAILABILITY_CHANGED") {
+        setCheckoutNotice(commercialCopy[lang].stockChanged);
         return;
       }
 
@@ -266,13 +270,7 @@ export default function CartPage(props: { params: Promise<{ lang: string }> }) {
 
             <div className="space-y-4">
               {items.map((item: any) => {
-                const pricePerKg =
-                  typeof item.pricePerKg === "number"
-                    ? item.pricePerKg
-                    : typeof item.price === "number" && item.weightKg
-                    ? item.price / item.weightKg
-                    : 0;
-
+                const unitPrice = cartUnitPrice(item);
                 const weightKg = safeNumber(item.weightKg, 0);
                 const qty = Math.max(1, safeNumber(item.qty, 1));
                 const isUpsell = item.isUpsell === true;
@@ -304,19 +302,19 @@ export default function CartPage(props: { params: Promise<{ lang: string }> }) {
                     <div className="flex-1">
                       <div className="flex justify-between gap-3">
                         <div>
-                          <h2 className="text-lg font-bold">{cartItemTitle(item, preview)}</h2>
+                          <h2 className="text-lg font-bold">{cartItemTitle(item)}</h2>
                           <p className="text-white/70 text-sm">
-                            {weightKg} kg
+                            {weightKg > 0 && `${weightKg} kg`}
                             {isUpsell ? " · Extra" : ""}
                           </p>
                         </div>
 
                         <div className="text-right">
                           <div className="text-xl font-bold">
-                            {(pricePerKg * weightKg * qty).toFixed(2)} €
+                            {money(lang, Math.round(unitPrice * 100) * qty)}
                           </div>
                           <div className="text-xs text-white/60">
-                            {(pricePerKg * weightKg).toFixed(2)} € / box
+                            {money(lang, Math.round(unitPrice * 100))} / box
                           </div>
                         </div>
                       </div>
@@ -355,7 +353,7 @@ export default function CartPage(props: { params: Promise<{ lang: string }> }) {
                 <span>{t.total}</span>
               </div>
               <div className="text-2xl font-extrabold">
-                {Number(subtotal || 0).toFixed(2)} €
+                {money(lang, Math.round(subtotal * 100))}
               </div>
             </div>
 

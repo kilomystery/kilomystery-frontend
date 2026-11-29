@@ -30,8 +30,19 @@ export const EXTRA_KG_SKU = "UP-STD-1KG";
 export const LEGACY_EXTRA_ID = "52089042567506";
 export const LEGACY_BOX_IDS = new Set<string>(Object.values(SHOPIFY_VARIANTS.standard));
 
-export const COMMERCIAL_BOX_IDS = new Set<string>([...Object.values(SHOPIFY_VARIANTS.premium), EXPLORER_ID]);
-
 export function isRetiredVariant(id: string) {
   return id === LEGACY_EXTRA_ID || LEGACY_BOX_IDS.has(id);
 }
+
+export const POSTAL_BOX_IDS = new Set<string>(Object.values(SHOPIFY_VARIANTS.premium));
+export const RETURNS_PRODUCT_ID = "11389112615250";
+export const EXPLORER_PRODUCT_ID = "10415275245906";
+export const RETURNS_VARIANTS = {
+  S: "55692128223570",
+  M: "55692128256338",
+  XL: "55692128289106",
+} as const;
+export type ReturnsFormat = keyof typeof RETURNS_VARIANTS;
+export const PER_BOX_IDS = new Set<string>([EXPLORER_ID, ...Object.values(RETURNS_VARIANTS)]);
+
+export const COMMERCIAL_BOX_IDS = new Set<string>([...POSTAL_BOX_IDS, ...PER_BOX_IDS]);

@@ -21,7 +21,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </Script>
       </head>
       <body>
-        <ClientTracking />
+        {process.env.VERCEL_ENV !== "preview" && <ClientTracking />}
         {children}
       </body>
     </html>

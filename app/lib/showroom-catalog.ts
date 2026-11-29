@@ -1,14 +1,15 @@
 import 'server-only';
 
-import { BOX_NAME, BOX_WEIGHTS, EXPLORER_ID, EXTRA_KG_ID, SHOPIFY_VARIANTS } from '@/app/config/shopifyProducts';
+import { BOX_NAME, BOX_WEIGHTS, EXPLORER_ID, EXPLORER_PRODUCT_ID, EXTRA_KG_ID, RETURNS_PRODUCT_ID, RETURNS_VARIANTS, SHOPIFY_VARIANTS } from '@/app/config/shopifyProducts';
 import type { ShopImage, ShowroomVariant } from '@/app/components/home/types';
 
 type VariantNode = {
   id: string;
   availableForSale: boolean;
+  selectedOptions?: { name: string; value: string }[];
   price: { amount: string; currencyCode: string };
   image?: ShopImage | null;
-  product: { description: string; featuredImage?: ShopImage | null };
+  product: { id?: string; description: string; featuredImage?: ShopImage | null };
 };
 
 function storefrontImage(image?: ShopImage | null) {
@@ -24,7 +25,7 @@ async function readVariants(ids: string[]) {
   if (!domain || !token) throw new Error('Catalog unavailable');
 
   const gid = (id: string) => `gid://shopify/ProductVariant/${id}`;
-  const response = await fetch(`https://${domain}/api/${process.env.SHOPIFY_API_VERSION || '2024-01'}/graphql.json`, {
+  const response = await fetch(`https://${domain}/api/${process.env.SHOPIFY_API_VERSION || '2026-10'}/graphql.json`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Shopify-Storefront-Access-Token': token },
     body: JSON.stringify({
@@ -32,7 +33,8 @@ async function readVariants(ids: string[]) {
         nodes(ids: $ids) {
           ... on ProductVariant {
             id availableForSale price { amount currencyCode } image { url altText }
-            product { description featuredImage { url altText } }
+            selectedOptions { name value }
+            product { id description featuredImage { url altText } }
           }
         }
       }`,
@@ -46,9 +48,11 @@ async function readVariants(ids: string[]) {
   const nodes = data.data?.nodes;
   if (data.errors?.length || !Array.isArray(nodes)) throw new Error('Catalog unavailable');
 
-  return (id: string) => {
+  return (id: string, expectedProduct?: string, expectedFormat?: string) => {
     const node = nodes.find(entry => entry?.id === gid(id));
     if (!node || node.price.currencyCode !== 'EUR') return undefined;
+    if (expectedProduct && node.product.id !== `gid://shopify/Product/${expectedProduct}`) return undefined;
+    if (expectedFormat && node.selectedOptions?.find(option => option.name === 'Formato')?.value !== expectedFormat) return undefined;
     const price = Number(node.price.amount);
     if (!Number.isFinite(price) || price <= 0) return undefined;
     return {
@@ -70,11 +74,16 @@ export async function getShowroomCatalog(): Promise<ShowroomVariant[]> {
 }
 
 export async function getCartOffers() {
-  const read = await readVariants([EXTRA_KG_ID, EXPLORER_ID]);
-  const offer = (id: string) => {
-    const variant = read(id);
+  const read = await readVariants([EXTRA_KG_ID, EXPLORER_ID, ...Object.values(RETURNS_VARIANTS)]);
+  const offer = (id: string, product?: string, format?: string) => {
+    const variant = read(id, product, format);
     if (!variant) return undefined;
     return { id, price: variant.price, available: variant.available, image: variant.image };
   };
-  return { extra: offer(EXTRA_KG_ID), explorer: offer(EXPLORER_ID) };
+  const returns = {
+    S: offer(RETURNS_VARIANTS.S, RETURNS_PRODUCT_ID, "S"),
+    M: offer(RETURNS_VARIANTS.M, RETURNS_PRODUCT_ID, "M"),
+    XL: offer(RETURNS_VARIANTS.XL, RETURNS_PRODUCT_ID, "XL"),
+  };
+  return { extra: offer(EXTRA_KG_ID), explorer: offer(EXPLORER_ID, EXPLORER_PRODUCT_ID, "Gigante"), returns };
 }

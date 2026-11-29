@@ -22,6 +22,9 @@ const BUILD_DATE = process.env.NEXT_PUBLIC_BUILD_DATE
 const PATHS = [
   "",
   "/products",
+  "/kilomystery-box",
+  "/amazon-returns-box",
+  "/explorer-box",
   "/how-it-works",
   "/about",
   "/contact",

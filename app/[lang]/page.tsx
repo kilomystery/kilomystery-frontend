@@ -6,7 +6,6 @@ import { Lang, normalizeLang } from "@/i18n/lang";
 import Footer from "../components/Footer";
 import PremiumHomeIntro, { PremiumHomeHeader } from "../components/home/PremiumHomeIntro";
 import { CompareExperiences, HomeExperiences } from "@/app/components/experiences/ExperienceSections";
-import { returnsPreview } from "@/app/components/returns/copy";
 import MysteryShowroom from "../components/home/MysteryShowroom";
 import styles from "../components/home/home.module.css";
 import ContactForm from "../components/ContactForm";
@@ -563,9 +562,9 @@ export default async function HomePage({
       <PremiumHomeHeader lang={lang} />
       <main>
       <PremiumHomeIntro lang={lang} />
-      {returnsPreview() && <HomeExperiences lang={lang} />}
+      <HomeExperiences lang={lang} />
       <MysteryShowroom lang={lang} />
-      {returnsPreview() && <CompareExperiences lang={lang} />}
+      <CompareExperiences lang={lang} />
       <p className={styles.originNote}>{t.heroAsteriskNote}</p>
       <div className={`container space-y-16 py-10 ${styles.lower}`}>
         <HowItWorksScroll lang={lang} />

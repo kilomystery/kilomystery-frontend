@@ -192,3 +192,16 @@
   .journey { --box-track:0px; }
   .journey > .stageFigure { position:static; }
 }
+
+.newBadge { display:inline-block; margin-left:.55rem; padding:.13rem .38rem; color:#201b12; background:var(--km2-lime); border-radius:.23rem; font-size:.63rem; font-weight:800; letter-spacing:.07em; vertical-align:middle; }
+.productTitle h2 { margin:.55rem 0 .85rem; font-weight:850; letter-spacing:-.059em; line-height:1; font-size:clamp(2rem,4.5vw,4.5rem); }
+.product[data-presentation="compact"] { padding-block:clamp(2rem,5vw,4rem); }
+.shopAnchor { position:absolute; width:0; height:0; scroll-margin-top:7rem; }
+.catalogStage .stage { aspect-ratio:1.57; border:0; border-radius:0; }
+.catalogStage .stageFigure figcaption { display:none; }
+.catalogStage .stagePhoto { transition:none; }
+.catalogNote { margin-top:.6rem; color:var(--km2-soft); font-size:.75rem; }
+.catalogStage .stageButton { min-height:40px; font-size:.74rem; }
+.purchase [type="submit"]:disabled { opacity:.52; cursor:not-allowed; translate:none; }
+.conditions a { text-decoration:underline; text-underline-offset:.18em; }
+.galleryActions button:disabled { opacity:.54; cursor:not-allowed; }

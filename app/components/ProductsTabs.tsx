@@ -1,5 +1,3 @@
-"use client";
-
 import MysteryShowroom from "./home/MysteryShowroom";
 import { normalizeLang } from "@/i18n/lang";
 

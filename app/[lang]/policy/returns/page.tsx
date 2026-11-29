@@ -12,7 +12,7 @@ const SUPPORT_EMAIL = "sales@kilomystery.com";
 const RETURNS_COPY = {
   it: {
     title: "Resi, diritto di recesso e garanzia legale",
-    subtitle: "Per gli acquisti online di KiloMystery Box ed Explorer Box.",
+    subtitle: "Per gli acquisti online di KiloMystery Box, Amazon Returns Box ed Explorer Edition.",
     withdrawal: "Diritto di recesso",
     scope: "Se acquisti come consumatore, puoi comunicare il recesso entro 14 giorni da quando tu o una persona da te indicata, diversa dal vettore, ricevete il prodotto. Se più beni dello stesso ordine sono consegnati separatamente, il termine decorre dalla ricezione dell’ultimo. Non devi motivare il recesso.",
     notice: "Invia una dichiarazione esplicita a sales@kilomystery.com. Puoi usare il modulo tipo qui sotto oppure scrivere con parole tue. Il numero d’ordine aiuta a individuare l’acquisto.",
@@ -28,7 +28,7 @@ const RETURNS_COPY = {
   },
   en: {
     title: "Returns, withdrawal and legal guarantee",
-    subtitle: "For online purchases of KiloMystery Box and Explorer Box.",
+    subtitle: "For online purchases of KiloMystery Box, Amazon Returns Box and Explorer Edition.",
     withdrawal: "Right of withdrawal",
     scope: "Consumers may give notice of withdrawal within 14 days of receiving the goods or of a person designated by them, other than the carrier, receiving them. For several goods from one order delivered separately, the period starts when the last item is received. You do not need to give a reason.",
     notice: "Send a clear statement to sales@kilomystery.com. You can use the form below or write in your own words. Your order number helps us locate the purchase.",
@@ -44,7 +44,7 @@ const RETURNS_COPY = {
   },
   es: {
     title: "Devoluciones, desistimiento y garantía legal",
-    subtitle: "Para compras online de KiloMystery Box y Explorer Box.",
+    subtitle: "Para compras online de KiloMystery Box, Amazon Returns Box y Explorer Edition.",
     withdrawal: "Derecho de desistimiento",
     scope: "Si compras como consumidor, puedes comunicar el desistimiento en los 14 días siguientes a la recepción por ti o por una persona que designes distinta del transportista. Si recibes varios bienes del mismo pedido por separado, el plazo empieza con el último. No debes indicar el motivo.",
     notice: "Envía una declaración inequívoca a sales@kilomystery.com. Puedes usar el formulario de abajo o escribir con tus propias palabras. El número de pedido ayuda a localizar la compra.",
@@ -60,7 +60,7 @@ const RETURNS_COPY = {
   },
   fr: {
     title: "Retours, rétractation et garantie légale",
-    subtitle: "Pour les achats en ligne de KiloMystery Box et Explorer Box.",
+    subtitle: "Pour les achats en ligne de KiloMystery Box, Amazon Returns Box et Explorer Edition.",
     withdrawal: "Droit de rétractation",
     scope: "En tant que consommateur, vous pouvez notifier votre rétractation sous 14 jours à compter de la réception des biens par vous-même ou par un tiers désigné, autre que le transporteur. Pour une même commande livrée séparément, le délai court à partir de la réception du dernier bien. Aucun motif n’est requis.",
     notice: "Adressez une déclaration sans ambiguïté à sales@kilomystery.com. Vous pouvez utiliser le formulaire ci-dessous ou rédiger votre propre message. Le numéro de commande facilite l’identification de l’achat.",
@@ -76,7 +76,7 @@ const RETURNS_COPY = {
   },
   de: {
     title: "Rückgabe, Widerruf und gesetzliche Gewährleistung",
-    subtitle: "Für Onlinekäufe von KiloMystery Box und Explorer Box.",
+    subtitle: "Für Onlinekäufe von KiloMystery Box, Amazon Returns Box und Explorer Edition.",
     withdrawal: "Widerrufsrecht",
     scope: "Als Verbraucher können Sie innerhalb von 14 Tagen nach Erhalt durch Sie oder einen von Ihnen benannten Dritten, der nicht Beförderer ist, den Widerruf erklären. Bei getrennt gelieferten Waren einer Bestellung beginnt die Frist mit Erhalt der letzten Ware. Eine Begründung ist nicht nötig.",
     notice: "Senden Sie eine eindeutige Erklärung an sales@kilomystery.com. Verwenden Sie das folgende Muster oder formulieren Sie selbst. Die Bestellnummer erleichtert die Zuordnung.",

@@ -1,10 +1,10 @@
-import { COMMERCIAL_BOX_IDS, EXTRA_KG_ID, isRetiredVariant } from "@/app/config/shopifyProducts";
+import { COMMERCIAL_BOX_IDS, EXTRA_KG_ID, PER_BOX_IDS, POSTAL_BOX_IDS, isRetiredVariant } from "@/app/config/shopifyProducts";
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 
 const STOREFRONT_DOMAIN = process.env.SHOPIFY_STORE_DOMAIN;
 const STOREFRONT_TOKEN = process.env.SHOPIFY_STOREFRONT_TOKEN;
-const API_VERSION = process.env.SHOPIFY_API_VERSION || "2024-01";
+const API_VERSION = process.env.SHOPIFY_API_VERSION || "2026-10";
 
 const LOCALE_MAP: Record<string, string> = {
   it: "it",
@@ -113,8 +113,8 @@ export async function POST(req: NextRequest) {
     const items: IncomingItem[] = itemsRaw
       .map((i: any) => {
         const shopifyId = i?.shopifyId;
-        const qty = Number(i?.qty ?? 1) || 1;
-        const weightKg = Number(i?.weightKg ?? i?.kg ?? 0) || 0;
+        const qty = Number(i?.qty ?? 1);
+        const weightKg = PER_BOX_IDS.has(String(shopifyId)) ? 0 : Number(i?.weightKg ?? i?.kg ?? 0) || 0;
         const tier = typeof i?.tier === "string" ? i.tier : undefined;
 
         return {
@@ -125,10 +125,10 @@ export async function POST(req: NextRequest) {
         } as IncomingItem;
       })
       .filter((i: IncomingItem) => {
-        return !!i.shopifyId && Number(i.qty || 0) >= 1;
+        return !!i.shopifyId && Number.isInteger(i.qty) && Number(i.qty) >= 1;
       });
 
-    if (items.length === 0) {
+    if (items.length !== itemsRaw.length) {
       return NextResponse.json(
         {
           error: "All items invalid (missing shopifyId/qty)",
@@ -143,12 +143,12 @@ export async function POST(req: NextRequest) {
     }
 
     if (items.some(item => String(item.shopifyId) === EXTRA_KG_ID) &&
-        !items.some(item => COMMERCIAL_BOX_IDS.has(String(item.shopifyId)))) {
-      return NextResponse.json({ error: "L’extra richiede una box nel carrello.", code: "EXTRA_REQUIRES_BOX" }, { status: 400 });
+        !items.some(item => POSTAL_BOX_IDS.has(String(item.shopifyId)))) {
+      return NextResponse.json({ error: "L’extra richiede una KiloMystery Box nel carrello.", code: "EXTRA_REQUIRES_BOX" }, { status: 400 });
     }
 
     const totalKg =
-      typeof clientTotalKg === "number" && !Number.isNaN(clientTotalKg)
+      !items.some(item=>PER_BOX_IDS.has(String(item.shopifyId))) && typeof clientTotalKg === "number" && Number.isFinite(clientTotalKg)
         ? clientTotalKg
         : items.reduce((sum: number, i: IncomingItem) => {
             const w = Number(i.weightKg || 0);
@@ -263,6 +263,7 @@ export async function POST(req: NextRequest) {
             field
             message
           }
+          warnings { code }
         }
       }
     `;
@@ -306,6 +307,13 @@ export async function POST(req: NextRequest) {
         },
         { status: 500 }
       );
+    }
+
+    const warnings = data?.data?.cartCreate?.warnings ?? [];
+    if (warnings.some((warning: {code:string})=>[
+      "MERCHANDISE_NOT_ENOUGH_STOCK","MERCHANDISE_OUT_OF_STOCK","PRODUCT_UNAVAILABLE_IN_BUYER_LOCATION",
+    ].includes(warning.code))) {
+      return NextResponse.json({code:"CART_AVAILABILITY_CHANGED"},{status:409});
     }
 
     if (!cart?.checkoutUrl) {

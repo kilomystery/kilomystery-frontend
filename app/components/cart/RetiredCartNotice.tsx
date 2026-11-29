@@ -5,11 +5,11 @@ import { normalizeLang, type Lang } from "@/i18n/lang";
 import { useCart } from "./CartProvider";
 
 const copy: Record<Lang, { notice: string; catalog: string; dismiss: string }> = {
-  it: { notice: "Il formato Standard è stato sostituito. Abbiamo rimosso dal carrello gli articoli Standard che non sono più in vendita su questo sito. Puoi scegliere una KiloMystery Box dal nuovo catalogo.", catalog: "Vai al catalogo", dismiss: "Chiudi avviso" },
-  en: { notice: "The Standard format has been replaced. We removed the Standard items that are no longer sold on this site. You can choose a KiloMystery Box from the new catalog.", catalog: "Shop boxes", dismiss: "Dismiss notice" },
-  es: { notice: "El formato Standard se ha sustituido. Hemos retirado del carrito los artículos Standard que ya no se venden en este sitio. Puedes elegir una KiloMystery Box del nuevo catálogo.", catalog: "Ver catálogo", dismiss: "Cerrar aviso" },
-  fr: { notice: "Le format Standard a été remplacé. Nous avons retiré du panier les articles Standard qui ne sont plus vendus sur ce site. Vous pouvez choisir une KiloMystery Box dans le nouveau catalogue.", catalog: "Voir le catalogue", dismiss: "Fermer le message" },
-  de: { notice: "Das Standard-Format wurde ersetzt. Wir haben die Standard-Artikel aus dem Warenkorb entfernt, die auf dieser Website nicht mehr verkauft werden. Sie können eine KiloMystery Box aus dem neuen Sortiment wählen.", catalog: "Zum Katalog", dismiss: "Hinweis schließen" },
+  it: { notice: "Abbiamo rimosso dal carrello gli articoli di un formato che non è più in vendita. Puoi scegliere dal catalogo aggiornato.", catalog: "Vai al catalogo", dismiss: "Chiudi avviso" },
+  en: { notice: "We removed items in a format that is no longer sold. You can choose from the updated catalog.", catalog: "Shop boxes", dismiss: "Dismiss notice" },
+  es: { notice: "Hemos retirado del carrito los artículos de un formato que ya no se vende. Puedes elegir en el catálogo actualizado.", catalog: "Ver catálogo", dismiss: "Cerrar aviso" },
+  fr: { notice: "Nous avons retiré les articles d’un format qui n’est plus vendu. Vous pouvez choisir dans le catalogue actualisé.", catalog: "Voir le catalogue", dismiss: "Fermer le message" },
+  de: { notice: "Wir haben Artikel eines nicht mehr erhältlichen Formats entfernt. Du kannst im aktuellen Sortiment eine Box auswählen.", catalog: "Zum Katalog", dismiss: "Hinweis schließen" },
 };
 
 export function RetiredCartNotice({ lang, onCatalogClick }: { lang: string; onCatalogClick?: () => void }) {

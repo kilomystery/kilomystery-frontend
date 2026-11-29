@@ -17,13 +17,13 @@ const FAQ_COPY: Record<Lang, { title: string; items: QA[] }> = {
         q: "Cos’è una mystery box?",
         a: (
           <>
-            Una <b>mystery box</b> è una scatola sorpresa: scegli il peso (1–10 kg) e ricevi un mix di prodotti non
+            Una <b>mystery box</b> è una scatola sorpresa: scegli il formato della linea e ricevi un assortimento non
             rivelati in anticipo. Se vuoi vedere tutte le opzioni, vai alla pagina{" "}
             <Link className="underline" href="/it/products">Prodotti</Link>.
           </>
         ),
         aText:
-          "Una mystery box è una scatola sorpresa: scegli peso (1–10 kg) e ricevi un mix di prodotti non rivelati in anticipo. Opzioni su /it/products.",
+          "Una mystery box è una scatola sorpresa: scegli il formato della linea e ricevi un assortimento non rivelati in anticipo. Opzioni su /it/products.",
       },
       {
         q: "Cosa c’è dentro le mystery box?",
@@ -80,13 +80,13 @@ const FAQ_COPY: Record<Lang, { title: string; items: QA[] }> = {
         q: "What is a mystery box?",
         a: (
           <>
-            A <b>mystery box</b> is a surprise box: choose the weight (1–10 kg), and receive a mixed selection of items
+            A <b>mystery box</b> is a surprise box: choose your format and receive a selection of items
             revealed only when you unbox. See options on{" "}
             <Link className="underline" href="/en/products">Products</Link>.
           </>
         ),
         aText:
-          "A mystery box is a surprise box: choose weight (1–10 kg) and receive items revealed at unboxing. Options on /en/products.",
+          "A mystery box is a surprise box: choose your format and receive items revealed at unboxing. Options on /en/products.",
       },
       {
         q: "What’s inside the boxes?",
@@ -143,12 +143,12 @@ const FAQ_COPY: Record<Lang, { title: string; items: QA[] }> = {
         q: "¿Qué es una mystery box?",
         a: (
           <>
-            Una caja sorpresa: eliges peso (1–10 kg). Más
+            Una caja sorpresa: eliges el formato de la línea. Más
             info en <Link className="underline" href="/es/products">Productos</Link>.
           </>
         ),
         aText:
-          "Caja sorpresa: eliges peso (1–10 kg). Más info en /es/products.",
+          "Caja sorpresa: eliges el formato de la línea. Más info en /es/products.",
       },
       {
         q: "¿Qué contiene?",
@@ -171,12 +171,12 @@ const FAQ_COPY: Record<Lang, { title: string; items: QA[] }> = {
         q: "Qu’est-ce qu’une mystery box ?",
         a: (
           <>
-            Une boîte surprise : choisis le poids (1–10 kg).
+            Une boîte surprise : choisis le format de la gamme.
             Voir <Link className="underline" href="/fr/products">Produits</Link>.
           </>
         ),
         aText:
-          "Boîte surprise : poids (1–10 kg) et gamme . Voir /fr/products.",
+          "Boîte surprise : choisis le format de la gamme. Voir /fr/products.",
       },
       {
         q: "Que contient-elle ?",
@@ -199,12 +199,12 @@ const FAQ_COPY: Record<Lang, { title: string; items: QA[] }> = {
         q: "Was ist eine Mystery Box?",
         a: (
           <>
-            Eine Überraschungsbox: Gewicht (1–10 kg). Mehr auf{" "}
+            Eine Überraschungsbox: Wähle das Format deiner Produktlinie. Mehr auf{" "}
             <Link className="underline" href="/de/products">Produkte</Link>.
           </>
         ),
         aText:
-          "Überraschungsbox: Gewicht (1–10 kg). Mehr auf /de/products.",
+          "Überraschungsbox: Wähle das Format deiner Produktlinie. Mehr auf /de/products.",
       },
       {
         q: "Was ist drin?",

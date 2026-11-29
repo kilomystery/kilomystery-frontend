@@ -99,7 +99,7 @@ const TERMS_COPY: Record<Lang, Copy> = {
 
     mysteryTitle: "Natura “mystery” delle box",
     mysteryText:
-      "Le KiloMystery Box sono box a contenuto non predeterminato. Non garantiamo specifici brand, modelli o categorie salvo esplicita indicazione nella pagina prodotto. Eventuali immagini sono indicative. Restano salvi i diritti del consumatore (recesso, garanzia legale e tutele per non conformità).",
+      "KiloMystery Box, Amazon Returns Box ed Explorer Edition hanno un contenuto non predeterminato. Non garantiamo specifici brand, modelli o categorie salvo esplicita indicazione nella pagina prodotto. Eventuali immagini sono indicative. Restano salvi i diritti del consumatore (recesso, garanzia legale e tutele per non conformità).",
 
     withdrawalTitle: "Recesso, resi e rimborsi",
     withdrawalText: RETURNS_SUMMARY.it,
@@ -165,7 +165,7 @@ const TERMS_COPY: Record<Lang, Copy> = {
 
     mysteryTitle: "“Mystery” nature of the boxes",
     mysteryText:
-      "KiloMystery Boxes have non-predetermined contents. We do not guarantee specific brands, models or categories unless explicitly stated on the product page. Images are for illustration purposes. Consumer rights (withdrawal, legal warranty, non-conformity protections) remain unaffected.",
+      "The contents of KiloMystery Box, Amazon Returns Box and Explorer Edition vary. We do not guarantee specific brands, models or categories unless explicitly stated on the product page. Images are for illustration purposes. Consumer rights (withdrawal, legal warranty, non-conformity protections) remain unaffected.",
 
     withdrawalTitle: "Withdrawal, returns & refunds",
     withdrawalText: RETURNS_SUMMARY.en,
@@ -231,7 +231,7 @@ const TERMS_COPY: Record<Lang, Copy> = {
 
     mysteryTitle: "Naturaleza “mystery”",
     mysteryText:
-      "Las KiloMystery Boxes tienen contenido no predeterminado. No garantizamos marcas/modelos/categorías concretas salvo indicación expresa en la página del producto. Las imágenes son orientativas. No se ven afectados los derechos del consumidor (desistimiento, garantía legal y protección por no conformidad).",
+      "El contenido de KiloMystery Box, Amazon Returns Box y Explorer Edition es variable. No garantizamos marcas/modelos/categorías concretas salvo indicación expresa en la página del producto. Las imágenes son orientativas. No se ven afectados los derechos del consumidor (desistimiento, garantía legal y protección por no conformidad).",
 
     withdrawalTitle: "Desistimiento, devoluciones y reembolsos",
     withdrawalText: RETURNS_SUMMARY.es,
@@ -297,7 +297,7 @@ const TERMS_COPY: Record<Lang, Copy> = {
 
     mysteryTitle: "Nature « mystery »",
     mysteryText:
-      "Les KiloMystery Boxes ont un contenu non prédéterminé. Nous ne garantissons pas de marques/modèles/catégories spécifiques sauf mention explicite sur la page produit. Les images sont illustratives. Les droits du consommateur (rétractation, garantie légale, non-conformité) restent applicables.",
+      "Le contenu des KiloMystery Box, Amazon Returns Box et Explorer Edition est variable. Nous ne garantissons pas de marques/modèles/catégories spécifiques sauf mention explicite sur la page produit. Les images sont illustratives. Les droits du consommateur (rétractation, garantie légale, non-conformité) restent applicables.",
 
     withdrawalTitle: "Rétractation, retours et remboursements",
     withdrawalText: RETURNS_SUMMARY.fr,
@@ -363,7 +363,7 @@ const TERMS_COPY: Record<Lang, Copy> = {
 
     mysteryTitle: "„Mystery“-Charakter der Boxen",
     mysteryText:
-      "KiloMystery Boxen haben nicht vorab festgelegte Inhalte. Wir garantieren keine bestimmten Marken/Modelle/Kategorien, sofern dies nicht ausdrücklich auf der Produktseite angegeben ist. Bilder dienen der Veranschaulichung. Verbraucherrechte (Widerruf, gesetzliche Gewährleistung, Nichtkonformität) bleiben unberührt.",
+      "Bei KiloMystery Box, Amazon Returns Box und Explorer Edition variiert der Inhalt. Wir garantieren keine bestimmten Marken/Modelle/Kategorien, sofern dies nicht ausdrücklich auf der Produktseite angegeben ist. Bilder dienen der Veranschaulichung. Verbraucherrechte (Widerruf, gesetzliche Gewährleistung, Nichtkonformität) bleiben unberührt.",
 
     withdrawalTitle: "Widerruf, Rückgabe und Erstattung",
     withdrawalText: RETURNS_SUMMARY.de,

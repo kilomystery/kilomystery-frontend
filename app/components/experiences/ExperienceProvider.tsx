@@ -2,9 +2,9 @@
 
 import { createContext, useContext } from "react";
 
-const PreviewContext = createContext(false);
-export const useExperiencePreview = () => useContext(PreviewContext);
+const CommercialStorefrontContext = createContext(false);
+export const useCommercialStorefront = () => useContext(CommercialStorefrontContext);
 
 export function ExperienceProvider({ enabled, children }: { enabled:boolean; children:React.ReactNode }) {
-  return <PreviewContext.Provider value={enabled}>{children}</PreviewContext.Provider>;
+  return <CommercialStorefrontContext.Provider value={enabled}>{children}</CommercialStorefrontContext.Provider>;
 }

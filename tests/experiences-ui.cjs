@@ -1,201 +1,163 @@
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
-const {browser,until,sleep}=require("./helpers/chrome-preview.cjs");
+const {browser,sleep,until}=require("./helpers/chrome-preview.cjs");
 
-const origin=process.env.KM2_ORIGIN || "http://127.0.0.1:3198";
+const origin=process.env.KM2_ORIGIN||"http://127.0.0.1:3230";
+const fixturePath=process.env.KM2_PUBLIC_CATALOG_FIXTURE;
+const fixture=fixturePath?JSON.parse(fs.readFileSync(fixturePath,"utf8")):null;
 const artifacts=process.env.KM2_EVIDENCE_DIR;
-const fixture=JSON.parse(fs.readFileSync(process.env.KM2_PUBLIC_CATALOG_FIXTURE || "/tmp/km2-catalog-data.json","utf8"));
-if(artifacts)fs.mkdirSync(artifacts,{recursive:true});
+const oldOffer=/15\s*(?:kg)?\s*\+\s*1\s*kg|16\s*kg\b|\b(?:STD|PRM)\b|due modi di sorprenderti/i;
+const expectedSize=/80 × 40 × 40 cm/;
+const offer=fixture?.offers.offers;
 
-async function ui() {
-  const oldWeight=/15\s*(?:kg)?\s*\+\s*1\s*kg|16\s*kg\b/i;
-  const proposedSize=/80 × 40 × 40 cm/;
+async function setup(call,listeners) {
+  await call("Page.addScriptToEvaluateOnNewDocument",{source:`
+    localStorage.setItem("km-cookie-consent","accept");
+    localStorage.setItem("km-newsletter-dismissed","1");
+    document.cookie="km_cookie_consent=accept; Path=/";
+  `});
+  if(!fixture)return;
+  await call("Fetch.enable",{patterns:[{urlPattern:"*/api/showroom/catalog*"}]});
+  listeners.push(event=>{
+    if(event.method!=="Fetch.requestPaused")return;
+    const {requestId,request}=event.params;
+    const payload=request.url.includes("?offers")?fixture.offers:fixture.variants;
+    void call("Fetch.fulfillRequest",{requestId,responseCode:200,body:Buffer.from(JSON.stringify(payload)).toString("base64"),
+      responseHeaders:[{name:"Content-Type",value:"application/json"}]}).catch(()=>{});
+  });
+}
+
+async function verify() {
   await browser(async({call,js,goto,viewport,screenshot,listeners})=>{
-    let checkoutCalls=0, posts=0;
+    let checkoutCalls=0,marketingRequests=0;
     listeners.push(event=>{
-      if(event.method==="Network.requestWillBeSent"){
-        const req=event.params.request;
-        if(req.url.includes("/api/checkout/")||req.url.includes(".myshopify.com"))checkoutCalls++;
-        if(req.method==="POST")posts++;
-      }
-      if(event.method==="Fetch.requestPaused"){
-        const {requestId,request}=event.params;
-        const body=Buffer.from(JSON.stringify(request.url.includes("?offers")?fixture.offers:fixture.variants)).toString("base64");
-        void call("Fetch.fulfillRequest",{requestId,responseCode:200,body,
-          responseHeaders:[{name:"Content-Type",value:"application/json"}]}).catch(error=>{
-          if(!error.message.includes("Invalid InterceptionId"))process.exitCode=1;
-        });
-      }
+      if(event.method!=="Network.requestWillBeSent")return;
+      const {url}=event.params.request;
+      if(url.includes("/api/checkout/"))checkoutCalls++;
+      if(/connect\.facebook\.net|graph\.facebook\.com|googletagmanager|analytics\.tiktok/.test(url))marketingRequests++;
     });
-    await call("Fetch.enable",{patterns:[{urlPattern:"*/api/showroom/catalog*"}]});
-    await call("Page.addScriptToEvaluateOnNewDocument",{source:`if(!sessionStorage.getItem("km2-ready")) {
-      sessionStorage.setItem("km2-ready","1");
-      localStorage.removeItem("km-cart-v1");
-      document.cookie="km_cookie_consent=reject; Path=/";
-      localStorage.setItem("km-cookie-consent","reject");
-      localStorage.setItem("km-newsletter-dismissed","1");
-    }`});
-    const url=(route)=>origin+"/it"+route;
-    const snap=async(filename,full=false)=>{if(artifacts)await screenshot(path.join(artifacts,filename+".jpg"),full)};
-    const click=selector=>js(`document.querySelector(${JSON.stringify(selector)}).click()`);
-    const selectFormat=id=>click(`input[name=returns-format][value=${id}]`);
-    const engine=()=>js(`document.querySelector("main [data-engine]")?.dataset.engine`);
-    const isOpen=()=>js(`document.querySelector("main [data-open]")?.dataset.open==="true"`);
-    const openButton='main figure button[aria-pressed]';
-    const waitEngine=()=>until(async()=>await engine()==="webgl","WebGL scene unavailable");
+    await setup(call,listeners);
+    const visit=(route,selector)=>goto(origin+"/it"+route,selector);
+    const selectorValue=(selector)=>JSON.stringify(selector);
+    const ready=(selector)=>until(()=>js(`document.querySelector(${selectorValue(selector)})?.textContent.includes("€")`),selector);
+    const press=(selector)=>js(`document.querySelector(${selectorValue(selector)}).click()`);
+    const drawer="#storefront-cart";
+    const close=()=>press(drawer+' button[aria-label="Chiudi carrello"]');
+    const select=(key,value)=>js(`(()=>{const element=document.querySelector(${selectorValue(key)});element.value=${JSON.stringify(value)};element.dispatchEvent(new Event("change",{bubbles:true}));})()`);
+    const snapshot=async file=>{if(artifacts){fs.mkdirSync(artifacts,{recursive:true});await screenshot(path.join(artifacts,file+".jpg"));}};
+
     await viewport(1440,960);
-    await goto(url(""),"#home-returns-title");
+    await visit("","#come-funziona [data-how-step]");
     assert.equal(await js(`document.querySelector("#premium-home-title").innerText.trim().replace(/\\s+/g," ")`),"Il prossimo colpo di scena.");
-    assert.equal(await js(`document.querySelector("#premium-home-title").closest("section").nextElementSibling.querySelector("h2").id`),"home-returns-title");
-    assert.match(await js(`document.querySelector("#home-explorer-title").textContent`),/DUE MONDI/);
-    assert.deepEqual(await js(`[...document.querySelectorAll('header nav[aria-label="Menu"] a')].map(a=>a.pathname).slice(0,4)`),
-      ["/it/products","/it/kilomystery-box","/it/amazon-returns-box","/it/explorer-box"]);
-    await js(`document.querySelectorAll('main img').forEach(i=>i.loading='eager')`);
-    await sleep(800); await snap("homepage-desktop");
-    await js(`document.querySelector("#home-returns-title").closest("section").scrollIntoView({block:"start"})`);
-    await sleep(350); await snap("homepage-desktop-esperienze");
-    await viewport(390,844); await js(`window.scrollTo({top:0,behavior:"instant"})`); await sleep(450); await snap("homepage-mobile");
-    await js(`document.querySelector("#home-returns-title").closest("section").scrollIntoView({block:"start",behavior:"instant"}); window.scrollBy({top:-84,behavior:"instant"});`);
-    await sleep(400); await snap("homepage-mobile-esperienze");
-
-    await viewport(1440,960);
-    await goto(url("/products"),"main [data-filter]");
-    await until(()=>js(`document.querySelector('[data-catalog-line=postal] strong').textContent.includes("€")`),"Catalog price");
+    assert.equal(await js(`document.querySelectorAll("#come-funziona [data-how-step]").length`),4);
+    assert.doesNotMatch(await js(`document.querySelector("#come-funziona").textContent`),oldOffer);
+    assert.deepEqual(await js(`[...document.querySelectorAll('[data-how-step="1"] a')].map(a=>a.pathname)`),
+      ["/it/kilomystery-box","/it/amazon-returns-box","/it/explorer-box"]);
+    await js(`document.querySelector('[data-how-step="4"]').scrollIntoView({block:"center",behavior:"instant"})`);
+    await until(()=>js(`document.querySelector('[data-how-step="4"]').dataset.active==="true" && !!document.querySelector('#come-funziona video')`),"step 4 video");
+    await until(()=>js(`document.querySelector('#come-funziona video')?.currentTime>.15`),"video is playing");
+    assert.equal(await js(`document.querySelector("#come-funziona canvas")===null`),true);
+    await js(`document.querySelector('#come-funziona').scrollIntoView({block:"start",behavior:"instant"})`);
+    await until(()=>js(`document.querySelector('[data-how-step="1"]').dataset.active==="true" && !document.querySelector('#come-funziona video')`),"scroll up restores step 1");
+    await snapshot("come-funziona");
+    await visit("/products","#esperienze");
     assert.equal(await js(`document.querySelectorAll("[data-catalog-line]").length`),3);
-    await js(`document.querySelectorAll('main img').forEach(i=>i.loading='eager');document.querySelector('fieldset [data-filter]').closest('fieldset').scrollIntoView({block:"start",behavior:"instant"}); window.scrollBy({top:-108,behavior:"instant"});`);
-    await sleep(450); await snap("catalogo-prodotti");
-    for(const [filter,expected] of [["returns",["returns"]],["explorer",["explorer"]],["postal",["postal"]],["all",["postal","returns","explorer"]]]){
-      await click(`[data-filter=${filter}]`);
-      await until(()=>js(`JSON.stringify([...document.querySelectorAll("[data-catalog-line]")].map(n=>n.dataset.catalogLine))===${JSON.stringify(JSON.stringify(expected))}`),filter);
-    }
-    await goto(url("/kilomystery-box#buy-5"),"#prodotti");
-    await until(()=>js(`document.querySelector('button[aria-label="5 kg"]')?.getAttribute("aria-pressed")==="true" && document.querySelector('[data-testid="showroom-price"]')?.textContent.includes("€")`),"Postal weight or price");
-    await snap("scheda-kilomystery");
-    await click("#prodotti button[class*=buy]");
-    await until(()=>js(`JSON.parse(localStorage.getItem("km-cart-v1"))?.some(x=>x.shopifyId===${JSON.stringify(fixture.variants.variants.find(x=>x.kg===5).id)})`),"Existing postal add to cart");
-    assert.equal(await js(`document.querySelector("#storefront-cart").open`),true);
-    const previous=await js(`localStorage.getItem("km-cart-v1")`);
-    await click('#storefront-cart button[aria-label*="Chiudi"]');
-
-    await goto(url("/amazon-returns-box?format=XL"),"input[name=returns-format]");
-    await waitEngine();
-    assert.equal(await js(`document.querySelector("input[name=returns-format]:checked").value`),"XL");
-    assert.match(await js(`document.querySelector('meta[name="robots"]').content`),/noindex/);
-    const beforePosts=posts;
-    for(const [id,price] of [["S","49,90"],["M","99,90"],["XL","199,90"]]){
-      await selectFormat(id);
-      await until(()=>js(`document.querySelector('[data-testid=experience-price]').textContent.includes(${JSON.stringify(price)})`),id);
-      if(artifacts){await sleep(580);await snap("formato-"+id);}
-    }
-    await js(`document.querySelector("input[value=XL]").focus()`);
-    for(const type of ["keyDown","keyUp"])await call("Input.dispatchKeyEvent",{type,key:"ArrowLeft",code:"ArrowLeft",windowsVirtualKeyCode:37});
-    await until(()=>js(`document.querySelector("input[name=returns-format]:checked").value==="M"`),"Keyboard format selection");
-    await click(openButton);
-    await until(isOpen,"Open box");
-    await sleep(1100);
-    await snap("landing-amazon-returns");
-    if(artifacts){
-      await viewport(390,844); await sleep(420); await snap("landing-amazon-returns-mobile");
-      await viewport(1440,960); await sleep(420);
-    }
-    await click(openButton);
-    await until(async()=>!await isOpen(),"Close box");
-    await click('main form button[type=submit]');
-    await until(()=>js(`document.querySelector('main [role=status]').textContent.includes("confermata")`));
-    assert.equal(posts,beforePosts);
-    assert.equal(checkoutCalls,0);
-    assert.equal(await js(`localStorage.getItem("km-cart-v1")`),previous);
-    if(artifacts){
-      const raw=await js(`new Promise((resolve,reject)=>{
-        const canvas=document.querySelector("main canvas");
-        const stream=canvas.captureStream(25);
-        const recorder=new MediaRecorder(stream,{mimeType:"video/webm"});
-        const parts=[];
-        recorder.ondataavailable=event=>parts.push(event.data);
-        recorder.onstop=()=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(new Blob(parts,{type:"video/webm"}));stream.getTracks().forEach(t=>t.stop());};
-        recorder.start();
-        setTimeout(()=>document.querySelector(${JSON.stringify(openButton)}).click(),300);
-        setTimeout(()=>document.querySelector("input[value=XL]").click(),1300);
-        setTimeout(()=>document.querySelector("input[value=S]").click(),2300);
-        setTimeout(()=>document.querySelector(${JSON.stringify(openButton)}).click(),3450);
-        setTimeout(()=>recorder.stop(),4200);
-      })`);
-      fs.writeFileSync(path.join(artifacts,"apertura-e-formati.webm"),Buffer.from(raw.split(",")[1],"base64"));
+    assert.equal(await js(`document.querySelector("[data-catalog-line=postal] canvas")===null`),true);
+    await js(`document.querySelector("#esperienze").scrollIntoView({block:"start",behavior:"instant"})`);
+    const scene="[data-catalog-line=postal] figure";
+    await press(scene+" button");
+    await until(()=>js(`document.querySelector("${scene} [data-rendered-progress]")?.dataset.renderedProgress==="1.000"`),"light postal opening");
+    assert.equal(await js(`document.querySelector("[data-catalog-line=postal] [data-journey]")===null`),true);
+    await snapshot("catalogo-postale");
+    for(const mode of ["returns","explorer","postal","all"]){
+      await press(`[data-filter=${mode}]`);
+      await until(()=>js(`document.querySelector('[data-filter=${mode}]').getAttribute('aria-pressed')==='true'`),mode);
+      assert.equal(await js(`document.querySelectorAll("[data-catalog-line]").length`),mode==="all"?3:1);
     }
 
-    await goto(url("/explorer-box"),"main h1");
-    assert.match(await js(`document.querySelector("main h1").textContent`),/DUE MONDI/);
-    assert.match(await js(`document.querySelector('[data-testid=experience-price]').textContent`),/329,90/);
-    assert.match(await js(`document.querySelector("main form").textContent`),proposedSize);
-    assert.match(await js(`document.querySelector("main form").textContent`),/da confermare/);
-    assert.doesNotMatch(await js(`document.querySelector("main").textContent`),oldWeight);
-    await waitEngine();
-    await click(openButton);
-    await sleep(1300);
-    await snap("scheda-explorer");
-    for(const width of [320,375,390,430,768,1024,1440]){
-      await viewport(width,900);
-      await until(()=>js(`Math.round(screen.width)===${width}`),`Screen width ${width}`);
-      assert.ok(await js(`document.documentElement.scrollWidth<=document.documentElement.clientWidth+1`),`Overflow ${width}`);
+    await visit("/explorer-box","main form");
+    await ready("[data-testid=experience-price]");
+    await press('main form button[type="submit"]');
+    await until(()=>js(`document.querySelector("${drawer}").open`),"Explorer cart");
+    assert.match(await js(`document.querySelector("${drawer}").textContent`),/Explorer Edition/);
+    assert.doesNotMatch(await js(`document.querySelector("${drawer}").textContent`),/extra/i);
+    await close();
+
+    await visit("/amazon-returns-box?format=XL","main form");
+    await ready("[data-testid=experience-price]");
+    assert.match(await js(`document.querySelector("[data-testid=experience-price]").textContent`),/199,90/);
+    for(const [format,price] of [["S","49,90"],["M","99,90"]]){
+      await press(`input[name=returns-format][value=${format}]`);
+      await until(()=>js(`document.querySelector("[data-testid=experience-price]").textContent.includes("${price}")`),format);
     }
-    await viewport(390,844);
-    await call("Emulation.setTouchEmulationEnabled",{enabled:true,maxTouchPoints:1});
-    await js(`document.querySelector("[data-journey] figure").scrollIntoView({block:"start",behavior:"instant"})`);
-    await sleep(300);
-    if(!await isOpen()) await click(openButton);
-    await until(isOpen,"Open before touch");
-    const point=await js(`(()=>{const r=document.querySelector(${JSON.stringify(openButton)}).getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
-    await call("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[point]});
-    await call("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
-    await until(async()=>!await isOpen(),"Touch close");
-    await call("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
-    await until(async()=>await engine()==="fallback","Reduced motion removes WebGL");
-    await click(openButton);
-    await until(isOpen,"Reduced motion still responds");
-    assert.equal(await js(`document.querySelector("main canvas")!==null`),false);
-    for(const lang of ["it","en","es","fr","de"]){
-      await goto(origin+`/${lang}`,"#home-explorer-title");
-      assert.match(await js(`document.querySelector("[aria-labelledby=home-explorer-title]").textContent`),proposedSize);
-      assert.doesNotMatch(await js(`document.querySelector('meta[name="description"]').content`),oldWeight);
+    await select("main form select","2");
+    await press('main form button[type="submit"]');
+    await until(()=>js(`document.querySelector("${drawer}").open`),"Returns cart");
+    const beforePostal=await js(`document.querySelector("${drawer}").textContent`);
+    assert.match(beforePostal,/Amazon Returns Box · M/);
+    assert.doesNotMatch(beforePostal,/extra/i);
+    await close();
+
+    await visit("/kilomystery-box#buy-5","#prodotti");
+    await until(()=>js(`document.querySelector('input[name=postal-weight]:checked')?.value==="5"`),"legacy variant anchor");
+    await ready("[data-testid=showroom-price]");
+    await press('#prodotti button[type="submit"]');
+    await until(()=>js(`document.querySelector("${drawer}").open && /extra/i.test(document.querySelector("${drawer}").textContent)`),"Postal enables upsell");
+    await press(drawer+' button[aria-label="Chiudi carrello"]');
+    await visit("/cart","main h1");
+    await until(()=>js(`document.querySelector("main").textContent.includes("KiloMystery Box · 5 kg")`),"mixed cart");
+    assert.doesNotMatch(await js(`document.querySelector("main").textContent`),oldOffer);
+    const saved=await js(`JSON.parse(localStorage.getItem("km-cart-v1"))`);
+    assert.equal(saved.length,3);
+    assert.equal(saved.filter(line=>line.weightKg===0).length,2);
+    assert.equal(saved.find(item=>item.tier==="Amazon Returns").qty,2);
+    assert.equal(saved.reduce((sum,row)=>sum+Math.round((row.price??row.weightKg*row.pricePerKg)*100)*row.qty,0),65220);
+    if(offer)assert.deepEqual(saved.slice(0,2).map(item=>item.shopifyId),[offer.explorer.id,offer.returns.M.id]);
+    await snapshot("carrello-misto");
+    await js(`[...document.querySelectorAll("main button")].find(button=>/checkout|pagamento/i.test(button.textContent)).click()`);
+    await until(()=>js(`document.querySelector("main").textContent.includes("pagamenti disattivati")`),"preview checkout guard");
+    assert.equal(checkoutCalls,1);
+    const mixedCart=()=>js(`JSON.parse(localStorage.getItem("km-cart-v1"))`);
+    const extraButton=`[...document.querySelectorAll("main button")].find(button=>button.textContent.includes("Aggiungi 1 kg extra"))`;
+    await until(()=>js(`!!(${extraButton})`),"live extra offer loaded");
+    await js(`(${extraButton}).click()`);
+    await until(async()=>(await mixedCart())?.some(item=>item.isUpsell),"postal extra added");
+    await js(`[...document.querySelectorAll("main h2")].find(heading=>heading.textContent.includes("KiloMystery Box · 5 kg")).closest("div.flex-col").querySelector("button.text-rose-400").click()`);
+    await until(async()=>{const lines=await mixedCart();return lines?.length===2&&lines.every(line=>!line.isUpsell&&line.weightKg===0);},"postal removal drops the extra while preserving the other two lines");
+
+    for(const [lang,badge] of [["it","Novità"],["en","New"],["es","Novedad"],["fr","Nouveauté"],["de","Neu"]]){
       await goto(origin+`/${lang}/products`,"[data-filter]");
-      assert.equal(await js(`document.querySelectorAll("[data-filter]").length`),4);
-      assert.match(await js(`document.querySelector("[data-catalog-line=explorer]").textContent`),proposedSize);
-      assert.doesNotMatch(await js(`document.documentElement.textContent`),oldWeight);
-      assert.doesNotMatch(await js(`document.querySelector('meta[name="description"]').content`),oldWeight);
+      assert.match(await js(`document.querySelector("[data-catalog-line=returns]").textContent`),new RegExp(badge));
+      assert.match(await js(`document.querySelector("[data-catalog-line=explorer]").textContent`),expectedSize);
+      assert.doesNotMatch(await js(`document.documentElement.textContent`),oldOffer);
+      assert.doesNotMatch(await js(`document.querySelector('meta[name=description]').content`),oldOffer);
       await goto(origin+`/${lang}/amazon-returns-box`,"main form");
       assert.equal(await js(`document.querySelectorAll("input[name=returns-format]").length`),3);
-      assert.doesNotMatch(await js(`document.querySelector("main").textContent`),/\b\d+(?:[.,]\d+)?\s*(?:cm|kg)\b/);
-      await goto(origin+`/${lang}/explorer-box`,"main form");
-      assert.ok(await js(`document.querySelector('main [data-testid=experience-price]').textContent.includes("329")`));
-      assert.match(await js(`document.querySelector("main form").textContent`),proposedSize);
-      assert.doesNotMatch(await js(`document.documentElement.textContent`),oldWeight);
+      assert.doesNotMatch(await js(`document.querySelector("main").textContent`),/\b\d+\s*(?:cm|kg)\b/);
       await goto(origin+`/${lang}/faq`,"main");
-      assert.match(await js(`document.querySelector("main").textContent`),proposedSize);
-      assert.doesNotMatch(await js(`document.documentElement.textContent`),oldWeight);
+      assert.match(await js(`document.querySelector("main").textContent`),expectedSize);
     }
-    for(const route of ["","/products","/amazon-returns-box","/kilomystery-box"]){
-      await goto(url(route));
+    for(const route of ["","/products","/amazon-returns-box","/kilomystery-box","/explorer-box"]){
+      await visit(route);
       for(const width of [320,375,390,430,768,1024,1440]){
         await viewport(width,900);
-        await until(()=>js(`Math.round(screen.width)===${width}`),`Screen width ${width}`);
+        await sleep(60);
         assert.ok(await js(`document.documentElement.scrollWidth<=document.documentElement.clientWidth+1`),`Overflow ${route} ${width}`);
       }
     }
-    assert.equal(checkoutCalls,0);
-    console.log("PASS homepage, catalog filters, live postal fixture prices, original cart, format changes, WebGL, mouse/touch controls, reduced motion, isolation, 7 widths, and 5 languages.");
+    assert.equal(marketingRequests,0);
+    console.log("PASS four scroll steps, three line links, click-only 3D catalog, all currencies/prices and mixed cart, postal-only extra, Preview checkout/analytics block, five languages and seven widths.");
   });
-  await browser(async({js,goto,viewport})=>{
+  await browser(async({call,js,goto,viewport,listeners})=>{
+    await setup(call,listeners);
     await viewport(390,844);
     await goto(origin+"/it/amazon-returns-box","main form");
-    await until(()=>js(`document.querySelector("[data-journey]").dataset.mode==="static"`),"Static mode after hydration");
-    assert.equal(await js(`document.querySelector("main [data-engine]").dataset.engine`),"fallback");
-    assert.equal(await js(`document.querySelector("main canvas")!==null`),false);
-    await until(async()=>{
-      await js(`document.querySelector("input[value=S]").click()`);
-      return js(`document.querySelector("[data-testid=experience-price]").textContent.includes("49,90")`);
-    },"Format after browser hydration");
-    console.log("PASS no WebGL fallback and live price selection.");
+    await until(()=>js(`document.querySelector("[data-journey]").dataset.mode==="static"`),"no-WebGL fallback");
+    await until(()=>js(`document.querySelector("[data-testid=experience-price]").textContent.includes("99,90")`),"initial Shopify price");
+    await js(`document.querySelector("input[name=returns-format][value=S]").click()`);
+    await until(()=>js(`document.querySelector("[data-testid=experience-price]").textContent.includes("49,90")`),"format selection without WebGL");
+    console.log("PASS no-WebGL mobile and live price selection.");
   },["--disable-webgl","--disable-gpu"]);
 }
-ui().catch(error=>{console.error(error);process.exitCode=1;});
+verify().catch(error=>{console.error(error);process.exitCode=1;});

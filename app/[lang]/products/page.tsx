@@ -6,27 +6,18 @@
 import { CANONICAL_SITE_URL } from "@/src/seo/site";
 import { RETURNS_SUMMARY } from "@/app/lib/consumer-returns";
 import Header from "../../components/Header";
-import { cartOffers, useCartOffers } from "@/app/components/cart/ExtraKg";
-import { BoxQuantity } from "@/app/components/cart/BoxQuantity";
 import type { ShowroomVariant } from "@/app/components/home/types";
 import { BOX_NAME } from "@/app/config/shopifyProducts";
-import { useProductView } from "@/app/lib/tracking/useProductView";
-import { useEffect, useMemo, useRef, useState, use } from "react";
-import Image from "next/image";
+import { useEffect, useMemo, useState, use } from "react";
 import Footer from "../../components/Footer";
-import MysteryShowroom from "../../components/home/MysteryShowroom";
 import { experienceCopy } from "@/app/components/experiences/copy";
 import { CatalogExperiences } from "@/app/components/experiences/CatalogExperiences";
-import { useExperiencePreview } from "@/app/components/experiences/ExperienceProvider";
+import { postalOffers } from "@/app/components/experiences/CommercialProduct";
 import { MysteryPackage } from "../../components/home/MysteryPackage";
-import { SHOWROOM_COPY } from "../../components/home/copy";
-import { useCart } from "../../components/cart/CartProvider";
 import SectionInsideBox from "../../components/SectionInsideBox";
 
 import { Lang, normalizeLang } from "@/i18n/lang";
 
-import { trackAddToCart, trackViewItemList } from "@/app/lib/tracking";
-import type { KMCartItem } from "@/app/lib/ga";
 
 type CopyKey =
   | "heroTitleHighlight"
@@ -47,10 +38,6 @@ type CopyKey =
   | "bullets3"
   | "bullets4"
   | "addToCart"
-  | "explorerTitle"
-  | "explorerSubtitle"
-  | "explorerBadge"
-  | "explorerCta"
   | "seoCtaTitle"
   | "seoCtaText"
   | "seoCtaPrimary"
@@ -103,11 +90,6 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
 
     addToCart: "Aggiungi al carrello",
 
-    explorerTitle: "Explorer Box 15 kg + 1 kg omaggio",
-    explorerSubtitle:
-      "Bundle da 16 kg per un unboxing lungo, denso e pieno di sorpresa.",
-    explorerBadge: "Best value",
-    explorerCta: "Aggiungi Explorer Box",
 
 
     seoCtaTitle: "Cerchi una Mystery Box?",
@@ -156,11 +138,6 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
 
     addToCart: "Add to cart",
 
-    explorerTitle: "Explorer Box 15 kg + 1 kg free",
-    explorerSubtitle:
-      "Special 16 kg bundle for an extra-long, high-intensity unboxing.",
-    explorerBadge: "Best value",
-    explorerCta: "Add Explorer Box",
 
 
     seoCtaTitle: "Looking for a Mystery Box?",
@@ -209,11 +186,6 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
 
     addToCart: "Añadir al carrito",
 
-    explorerTitle: "Explorer Box 15 kg + 1 kg de regalo",
-    explorerSubtitle:
-      "Bundle especial de 16 kg para un unboxing largo e intenso.",
-    explorerBadge: "Mejor valor",
-    explorerCta: "Añadir Explorer Box",
 
 
     seoCtaTitle: "¿Buscas una Mystery Box?",
@@ -262,11 +234,6 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
 
     addToCart: "Ajouter au panier",
 
-    explorerTitle: "Explorer Box 15 kg + 1 kg offert",
-    explorerSubtitle:
-      "Bundle spécial de 16 kg pour un unboxing long et intense.",
-    explorerBadge: "Meilleur deal",
-    explorerCta: "Ajouter l’Explorer Box",
 
 
     seoCtaTitle: "Tu cherches une Mystery Box ?",
@@ -315,11 +282,6 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
 
     addToCart: "In den Warenkorb",
 
-    explorerTitle: "Explorer Box 15 kg + 1 kg gratis",
-    explorerSubtitle:
-      "Spezielles 16-kg-Bundle für ein langes, intensives Unboxing.",
-    explorerBadge: "Bestes Angebot",
-    explorerCta: "Explorer Box hinzufügen",
 
 
     seoCtaTitle: "Suchst du eine Mystery Box?",
@@ -331,185 +293,16 @@ const PRODUCTS_COPY: Record<Lang, CopyPerLang> = {
   },
 };
 
-const EXPLORER_TOTAL_KG = 16;
-const EXPLORER_COMPARE_TOTAL = 454.4;
-const EXPLORER_COMPARE_PER_KG = EXPLORER_COMPARE_TOTAL / EXPLORER_TOTAL_KG;
-
-function ExplorerCard({ lang, t, offer }: { lang: Lang; t: CopyPerLang; offer?: Awaited<ReturnType<typeof cartOffers>>["explorer"] }) {
-  const { addItem } = useCart();
-  const [qty, setQuantity] = useState(1);
-  const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState("");
-  const view = useRef<HTMLElement>(null);
-  const cartItem: KMCartItem | undefined = offer && {
-    id: "Explorer-16", shopifyId: offer.id, title: t.explorerTitle, tier: "Premium", weightKg: EXPLORER_TOTAL_KG,
-    pricePerKg: offer.price / EXPLORER_TOTAL_KG, qty, image: offer.image?.url ?? "/videos/packs/ExplorerBox.jpg",
-  };
-  useProductView(cartItem, true, view);
-
-  async function handleAdd() {
-    if (!cartItem || !offer?.available || busy) return;
-    setBusy(true); setStatus("");
-    try {
-      const latest = (await cartOffers()).explorer;
-      if (latest?.available && latest.id === offer.id && latest.price === offer.price) {
-        addItem(cartItem);
-        trackAddToCart(cartItem, qty);
-      } else setStatus(SHOWROOM_COPY[lang].changed);
-    } catch { setStatus(SHOWROOM_COPY[lang].error); }
-    finally { setBusy(false); }
-  }
-
-  return (
-    <section id="explorer-box" className="space-y-4" ref={view}>
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-2xl md:text-3xl font-extrabold flex items-center gap-2">
-          <span className="text-amber-300">🚀</span>
-          <span>{t.explorerTitle}</span>
-        </h2>
-        <span className="inline-flex items-center rounded-full border border-emerald-300/70 bg-emerald-500/10 px-3 py-1 text-[0.7rem] uppercase tracking-[.18em] text-emerald-200">
-          {t.explorerBadge}
-        </span>
-      </div>
-
-      <p className="text-sm md:text-base text-white/75 max-w-2xl">{t.explorerSubtitle}</p>
-
-      <div className="grid md:grid-cols-[1.4fr,1fr] gap-4 items-stretch">
-        <div className="card relative overflow-hidden bg-gradient-to-br from-[#7A20FF]/40 via-[#111827] to-[#20D27A]/30">
-          <div className="absolute inset-0 opacity-30 bg-[radial-gradient(circle_at_top,_rgba(255,255,255,0.18),transparent_55%)]" />
-
-          <div className="relative flex flex-col md:flex-row gap-4 items-center md:items-stretch">
-            <div className="w-full md:w-1/2">
-              <div className="relative aspect-video rounded-2xl bg-black/40 border border-white/10 overflow-hidden">
-                <Image
-                  src={offer?.image?.url ?? "/videos/packs/ExplorerBox.jpg"}
-                  alt="Explorer Box"
-                  fill
-                  className="object-cover"
-                  sizes="(min-width: 768px) 520px, 92vw"
-                  unoptimized
-                  priority={false}
-                />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-3 py-2 text-xs text-white/80 flex items-center justify-between">
-                  <span className="tracking-[.18em] uppercase text-emerald-200/90">Explorer</span>
-                  <span className="text-[0.7rem]">15 kg + 1 kg 🎁</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex-1 space-y-3 p-2 md:p-0">
-              <ul className="text-sm text-white/80 space-y-1">
-
-                <li>
-                  {lang === "it"
-                    ? "• Pensata per un unboxing lungo e condiviso"
-                    : lang === "en"
-                    ? "• Designed for a long, shared unboxing"
-                    : lang === "es"
-                    ? "• Pensada para un unboxing largo y compartido"
-                    : lang === "fr"
-                    ? "• Pensée pour un unboxing long et partagé"
-                    : "• Für ein langes, gemeinsames Unboxing gedacht"}
-                </li>
-                <li>
-                  {lang === "it"
-                    ? "• Ideale per regali o sessioni in gruppo"
-                    : lang === "en"
-                    ? "• Perfect for gifts or group sessions"
-                    : lang === "es"
-                    ? "• Ideal para regalos o sesiones en grupo"
-                    : lang === "fr"
-                    ? "• Idéale pour des cadeaux ou des sessions en groupe"
-                    : "• Ideal für Geschenke oder Gruppen-Sessions"}
-                </li>
-              </ul>
-
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <div className="text-xs uppercase tracking-[.16em] text-white/60">
-                    {lang === "it"
-                      ? "Totale bundle"
-                      : lang === "en"
-                      ? "Bundle total"
-                      : lang === "es"
-                      ? "Total del bundle"
-                      : lang === "fr"
-                      ? "Total du bundle"
-                      : "Bundle-Gesamtpreis"}
-                  </div>
-
-                  <div className="text-sm line-through text-white/45">
-                    {(EXPLORER_COMPARE_TOTAL * qty).toLocaleString("it-IT", {
-                      style: "currency",
-                      currency: "EUR",
-                    })}
-                  </div>
-
-                  <div className="text-3xl font-extrabold">
-                    {offer ? (offer.price * qty).toLocaleString("it-IT", {
-                      style: "currency",
-                      currency: "EUR",
-                    }) : "—"}
-                  </div>
-
-                  <div className="text-xs text-white/60">
-                    ≈ {offer ? (offer.price / EXPLORER_TOTAL_KG).toFixed(2) : "—"} €/kg{" "}
-                    <span className="line-through ml-1 text-white/45">
-                      {EXPLORER_COMPARE_PER_KG.toFixed(2)} €/kg
-                    </span>
-                  </div>
-                </div>
-
-                <button type="button" onClick={handleAdd} disabled={!offer?.available || busy} className="btn btn-brand px-6 py-3">
-                  {t.explorerCta}
-                </button>
-              </div>
-              {status && <p role="status">{status}</p>}
-              {offer?.available && <BoxQuantity value={qty} onChange={setQuantity} disabled={busy} />}
-            </div>
-          </div>
-        </div>
-
-        <div className="card text-xs text-white/70 space-y-2">
-          <p>
-            💡
-            {lang === "it"
-              ? " L’Explorer Box è pensata come bundle speciale: non puoi modificarne il peso o il mix, ma ottieni più kg a un prezzo medio più conveniente."
-              : lang === "en"
-              ? " The Explorer Box is a special bundle: weight and mix are fixed, but you get more kilos at a better average rate."
-              : lang === "es"
-              ? " La Explorer Box es un bundle especial: no puedes cambiar peso o mix, pero obtienes más kilos a un precio medio mejor."
-              : lang === "fr"
-              ? " L’Explorer Box est un bundle spécial : poids et mix sont fixes, mais tu profites de plus de kilos à un tarif moyen plus avantageux."
-              : " Die Explorer Box ist ein spezielles Bundle: Gewicht und Mix sind fix, dafür bekommst du mehr Kilos zu einem besseren Durchschnittspreis."}
-          </p>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 export default function ProductsPage(props: { params: Promise<{ lang: string }> }) {
   const params = use(props.params);
   const lang: Lang = normalizeLang(params?.lang);
   const t = PRODUCTS_COPY[lang] ?? PRODUCTS_COPY.it;
-  const preview = useExperiencePreview();
-  const listTrackedRef = useRef<string>("");
-  const offers = useCartOffers(!preview);
-  const explorer = offers?.explorer;
   const [variants, setVariants] = useState<ShowroomVariant[]>([]);
   useEffect(() => {
-    const abort = new AbortController();
-    void fetch("/api/showroom/catalog", { signal: abort.signal }).then(r => r.ok ? r.json() : null)
-      .then(data => setVariants(data?.variants ?? [])).catch(() => {});
-    return () => abort.abort();
+    let alive=true;
+    void postalOffers().then(data=>{if(alive)setVariants(data);}).catch(()=>{});
+    return ()=>{alive=false;};
   }, []);
-  useEffect(() => {
-    if (preview || !explorer || listTrackedRef.current === explorer.id) return;
-    listTrackedRef.current = explorer.id;
-    trackViewItemList("ProductsPage", [{ id:"Explorer-16", shopifyId:explorer.id, title:t.explorerTitle,
-      tier:"Premium", weightKg:16, pricePerKg:explorer.price / 16, qty:1 }]);
-  }, [explorer, t.explorerTitle, preview]);
 
   const siteUrl = CANONICAL_SITE_URL;
   const pageUrl = `${siteUrl}/${lang}/products`;
@@ -573,50 +366,17 @@ export default function ProductsPage(props: { params: Promise<{ lang: string }> 
     [lang, pageUrl, siteUrl]
   );
 
-  const itemListJsonLd = useMemo(
-    () => ({
-      "@context": "https://schema.org",
-      "@type": "ItemList",
-      name:
-        lang === "it"
-          ? "Mystery box al kg — KiloMystery"
-          : lang === "en"
-          ? "Mystery boxes by the kilo — KiloMystery"
-          : lang === "es"
-          ? "Mystery box al kilo — KiloMystery"
-          : lang === "fr"
-          ? "Mystery box au kilo — KiloMystery"
-          : "Mystery Box pro Kilo — KiloMystery",
-      itemListElement: [
-        {
-          "@type": "ListItem",
-          position: 99,
-          url: pageUrl,
-          item: {
-            "@type": "Product",
-            name: t.explorerTitle,
-            brand: { "@type": "Brand", name: "KiloMystery" },
-            ...(explorer && { offers: { "@type": "Offer", priceCurrency: "EUR", price: explorer.price.toFixed(2),
-              availability: `https://schema.org/${explorer.available ? "InStock" : "OutOfStock"}`, url: `${pageUrl}#explorer-box` } }),
-          },
-        },
-      ],
-    }),
-    [lang, pageUrl, t.explorerTitle, explorer]
-  );
-
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(webPageJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
-      {!preview && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd) }} />}
       <Header lang={lang} />
 
       <main className="container py-10 mb-16 space-y-10">
         <section className="km-catalog-hero">
           <header className="space-y-4">
-            <p className="section-kicker">{preview ? experienceCopy[lang].collection : "KILOMYSTERY BOX — 01–10 KG"}</p>
+            <p className="section-kicker">{experienceCopy[lang].collection}</p>
             <h1 className="text-3xl md:text-4xl font-extrabold">
               <span className="bg-gradient-to-r from-[#7A20FF] via-white to-[#20D27A] bg-clip-text text-transparent">
                 {t.heroTitleHighlight}
@@ -628,8 +388,8 @@ export default function ProductsPage(props: { params: Promise<{ lang: string }> 
             <p className="text-white/70">{t.heroSubtitle2}</p>
 
             <div className="mt-4 flex flex-wrap items-center gap-3">
-              <a href={preview ? "#esperienze" : "#prodotti"} className="btn btn-brand px-5 py-2">
-                {preview ? experienceCopy[lang].catalog : SHOWROOM_COPY[lang].explore} ↗
+              <a href="#esperienze" className="btn btn-brand px-5 py-2">
+                {experienceCopy[lang].catalog} ↗
               </a>
               <a href={`/${lang}/how-it-works`} className="btn btn-ghost px-5 py-2">
                 {t.seoCtaSecondary}
@@ -642,7 +402,7 @@ export default function ProductsPage(props: { params: Promise<{ lang: string }> 
           <div className="km-catalog-visual" aria-hidden="true"><MysteryPackage /></div>
         </section>
 
-        {preview ? <CatalogExperiences lang={lang} variants={variants} postal={<MysteryShowroom lang={lang} />}/> : <MysteryShowroom lang={lang} />}
+        <CatalogExperiences lang={lang} variants={variants}/>
 
         <section className="grid gap-3 md:grid-cols-3 text-sm">
           <div className="card p-3 space-y-1">
@@ -699,7 +459,6 @@ export default function ProductsPage(props: { params: Promise<{ lang: string }> 
           </div>
         </section>
 
-        {!preview && <ExplorerCard lang={lang} t={t} offer={explorer} />}
 
         <SectionInsideBox lang={lang} />
 

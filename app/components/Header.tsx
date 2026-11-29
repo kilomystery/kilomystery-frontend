@@ -6,7 +6,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import styles from "./storefront.module.css";
-import { useExperiencePreview } from "./experiences/ExperienceProvider";
+import { useCommercialStorefront } from "./experiences/ExperienceProvider";
 import { lineNames, linePaths, orderedLines } from "./experiences/copy";
 import CartIcon from "@/app/components/cart/CartIcon";
 
@@ -128,7 +128,7 @@ export default function Header({ lang = "it" as Lang }) {
   const menuButton = useRef<HTMLButtonElement>(null);
   const home = pathname === `/${currentLang}`;
   const langLinks = useMemo(() => Object.fromEntries(SUPPORTED.map(code => [code, replaceLang(pathname, code)])), [pathname]);
-  const preview = useExperiencePreview();
+  const preview = useCommercialStorefront();
   const primary = preview ? [
     [`/${currentLang}/products`, labels.navProducts],
     ...orderedLines.map(line=>[`/${currentLang}${linePaths[line]}`,lineNames[line]]),

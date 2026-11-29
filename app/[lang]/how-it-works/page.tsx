@@ -1,4 +1,5 @@
 /* eslint-disable react/no-unescaped-entities */
+import HowItWorksScroll from "@/app/components/HowItWorksScroll";
 import Header from "@/app/components/Header";
 import type { Metadata } from "next";
 import { getPageMetadata } from "@/src/seo/meta";
@@ -9,13 +10,6 @@ type CopyKey =
   | "kicker"
   | "title"
   | "subtitle"
-  | "step1Title"
-  | "step1Text"
-  | "step2Title"
-  | "step2Text"
-  | "step3Title"
-  | "step3Text"
-  | "insideTitle"
   | "trustTitle"
   | "trustP1"
   | "trustP2"
@@ -32,21 +26,11 @@ const HOW_COPY: Record<Lang, CopyPerLang> = {
     kicker: "How it works",
     title: "Come funziona KiloMystery",
     subtitle:
-      "Scegli il peso, aggiungi al carrello e ricevi la tua mystery box. Dal lotto al tracking, ti raccontiamo cosa succede dietro le quinte.",
+      "Scegli fra KiloMystery Box, Amazon Returns Box ed Explorer Edition, poi aggiungi al carrello il formato che preferisci.",
 
-    step1Title: "1. Scegli peso e tipologia",
-    step1Text:
-      "Ogni box è venduta al Kg, da 1 a 10 Kg, con peso netto e tolleranza controllata.",
 
-    step2Title: "2. Pagamento e conferma ordine",
-    step2Text:
-      "Completa il checkout con i metodi di pagamento disponibili. Ricevi subito una mail con il riepilogo e i dati del tuo ordine.",
 
-    step3Title: "3. Preparazione, sigillo e tracking",
-    step3Text:
-      "Il tuo lotto viene preparato, pesato e sigillato. Applichiamo l'etichetta con ID lotto e, appena parte la spedizione, ricevi il codice di tracking.",
 
-    insideTitle: "Cosa puoi trovare dentro le box",
 
 
     trustTitle: "Trasparenza, tracciabilità e sostenibilità",
@@ -55,7 +39,7 @@ const HOW_COPY: Record<Lang, CopyPerLang> = {
     trustP2:
       "Recuperare pacchi già esistenti significa meno sprechi e meno CO₂ rispetto a produrre e spedire sempre merce nuova.",
 
-    trustBullet1: "Peso netto con tolleranza ±3% verificata.",
+    trustBullet1: "Per KiloMystery Box il peso netto ha una tolleranza verificata del ±3%.",
     trustBullet2:
       "Sigillo anti-manomissione e ID lotto stampato in etichetta.",
     trustBullet3:
@@ -69,21 +53,11 @@ const HOW_COPY: Record<Lang, CopyPerLang> = {
     kicker: "How it works",
     title: "How KiloMystery works",
     subtitle:
-      "Choose the weight, add to cart and receive your mystery box. From batch to tracking, here is what happens behind the scenes.",
+      "Choose from KiloMystery Box, Amazon Returns Box and Explorer Edition, then add your preferred format to the cart.",
 
-    step1Title: "1. Choose weight and type",
-    step1Text:
-      "Each box is sold by the kilo, from 1 to 10 Kg, with net weight and controlled tolerance.",
 
-    step2Title: "2. Payment and order confirmation",
-    step2Text:
-      "Complete checkout using the available payment methods. You immediately receive an email with your order summary and details.",
 
-    step3Title: "3. Preparation, seal and tracking",
-    step3Text:
-      "Your batch is prepared, weighed and sealed. We apply a label with the batch ID and, as soon as the parcel ships, you receive the tracking code.",
 
-    insideTitle: "What you can find inside",
 
 
     trustTitle: "Transparency, traceability and sustainability",
@@ -92,7 +66,7 @@ const HOW_COPY: Record<Lang, CopyPerLang> = {
     trustP2:
       "Recovering existing parcels means less waste and less CO₂ compared to constantly producing and shipping new goods.",
 
-    trustBullet1: "Net weight with a verified ±3% tolerance.",
+    trustBullet1: "KiloMystery Box has a verified net-weight tolerance of ±3%.",
     trustBullet2:
       "Tamper-evident seal and printed batch ID on each label.",
     trustBullet3:
@@ -106,21 +80,11 @@ const HOW_COPY: Record<Lang, CopyPerLang> = {
     kicker: "How it works",
     title: "Cómo funciona KiloMystery",
     subtitle:
-      "Elige el peso, añádelo al carrito y recibe tu mystery box. Del lote al tracking, te contamos qué pasa entre bambalinas.",
+      "Elige entre KiloMystery Box, Amazon Returns Box y Explorer Edition y añade tu formato al carrito.",
 
-    step1Title: "1. Elige peso y tipo",
-    step1Text:
-      "Cada caja se vende por kilo, de 1 a 10 Kg, con peso neto y tolerancia controlada.",
 
-    step2Title: "2. Pago y confirmación del pedido",
-    step2Text:
-      "Completa el checkout con los métodos de pago disponibles. Recibirás al momento un email con el resumen y los datos de tu pedido.",
 
-    step3Title: "3. Preparación, precinto y tracking",
-    step3Text:
-      "Tu lote se prepara, se pesa y se precinta. Aplicamos la etiqueta con el ID de lote y, en cuanto sale el envío, recibes el código de seguimiento.",
 
-    insideTitle: "Qué puedes encontrar dentro",
 
 
     trustTitle: "Transparencia, trazabilidad y sostenibilidad",
@@ -129,7 +93,7 @@ const HOW_COPY: Record<Lang, CopyPerLang> = {
     trustP2:
       "Recuperar paquetes ya existentes significa menos residuos y menos CO₂ en comparación con producir y enviar siempre mercancía nueva.",
 
-    trustBullet1: "Peso neto con una tolerancia verificada de ±3%.",
+    trustBullet1: "KiloMystery Box tiene una tolerancia verificada del ±3 % en el peso neto.",
     trustBullet2:
       "Precinto contra manipulaciones e ID de lote impreso en la etiqueta.",
     trustBullet3:
@@ -143,21 +107,11 @@ const HOW_COPY: Record<Lang, CopyPerLang> = {
     kicker: "How it works",
     title: "Comment fonctionne KiloMystery",
     subtitle:
-      "Choisis le poids, ajoute au panier et reçois ta mystery box. Du lot au suivi, voici ce qui se passe en coulisses.",
+      "Choisis entre KiloMystery Box, Amazon Returns Box et Explorer Edition, puis ajoute ton format au panier.",
 
-    step1Title: "1. Choisir le poids et le type",
-    step1Text:
-      "Chaque box est vendue au kilo, de 1 à 10 Kg, avec poids net et tolérance contrôlée.",
 
-    step2Title: "2. Paiement et confirmation",
-    step2Text:
-      "Finalise le paiement avec les moyens proposés. Tu reçois immédiatement un email avec le récapitulatif et les détails de ta commande.",
 
-    step3Title: "3. Préparation, scellé et suivi",
-    step3Text:
-      "Ton lot est préparé, pesé et scellé. Nous appliquons une étiquette avec l’ID de lot et, dès que le colis part, tu reçois le numéro de suivi.",
 
-    insideTitle: "Ce que tu peux trouver à l’intérieur",
 
 
     trustTitle: "Transparence, traçabilité et durabilité",
@@ -167,7 +121,7 @@ const HOW_COPY: Record<Lang, CopyPerLang> = {
       "Récupérer des colis existants, c’est moins de gaspillage et moins de CO₂ que produire et expédier sans cesse de nouveaux produits.",
 
     trustBullet1:
-      "Poids net avec une tolérance vérifiée de ±3 %.",
+      "Le poids net de KiloMystery Box a une tolérance vérifiée de ±3 %.",
     trustBullet2:
       "Scellé inviolable et ID de lot imprimé sur l’étiquette.",
     trustBullet3:
@@ -181,21 +135,11 @@ const HOW_COPY: Record<Lang, CopyPerLang> = {
     kicker: "How it works",
     title: "So funktioniert KiloMystery",
     subtitle:
-      "Wähle das Gewicht, lege in den Warenkorb und erhalte deine Mystery Box. Vom Posten bis zur Sendungsverfolgung – so läuft es im Hintergrund ab.",
+      "Wähle KiloMystery Box, Amazon Returns Box oder Explorer Edition und lege dein Format in den Warenkorb.",
 
-    step1Title: "1. Gewicht und Typ wählen",
-    step1Text:
-      "Jede Box wird kiloweise verkauft, von 1 bis 10 Kg, mit Nettogewicht und kontrollierter Toleranz.",
 
-    step2Title: "2. Bezahlen und Bestätigung erhalten",
-    step2Text:
-      "Schließe den Checkout mit den verfügbaren Zahlungsmethoden ab. Du erhältst sofort eine E-Mail mit Bestellübersicht und Details.",
 
-    step3Title: "3. Vorbereitung, Siegel und Tracking",
-    step3Text:
-      "Dein Posten wird vorbereitet, gewogen und versiegelt. Wir bringen ein Etikett mit Posten-ID an und sobald das Paket versandt wird, erhältst du die Sendungsnummer.",
 
-    insideTitle: "Was in den Boxen stecken kann",
 
 
     trustTitle: "Transparenz, Nachverfolgbarkeit und Nachhaltigkeit",
@@ -205,7 +149,7 @@ const HOW_COPY: Record<Lang, CopyPerLang> = {
       "Das Retten vorhandener Pakete bedeutet weniger Müll und weniger CO₂ im Vergleich zur ständigen Neuproduktion und zum Versand neuer Ware.",
 
     trustBullet1:
-      "Nettogewicht mit überprüfter Toleranz von ±3 %.",
+      "Für KiloMystery Box gilt eine geprüfte Nettogewichtstoleranz von ±3 %.",
     trustBullet2:
       "Manipulationssicheres Siegel und aufgedruckte Posten-ID auf dem Etikett.",
     trustBullet3:
@@ -260,41 +204,7 @@ export default async function HowItWorks({
           </header>
         </section>
 
-        {/* STEP 1-2-3 */}
-        <section className="grid gap-5 md:grid-cols-3">
-          <div className="card space-y-2">
-            <div className="text-3xl">🧪</div>
-            <h3 className="text-lg md:text-xl font-extrabold">
-              {t.step1Title}
-            </h3>
-            <p className="text-white/70 text-sm md:text-base">
-              {t.step1Text}
-            </p>
-          </div>
-          <div className="card space-y-2">
-            <div className="text-3xl">💳</div>
-            <h3 className="text-lg md:text-xl font-extrabold">
-              {t.step2Title}
-            </h3>
-            <p className="text-white/70 text-sm md:text-base">
-              {t.step2Text}
-            </p>
-          </div>
-          <div className="card space-y-2">
-            <div className="text-3xl">🚚</div>
-            <h3 className="text-lg md:text-xl font-extrabold">
-              {t.step3Title}
-            </h3>
-            <p className="text-white/70 text-sm md:text-base">
-              {t.step3Text}
-            </p>
-          </div>
-        </section>
-
-        <section className="card space-y-2">
-          <h2 className="text-2xl font-extrabold">{t.insideTitle}</h2>
-          <p className="text-white/70">{t.step1Text}</p>
-        </section>
+        <HowItWorksScroll lang={lang} />
 
         <section className="card space-y-3">
           <h2 className="text-2xl font-extrabold">{BOX_CONTENTS[lang][0]}</h2>
@@ -322,14 +232,14 @@ export default async function HowItWorks({
             <p className="text-sm text-white/60">
               💡
               {lang === "it"
-                ? " Pronto a pesare il mistero?"
+                ? " Quale box sceglierai?"
                 : lang === "en"
-                ? " Ready to weigh the mystery?"
+                ? " Which box will you choose?"
                 : lang === "es"
-                ? " ¿Listo para pesar el misterio?"
+                ? " ¿Qué caja eliges?"
                 : lang === "fr"
-                ? " Prêt à peser le mystère ?"
-                : " Bereit, das Geheimnis zu wiegen?"}
+                ? " Quelle box choisiras-tu ?"
+                : " Welche Box wählst du?"}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
