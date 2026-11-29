@@ -12,7 +12,8 @@ type StageProps = {
   kind: ModelKind;
   lang: Lang;
   format?: number;
-  auto?: boolean;
+  scroll?: boolean;
+  gallery?: boolean;
   selection?: string;
   onDemand?: boolean;
 };
@@ -25,8 +26,10 @@ const instructions = {
   de:["Zum Öffnen nach unten und zum Schließen nach oben scrollen","Zur Auswahl"],
 } as const;
 
-export function BoxStage({kind,lang,format=1,auto=false,selection,onDemand=false}: StageProps) {
+export function BoxStage({kind,lang,format=1,scroll=false,gallery=false,selection,onDemand=false}: StageProps) {
   const copy=experienceCopy[lang];
+  const journey=scroll||!!selection;
+  const [photo,setPhoto]=useState(false);
   const [requested,setRequested]=useState(!onDemand);
   const [open,setOpen]=useState(false);
   const [status,setStatus]=useState<"pending"|"ready"|"static">("pending");
@@ -36,7 +39,8 @@ export function BoxStage({kind,lang,format=1,auto=false,selection,onDemand=false
   const canvas=useRef<HTMLDivElement>(null);
   const wake=useRef<()=>void>(()=>{});
   const controls=useRef<SceneControls>({open:false,scrollProgress:null,format,yaw:0,pitch:0,visible:false});
-  const touched=useRef(false);
+  const inView=useRef(false);
+  const showingPhoto=useRef(false);
   const overrideAt=useRef<number|null>(null);
   const touchStart=useRef<number|null>(null);
   const openRef=useRef(false);
@@ -84,15 +88,10 @@ export function BoxStage({kind,lang,format=1,auto=false,selection,onDemand=false
       }
     };
     const watcher=new IntersectionObserver(([entry])=>{
-      controls.current.visible=entry.isIntersecting;
+      inView.current=entry.isIntersecting;
+      controls.current.visible=entry.isIntersecting&&!showingPhoto.current;
       if (entry.isIntersecting) {
         void start();
-        if (auto && !touched.current && !motion.matches && window.scrollY>240) {
-          touched.current=true;
-          controls.current.open=true;
-          openRef.current=true;
-          setOpen(true);
-        }
         wake.current();
       }
     },{threshold:.09});
@@ -119,11 +118,11 @@ export function BoxStage({kind,lang,format=1,auto=false,selection,onDemand=false
       model?.dispose();
       wake.current=()=>{};
     };
-  },[auto,kind,requested]);
+  },[kind,requested]);
 
   useEffect(()=>{
     const rail=track.current, pinned=figure.current;
-    if (!selection || status!=="ready" || !rail || !pinned) return;
+    if (!journey || status!=="ready" || !rail || !pinned) return;
     let frame=0;
     const readScroll=()=>{
       frame=0;
@@ -154,11 +153,17 @@ export function BoxStage({kind,lang,format=1,auto=false,selection,onDemand=false
       window.removeEventListener("scroll",schedule);
       controls.current.scrollProgress=null;
     };
-  },[selection,status]);
+  },[journey,status]);
+
+  function showPhoto(value:boolean) {
+    showingPhoto.current=value;
+    controls.current.visible=inView.current&&!value;
+    setPhoto(value);
+    wake.current();
+  }
 
   function toggle() {
     setRequested(true);
-    touched.current=true;
     overrideAt.current=window.scrollY;
     controls.current.scrollProgress=null;
     controls.current.open=!openRef.current;
@@ -168,7 +173,11 @@ export function BoxStage({kind,lang,format=1,auto=false,selection,onDemand=false
     wake.current();
   }
 
-  const contents=<figure ref={figure} className={styles.stageFigure}>
+  const contents=<figure ref={figure} className={styles.stageFigure} data-view={photo?"illustration":"3d"}>
+    {gallery&&<div className={`${styles.galleryActions} ${styles.galleryActionsTop}`}>
+      <button type="button" aria-pressed={!photo} onClick={()=>showPhoto(false)}>{copy.view3d}</button>
+      <button type="button" aria-pressed={photo} onClick={()=>showPhoto(true)}>{copy.photo}</button>
+    </div>}
     <div ref={area} className={styles.stage} data-kind={kind} data-open={open} data-engine={status==="ready"?"webgl":"fallback"}
       onPointerDown={event=>{if (event.pointerType==="touch") touchStart.current=event.clientX;}}
       onPointerUp={()=>{touchStart.current=null;}}
@@ -185,21 +194,24 @@ export function BoxStage({kind,lang,format=1,auto=false,selection,onDemand=false
         wake.current();
       }}
       onPointerLeave={()=>{controls.current.yaw=0;controls.current.pitch=0;wake.current();}}>
-      <Image className={styles.stagePhoto} src={sceneImages[kind]}
-        width={1200} height={800} alt="" sizes="(max-width: 800px) 92vw, 680px"/>
-      <div aria-hidden="true" className={styles.canvas} ref={canvas}/>
-      <button type="button" className={styles.stageButton} aria-pressed={open} onClick={toggle}>
+      {!gallery&&<Image className={styles.stagePhoto} src={sceneImages[kind]}
+        width={1200} height={800} alt="" sizes="(max-width: 800px) 92vw, 680px"/>}
+      {gallery&&!photo&&status!=="ready"&&<span className={styles.closedPackage} aria-hidden="true"/>}
+      <div aria-hidden="true" className={styles.canvas} style={photo?{visibility:"hidden"}:undefined} ref={canvas}/>
+      {photo&&<Image className={styles.galleryImage} data-illustration src={sceneImages[kind]}
+        width={1200} height={800} alt="" sizes="(max-width: 800px) 92vw, 680px"/>}
+      {!photo&&(!gallery||status!=="static")&&<button type="button" data-box-toggle className={styles.stageButton} aria-pressed={open} onClick={toggle}>
         <span aria-hidden="true">{open?"−":"+"}</span>{open?copy.close:copy.open}
-      </button>
-      {selection && status==="ready" && <div className={styles.revealLine} aria-hidden="true"/>}
+      </button>}
+      {journey&&!photo&&status==="ready"&&<div className={styles.revealLine} aria-hidden="true"/>}
     </div>
     <figcaption>
       {copy.illustrative}
-      {selection && <span className={styles.journeyActions}>
-        {status==="ready" && <span>{instructions[lang][0]}</span>}
-        <a href={selection}>{instructions[lang][1]}</a>
+      {journey&&<span className={styles.journeyActions}>
+        {status==="ready"&&<span style={photo?{visibility:"hidden"}:undefined}>{instructions[lang][0]}</span>}
+        {selection&&<a href={selection}>{instructions[lang][1]}</a>}
       </span>}
     </figcaption>
   </figure>;
-  return selection?<div className={styles.journey} ref={track} data-journey={kind} data-mode={status}>{contents}</div>:contents;
+  return journey?<div className={styles.journey} ref={track} data-journey={kind} data-mode={status}>{contents}</div>:contents;
 }

@@ -563,7 +563,7 @@ export default async function HomePage({
       <main>
       <PremiumHomeIntro lang={lang} />
       <HomeExperiences lang={lang} />
-      <MysteryShowroom lang={lang} />
+      <MysteryShowroom lang={lang} homepage />
       <CompareExperiences lang={lang} />
       <p className={styles.originNote}>{t.heroAsteriskNote}</p>
       <div className={`container space-y-16 py-10 ${styles.lower}`}>

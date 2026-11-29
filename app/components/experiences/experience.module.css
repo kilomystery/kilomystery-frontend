@@ -205,3 +205,23 @@
 .purchase [type="submit"]:disabled { opacity:.52; cursor:not-allowed; translate:none; }
 .conditions a { text-decoration:underline; text-underline-offset:.18em; }
 .galleryActions button:disabled { opacity:.54; cursor:not-allowed; }
+
+.homeLine { align-items:start; }
+.homeLine[data-line="explorer"] > .journey { order:1; }
+.homeLine .artCopy { position:sticky; top:clamp(7rem,24svh,14rem); }
+.journey .galleryImage { object-fit:contain; }
+.closedPackage {
+  position:absolute; width:52%; aspect-ratio:2.1; top:44%; left:22%;
+  background:#343031 url("/amazon-returns/packaging/postal-front.webp") center/100% 100%;
+  transform:skewY(7deg); filter:drop-shadow(0 12px 12px #10091a88);
+}
+.closedPackage::before,.closedPackage::after { content:""; position:absolute; background:var(--package-edge,#302635); }
+.closedPackage::before { bottom:100%; left:0; width:100%; height:29%; transform-origin:bottom left; transform:skewX(-52deg); }
+.closedPackage::after { top:0; left:100%; width:18%; height:100%; transform-origin:left top; transform:skewY(-42deg); filter:brightness(.7); }
+.stage[data-kind="returns"] .closedPackage { --package-edge:#916344; background-image:url("/amazon-returns/packaging/returns-front-neutral.webp"); }
+.stage[data-kind="explorer"] .closedPackage { --package-edge:#30263c; background-image:url("/amazon-returns/packaging/explorer-front.webp"); }
+@media(max-width:800px) {
+  .homeLine .artCopy { position:static; }
+  .homeLine[data-line="explorer"] > .journey { order:2; }
+  .journey .stage { max-height:calc(100svh - var(--box-pin) - 7rem); }
+}

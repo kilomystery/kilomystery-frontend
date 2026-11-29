@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import type { Lang } from "@/i18n/lang";
 import { BOX_WEIGHTS, type Kg, type ReturnsFormat } from "@/app/config/shopifyProducts";
@@ -12,7 +11,6 @@ import { SHOWROOM_COPY } from "../home/copy";
 import type { ShowroomVariant } from "../home/types";
 import { returnsCopy, returnsFormats } from "../returns/copy";
 import { BoxStage } from "./BoxStage";
-import { sceneImages } from "./box-choreography";
 import { commercialCopy, experienceCopy, explorerPreviewDimensions, lineNames, money, type Line } from "./copy";
 import styles from "./experience.module.css";
 
@@ -35,16 +33,15 @@ function cartLine(kind:Line, selection:Selection, quantity:number):CartItem | un
 }
 
 export function CommercialProduct({
-  lang,kind,initialFormat="M",compact=false,deferCatalog=false,preview,
+  lang,kind,initialFormat="M",compact=false,homepage=false,deferCatalog=false,preview,
 }:{
-  lang:Lang;kind:Line;initialFormat?:ReturnsFormat;compact?:boolean;deferCatalog?:boolean;preview?:boolean;
+  lang:Lang;kind:Line;initialFormat?:ReturnsFormat;compact?:boolean;homepage?:boolean;deferCatalog?:boolean;preview?:boolean;
 }) {
   const t=experienceCopy[lang], c=commercialCopy[lang], labels=SHOWROOM_COPY[lang], returns=returnsCopy[lang];
   const {addItem}=useCart();
   const [kg,setKg]=useState<Kg>(1);
   const [format,setFormat]=useState<ReturnsFormat>(initialFormat);
   const [quantity,setQuantity]=useState(1);
-  const [gallery,setGallery]=useState<"3d"|"illustration"|"shop">("3d");
   const [catalog,setCatalog]=useState<{postal?:ShowroomVariant[];offers?:Awaited<ReturnType<typeof cartOffers>>}>();
   const [failed,setFailed]=useState(false);
   const [attempt,setAttempt]=useState(0);
@@ -131,17 +128,8 @@ export function CommercialProduct({
     {kind==="postal"&&BOX_WEIGHTS.flatMap(weight=>["","standard-","premium-"].map(prefix=>
       <span key={`${prefix}${weight}`} id={`buy-${prefix}${weight}`} className={styles.shopAnchor} aria-hidden="true"/>))}
     <div className={styles.gallery} ref={display}>
-      {!compact&&<div className={`${styles.galleryActions} ${styles.galleryActionsTop}`}>
-        <button type="button" aria-pressed={gallery==="3d"} onClick={()=>setGallery("3d")}>{t.view3d}</button>
-        <button type="button" aria-pressed={gallery==="illustration"} onClick={()=>setGallery("illustration")}>{t.photo}</button>
-        <button type="button" aria-pressed={gallery==="shop"} disabled={!offer?.image} onClick={()=>setGallery("shop")}>{c.shopPhoto}</button>
-      </div>}
-      {gallery!=="3d"?<figure className={styles.stageFigure}>
-        <div className={styles.stage}><Image className={styles.galleryImage}
-          src={gallery==="shop"&&offer?.image?offer.image.url:sceneImages[kind]} alt={offer?.image?.altText??lineNames[kind]}
-          unoptimized={gallery==="shop"&&!!offer?.image} width={1200} height={800}
-          sizes="(max-width: 790px) 92vw, 60vw"/></div><figcaption>{t.illustrative}</figcaption>
-      </figure>:<BoxStage lang={lang} kind={kind} format={formatIndex} onDemand={compact} selection={compact?undefined:`#${formId}`}/>}
+      <BoxStage lang={lang} kind={kind} format={formatIndex} onDemand={compact&&!homepage}
+        gallery={!compact||homepage} selection={!compact||homepage?`#${formId}`:undefined}/>
     </div>
     <form id={formId} className={styles.purchase} onSubmit={event=>{event.preventDefault();void add();}}>
       {preview&&<p className={styles.kicker}>{c.preview}</p>}

@@ -31,7 +31,7 @@ export function HomeExperiences({lang}:{lang:Lang}) {
         {prices.length>0&&<p className={styles.price}>{t.from} {money(lang,Math.min(...prices))}</p>}
         <Action href={`/${lang}${linePaths.returns}`}>{returnsCopy[lang].discover}</Action>
       </div>
-      <BoxStage lang={lang} kind="returns" auto />
+      <BoxStage lang={lang} kind="returns" gallery scroll />
     </section>
     <section className={styles.homeLine} data-line="explorer" aria-labelledby="home-explorer-title">
       <div className={styles.artCopy}>
@@ -41,7 +41,7 @@ export function HomeExperiences({lang}:{lang:Lang}) {
         <p className={styles.price}>{offers?.explorer&&money(lang,Math.round(offers.explorer.price*100))} <small>{explorerPreviewDimensions(lang)}</small></p>
         <Action href={`/${lang}${linePaths.explorer}`}>{t.explore}</Action>
       </div>
-      <BoxStage lang={lang} kind="explorer" auto />
+      <BoxStage lang={lang} kind="explorer" gallery scroll />
     </section>
   </div>;
 }

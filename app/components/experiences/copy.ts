@@ -92,9 +92,9 @@ export function lineCopy(lang:Lang,line:Line) {
 }
 
 export const commercialCopy = {
-  it:{stockChanged:"La disponibilità del carrello è cambiata. Verifica le quantità.",new:"Novità",preview:"Preview · carrello di prova, pagamenti disattivati",shopPhoto:"Immagine Shopify",returns:"Condizioni di reso"},
-  en:{stockChanged:"Cart availability changed. Check your quantities.",new:"New",preview:"Preview · test cart, payments disabled",shopPhoto:"Shopify image",returns:"Returns policy"},
-  es:{stockChanged:"Ha cambiado la disponibilidad. Revisa las cantidades del carrito.",new:"Novedad",preview:"Vista previa · carrito de prueba, pagos desactivados",shopPhoto:"Imagen de Shopify",returns:"Política de devoluciones"},
-  fr:{stockChanged:"La disponibilité a changé. Vérifie les quantités du panier.",new:"Nouveauté",preview:"Aperçu · panier de test, paiements désactivés",shopPhoto:"Image Shopify",returns:"Politique de retour"},
-  de:{stockChanged:"Die Verfügbarkeit hat sich geändert. Prüfe die Mengen im Warenkorb.",new:"Neu",preview:"Vorschau · Testwarenkorb, Zahlungen deaktiviert",shopPhoto:"Shopify-Bild",returns:"Rückgabebedingungen"},
-} satisfies Record<Lang,{new:string;preview:string;shopPhoto:string;returns:string;stockChanged:string}>;
+  it:{stockChanged:"La disponibilità del carrello è cambiata. Verifica le quantità.",new:"Novità",preview:"Preview · carrello di prova, pagamenti disattivati",returns:"Condizioni di reso"},
+  en:{stockChanged:"Cart availability changed. Check your quantities.",new:"New",preview:"Preview · test cart, payments disabled",returns:"Returns policy"},
+  es:{stockChanged:"Ha cambiado la disponibilidad. Revisa las cantidades del carrito.",new:"Novedad",preview:"Vista previa · carrito de prueba, pagos desactivados",returns:"Política de devoluciones"},
+  fr:{stockChanged:"La disponibilité a changé. Vérifie les quantités du panier.",new:"Nouveauté",preview:"Aperçu · panier de test, paiements désactivés",returns:"Politique de retour"},
+  de:{stockChanged:"Die Verfügbarkeit hat sich geändert. Prüfe die Mengen im Warenkorb.",new:"Neu",preview:"Vorschau · Testwarenkorb, Zahlungen deaktiviert",returns:"Rückgabebedingungen"},
+} satisfies Record<Lang,{new:string;preview:string;returns:string;stockChanged:string}>;
