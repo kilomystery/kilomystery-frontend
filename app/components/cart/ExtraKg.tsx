@@ -32,9 +32,9 @@ const labels: Record<string, [string, string, string]> = {
   de: ["+1 kg extra", "Mit einer Box im Warenkorb verfügbar", "1 kg hinzufügen"],
 };
 
-export function cartItemTitle(item: CartItem) {
+export function cartItemTitle(item: CartItem, preview = false) {
   if (item.isUpsell) return "+1 kg extra";
-  if (item.shopifyId === EXPLORER_ID || item.id === "Explorer-16") return "Explorer Box 15+1 kg";
+  if (item.shopifyId === EXPLORER_ID || item.id === "Explorer-16") return preview ? "Explorer Box" : "Explorer Box 15+1 kg";
   if (item.tier.toLowerCase() === "premium" || /^(?:Standard|Premium)-\d+$/.test(item.id) || COMMERCIAL_BOX_IDS.has(item.shopifyId)) {
     return `${BOX_NAME} · ${item.weightKg} kg`;
   }

@@ -9,10 +9,12 @@ type Placement = {
   offset: number;
 };
 
+export const explorerDimensions = [80,40,40] as const;
+
 export const sceneImages: Record<ModelKind,string> = {
-  postal:"/amazon-returns/postal-2.1.webp",
-  returns:"/amazon-returns/kraft-2.1.webp",
-  explorer:"/amazon-returns/explorer-2.1.webp",
+  postal:"/amazon-returns/postal-2.2.webp",
+  returns:"/amazon-returns/kraft-2.2.webp",
+  explorer:"/amazon-returns/explorer-2.2.webp",
 };
 
 const arrange = (

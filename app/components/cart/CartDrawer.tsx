@@ -7,10 +7,12 @@ import { usePathname } from "next/navigation";
 import { trackAddToCart, trackRemoveFromCart } from "@/app/lib/tracking";
 import { useCart, type CartItem } from "./CartProvider";
 import { RetiredCartNotice } from "./RetiredCartNotice";
+import { useExperiencePreview } from "@/app/components/experiences/ExperienceProvider";
 import { ExtraKg, cartItemTitle } from "./ExtraKg";
 import styles from "./cart-drawer.module.css";
 
 export function CartDrawer({ lang }: { lang: string }) {
+  const preview = useExperiencePreview();
   const { items, subtotal, totalQty, cartOpen, closeCart, setQty, removeItem } = useCart();
   const pathname = usePathname();
   const changedPath = useRef(pathname);
@@ -51,11 +53,11 @@ export function CartDrawer({ lang }: { lang: string }) {
         {cartOpen && <RetiredCartNotice lang={lang} onCatalogClick={closeCart} />}
         {items.length ? <>
           <ul className={styles.lines}>{items.map(item => <li key={item.id}>
-            <div><strong>{cartItemTitle(item)}</strong><p>{euro(Math.round(item.pricePerKg * item.weightKg * item.qty * 100))}</p></div>
+            <div><strong>{cartItemTitle(item, preview)}</strong><p>{euro(Math.round(item.pricePerKg * item.weightKg * item.qty * 100))}</p></div>
             <div className={styles.controls}>
-              <button type="button" aria-label={`Diminuisci ${cartItemTitle(item)}`} onClick={() => change(item, item.qty - 1)}>−</button>
+              <button type="button" aria-label={`Diminuisci ${cartItemTitle(item, preview)}`} onClick={() => change(item, item.qty - 1)}>−</button>
               <output aria-live="polite">{item.qty}</output>
-              <button type="button" aria-label={`Aumenta ${cartItemTitle(item)}`} onClick={() => change(item, item.qty + 1)}>+</button>
+              <button type="button" aria-label={`Aumenta ${cartItemTitle(item, preview)}`} onClick={() => change(item, item.qty + 1)}>+</button>
               <button type="button" className={styles.remove} onClick={() => change(item, 0)}>Rimuovi</button>
             </div>
           </li>)}</ul>

@@ -1,3 +1,5 @@
+import { experienceCopy } from "@/app/components/experiences/copy";
+import { returnsPreview } from "@/app/components/returns/copy";
 import { localizedAlternates } from "@/src/seo/site";
 import type { Metadata } from "next";
 import { normalizeLang } from "@/i18n/lang";
@@ -23,7 +25,8 @@ export async function generateMetadata(props: { params: Promise<{ lang: string }
   const lang = normalizeLang(params.lang);
   const title = titles[lang];
   const alternates = localizedAlternates(lang, "/products");
-  return { title, description: copy[lang], alternates, openGraph: { title, description: copy[lang], url: alternates.canonical } };
+  const description = returnsPreview() ? experienceCopy[lang].catalogDescription : copy[lang];
+  return { title, description, alternates, openGraph: { title, description, url: alternates.canonical } };
 }
 
 export default function CatalogLayout({ children }: { children: React.ReactNode }) {

@@ -7,7 +7,7 @@ import { returnsCopy, returnsFormats } from "../returns/copy";
 import { VerifiedValue } from "./VerifiedValue";
 import { BoxStage } from "./BoxStage";
 import { sceneImages } from "./box-choreography";
-import { experienceCopy, explorerPrice, lineNames, money } from "./copy";
+import { experienceCopy, explorerPreviewDimensions, explorerPrice, lineNames, money } from "./copy";
 import styles from "./experience.module.css";
 
 type Format = (typeof returnsFormats)[number]["id"];
@@ -47,7 +47,7 @@ export function DemoProduct({lang,kind,initialFormat="M"}:{lang:Lang;kind:"retur
           <strong>{row.id}</strong><span>{money(lang,row.cents)}</span>
           {row.id==="M"&&<small>{copy.recommended}</small>}
         </label>)}
-      </fieldset>:<p className={styles.bonus}>{t.bonus}</p>}
+      </fieldset>:<p className={styles.bonus}><strong>{t.explorerFormat}</strong><br/>{explorerPreviewDimensions(lang)}</p>}
       <label className={styles.qty}>{t.quantity}<select value={quantity} onChange={e=>{setQuantity(Number(e.target.value));setConfirmed(false);}}>
         {Array.from({length:10},(_,i)=><option value={i+1} key={i+1}>{i+1}</option>)}
       </select></label>

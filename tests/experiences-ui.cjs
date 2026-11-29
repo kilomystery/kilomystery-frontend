@@ -9,6 +9,8 @@ const fixture=JSON.parse(fs.readFileSync(process.env.KM2_PUBLIC_CATALOG_FIXTURE 
 if(artifacts)fs.mkdirSync(artifacts,{recursive:true});
 
 async function ui() {
+  const oldWeight=/15\s*(?:kg)?\s*\+\s*1\s*kg|16\s*kg\b/i;
+  const proposedSize=/80 × 40 × 40 cm/;
   await browser(async({call,js,goto,viewport,screenshot,listeners})=>{
     let checkoutCalls=0, posts=0;
     listeners.push(event=>{
@@ -125,7 +127,9 @@ async function ui() {
     await goto(url("/explorer-box"),"main h1");
     assert.match(await js(`document.querySelector("main h1").textContent`),/DUE MONDI/);
     assert.match(await js(`document.querySelector('[data-testid=experience-price]').textContent`),/329,90/);
-    assert.match(await js(`document.querySelector("main form").textContent`),/15 kg \+ 1 kg omaggio/);
+    assert.match(await js(`document.querySelector("main form").textContent`),proposedSize);
+    assert.match(await js(`document.querySelector("main form").textContent`),/da confermare/);
+    assert.doesNotMatch(await js(`document.querySelector("main").textContent`),oldWeight);
     await waitEngine();
     await click(openButton);
     await sleep(1300);
@@ -151,12 +155,24 @@ async function ui() {
     await until(isOpen,"Reduced motion still responds");
     assert.equal(await js(`document.querySelector("main canvas")!==null`),false);
     for(const lang of ["it","en","es","fr","de"]){
+      await goto(origin+`/${lang}`,"#home-explorer-title");
+      assert.match(await js(`document.querySelector("[aria-labelledby=home-explorer-title]").textContent`),proposedSize);
+      assert.doesNotMatch(await js(`document.querySelector('meta[name="description"]').content`),oldWeight);
       await goto(origin+`/${lang}/products`,"[data-filter]");
       assert.equal(await js(`document.querySelectorAll("[data-filter]").length`),4);
+      assert.match(await js(`document.querySelector("[data-catalog-line=explorer]").textContent`),proposedSize);
+      assert.doesNotMatch(await js(`document.documentElement.textContent`),oldWeight);
+      assert.doesNotMatch(await js(`document.querySelector('meta[name="description"]').content`),oldWeight);
       await goto(origin+`/${lang}/amazon-returns-box`,"main form");
       assert.equal(await js(`document.querySelectorAll("input[name=returns-format]").length`),3);
+      assert.doesNotMatch(await js(`document.querySelector("main").textContent`),/\b\d+(?:[.,]\d+)?\s*(?:cm|kg)\b/);
       await goto(origin+`/${lang}/explorer-box`,"main form");
       assert.ok(await js(`document.querySelector('main [data-testid=experience-price]').textContent.includes("329")`));
+      assert.match(await js(`document.querySelector("main form").textContent`),proposedSize);
+      assert.doesNotMatch(await js(`document.documentElement.textContent`),oldWeight);
+      await goto(origin+`/${lang}/faq`,"main");
+      assert.match(await js(`document.querySelector("main").textContent`),proposedSize);
+      assert.doesNotMatch(await js(`document.documentElement.textContent`),oldWeight);
     }
     for(const route of ["","/products","/amazon-returns-box","/kilomystery-box"]){
       await goto(url(route));

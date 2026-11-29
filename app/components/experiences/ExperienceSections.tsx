@@ -5,7 +5,7 @@ import { returnsCopy, returnsFormats } from "../returns/copy";
 import { MysteryPackage } from "../home/MysteryPackage";
 import { BoxStage } from "./BoxStage";
 import { sceneImages } from "./box-choreography";
-import { experienceCopy, explorerPrice, lineCopy, lineNames, linePaths, money, orderedLines, type Line } from "./copy";
+import { experienceCopy, explorerPreviewDimensions, explorerPrice, lineCopy, lineNames, linePaths, money, orderedLines, type Line } from "./copy";
 import styles from "./experience.module.css";
 
 export function Action({href,children}: {href:string;children:React.ReactNode}) {
@@ -30,7 +30,7 @@ export function HomeExperiences({lang}:{lang:Lang}) {
         <p className={styles.kicker}>{lineNames.explorer} · The Ultimate Experience</p>
         <h2 id="home-explorer-title">{t.explorerTitle}</h2>
         <p>{t.explorer}</p>
-        <p className={styles.price}>{money(lang,explorerPrice)} <small>{t.bonus}</small></p>
+        <p className={styles.price}>{money(lang,explorerPrice)} <small>{explorerPreviewDimensions(lang)}</small></p>
         <Action href={`/${lang}${linePaths.explorer}`}>{t.explore}</Action>
       </div>
       <BoxStage lang={lang} kind="explorer" auto />
@@ -65,7 +65,7 @@ export function CompareExperiences({lang,exclude}:{lang:Lang;exclude?:Line}) {
 export function ExperienceQuestions({lang,line}:{lang:Lang;line:Line}) {
   const t=experienceCopy[lang];
   const answers=[
-    [t.faqFormat,line==="postal"?t.postalFormat:line==="returns"?t.returnsFormat:t.bonus],
+    [t.faqFormat,line==="postal"?t.postalFormat:line==="returns"?t.returnsFormat:`${t.explorerFormat}. ${explorerPreviewDimensions(lang)}.`],
     [t.faqContents,line==="postal"?t.postal:line==="returns"?`${returnsCopy[lang].difference} ${t.untested}`:`${t.proportions} ${t.untested}`],
     [t.faqDemo,t.demo],
   ];

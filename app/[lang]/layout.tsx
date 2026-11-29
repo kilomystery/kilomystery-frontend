@@ -1,3 +1,4 @@
+import { experienceCopy } from "@/app/components/experiences/copy";
 import { returnsPreview } from "@/app/components/returns/copy";
 import { CANONICAL_SITE_URL } from "@/src/seo/site";
 import { CartDrawer } from "@/app/components/cart/CartDrawer";
@@ -30,7 +31,7 @@ const GA_MEASUREMENT_ID = "G-YEY91KKVR2";
 /* =========================
    Metadata
 ========================= */
-export const metadata: Metadata = {
+const storefrontMetadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: "KiloMystery | Mystery Box", template: "%s | KiloMystery" },
   description:
@@ -61,7 +62,17 @@ export const metadata: Metadata = {
     description: "KiloMystery Box al kg ed Explorer Box 15+1 kg.",
     images: [`${SITE_URL}/og.jpg`],
   },
-};
+} satisfies Metadata;
+
+export async function generateMetadata({params}: {params:Promise<{lang:string}>}): Promise<Metadata> {
+  if (!returnsPreview()) return storefrontMetadata;
+  const description = experienceCopy[normalizeLang((await params).lang)].catalogDescription;
+  return {
+    ...storefrontMetadata, description,
+    openGraph: {...storefrontMetadata.openGraph, description},
+    twitter: {...storefrontMetadata.twitter, description},
+  };
+}
 
 /* =========================
    Lang

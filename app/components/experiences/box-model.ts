@@ -2,7 +2,7 @@ import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { outing, type ModelKind } from "./box-choreography";
+import { explorerDimensions, outing, type ModelKind } from "./box-choreography";
 
 export type { ModelKind } from "./box-choreography";
 
@@ -16,6 +16,24 @@ export type SceneControls = {
 };
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const packagingDirectory="/amazon-returns/packaging";
+const frontArtwork: Record<ModelKind,string> = {
+  postal:"postal-front.webp",
+  returns:"returns-front-neutral.webp",
+  explorer:"explorer-front.webp",
+};
+
+async function loadArtwork(kind: ModelKind, signal: AbortSignal) {
+  const names=[frontArtwork[kind],...(kind==="postal"?["postal-side.webp","postal-lid.webp"]:[])];
+  const textureLoader=new T.TextureLoader();
+  const results=await Promise.allSettled(names.map(name=>textureLoader.loadAsync(`${packagingDirectory}/${name}`)));
+  const textures=results.flatMap(result=>result.status==="fulfilled"?[result.value]:[]);
+  if (signal.aborted || textures.length!==names.length) {
+    textures.forEach(texture=>texture.dispose());
+    throw new Error("Packaging artwork is unavailable");
+  }
+  return textures;
+}
 
 async function loadContents(kind: ModelKind, signal: AbortSignal) {
   const sets = kind === "explorer" ? ["postal","returns"] : [kind === "postal" ? "postal" : "returns","postal"];
@@ -57,16 +75,24 @@ export async function mountBox(
   onLost: () => void,
 ) {
   const source = new T.Group();
-  source.add(...await loadContents(kind,signal));
   const scene = new T.Scene();
+  const [objects,artwork]=await Promise.allSettled([loadContents(kind,signal),loadArtwork(kind,signal)]);
+  if (objects.status==="fulfilled") source.add(...objects.value);
+  if (objects.status==="rejected" || artwork.status==="rejected") {
+    unpackResources(source,scene);
+    if (artwork.status==="fulfilled") artwork.value.forEach(texture=>texture.dispose());
+    throw new Error("Unboxing assets are unavailable");
+  }
   if (signal.aborted || context.isContextLost()) {
     unpackResources(source,scene);
+    artwork.value.forEach(texture=>texture.dispose());
     throw new Error("Unboxing context no longer available");
   }
   const contents=outing[kind].map(placement=>{
     const asset=source.getObjectByName(placement.asset);
     if (!asset) {
       unpackResources(source,scene);
+      artwork.value.forEach(texture=>texture.dispose());
       throw new Error(`Missing unboxing mesh ${placement.asset}`);
     }
     return {asset,placement};
@@ -154,11 +180,22 @@ export async function mountBox(
   const kraft = material(0xa97650,.87,true);
   const cutEdge = material(0x784c33,.87,true);
   const mixed = kind==="explorer";
-  const outer = kind==="returns" ? kraft : material(mixed?0x201b28:0x27212d,.81,true);
-  const seal = material(mixed ? 0xafd331 : 0x27242a,mixed?.62:.42,true);
+  const outer = kind==="returns" ? kraft : material(mixed?0x201b26:0x35302c,.85,true);
+  function print(texture: T.Texture) {
+    texture.colorSpace=T.SRGBColorSpace;
+    texture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);
+    return new T.MeshStandardMaterial({map:texture,roughness:.84,bumpMap:grain,bumpScale:.008});
+  }
+  const [front,sideInk,lidInk]=artwork.value.map(print);
+  // BoxGeometry material groups are +X, -X, +Y, -Y, +Z, -Z.
+  const frontSkin=[outer,outer,outer,outer,front,outer];
+  const rightSkin=sideInk?[sideInk,outer,outer,outer,outer,outer]:outer;
+  const leftSkin=sideInk?[outer,sideInk,outer,outer,outer,outer]:outer;
+  const lidSkin=lidInk?[outer,outer,lidInk,outer,outer,outer]:outer;
+  const seal = material(mixed ? 0xafd331 : kind==="postal" ? 0x39312a : 0x27242a,mixed?.62:.42,true);
   const violet = material(0x58308a,.64);
   const unit = new T.BoxGeometry(1,1,1);
-  function carton(parent: T.Group,surface: T.Material,dims: [number,number,number],x=0,y=0,z=0) {
+  function carton(parent: T.Group,surface: T.Material | T.Material[],dims: [number,number,number],x=0,y=0,z=0) {
     const mesh = new T.Mesh(unit,surface);
     mesh.scale.set(...dims);
     mesh.position.set(x,y,z);
@@ -167,20 +204,25 @@ export async function mountBox(
     return mesh;
   }
 
-  const width=3.08,depth=2.10,height=1.41,wall=.052;
+  const [lengthCm,depthCm,heightCm]=explorerDimensions;
+  const width=3.08;
+  const depth=mixed ? width*depthCm/lengthCm : 2.10;
+  const height=mixed ? width*heightCm/lengthCm : 1.41;
+  const wall=.052;
   carton(model,cutEdge,[width,.105,depth],0,.045);
   for (const side of [-1,1]) {
-    carton(model,outer,[width,height,wall],0,height/2,side*depth/2);
+    carton(model,side>0?frontSkin:outer,[width,height,wall],0,height/2,side*depth/2);
     carton(model,kraft,[width-.02,height-.043,.014],0,height/2,side*(depth/2-.034));
-    carton(model,outer,[wall,height,depth],side*width/2,height/2);
+    carton(model,side>0?rightSkin:leftSkin,[wall,height,depth],side*width/2,height/2);
     carton(model,kraft,[.014,height-.043,depth-.04],side*(width/2-.034),height/2,0);
-    if (kind!=="returns") {
-      carton(model,violet,[width,.12,.012],0,.28,side*(depth/2+.029));
-      carton(model,violet,[.012,.12,depth],side*(width/2+.029),.28,0);
+    if (mixed) {
+      const stripeY=height*(1-452.5/512);
+      if (side<0) carton(model,violet,[width,.134,.012],0,stripeY,side*(depth/2+.029));
+      carton(model,violet,[.012,.134,depth],side*(width/2+.029),stripeY,0);
     }
   }
 
-  const tapeX = mixed ? -.47 : .04;
+  const tapeX = kind==="returns" ? .04 : width*.29;
   const flaps: { group: T.Group; axis: "x"|"z"; sign: number; start: number; finish: number; angle: number }[] = [];
   const peels: { group: T.Group; sign: number }[] = [];
   for (const side of [-1,1]) {
@@ -188,13 +230,15 @@ export async function mountBox(
     broad.position.set(0,height,side*depth/2);
     short.position.set(side*width/2,height-.045,0);
     carton(broad,cutEdge,[width,.053,depth/2],0,0,-side*depth/4);
-    carton(broad,outer,[width,.013,depth/2-.007],0,.029,-side*depth/4);
+    carton(broad,side>0?lidSkin:outer,[width,.013,depth/2-.007],0,.029,-side*depth/4);
     carton(broad,kraft,[width,.013,depth/2-.006],0,-.029,-side*depth/4);
     carton(short,kraft,[width*.309,.045,depth-.035],-side*width*.154);
     const peel = new T.Group();
-    peel.position.set(tapeX,.043,-side*.69);
-    carton(broad,seal,[.12,.009,.69],tapeX,.044,-side*.345);
-    carton(peel,seal,[.12,.009,.337],0,0,-side*.168);
+    const fixedTape=mixed ? depth/2*.66 : .69;
+    const looseTape=mixed ? depth/2*.32 : .337;
+    peel.position.set(tapeX,.043,-side*fixedTape);
+    carton(broad,seal,[.12,.009,fixedTape],tapeX,.044,-side*fixedTape/2);
+    carton(peel,seal,[.12,.009,looseTape],0,0,-side*looseTape/2);
     broad.add(peel);
     carton(model,seal,[.12,.32,.013],tapeX,height-.155,side*(depth/2+.032));
     model.add(broad,short);
@@ -237,8 +281,8 @@ export async function mountBox(
     progress = T.MathUtils.damp(progress,target,controls.scrollProgress===null?5:13,delta);
     if (Math.abs(progress-target)<.001) progress=target;
     const size = mixed ? 1.09 : kind==="postal" ? 1 : [.86,1,1.13][controls.format] ?? 1;
-    const tall = mixed ? 1.04 : kind==="postal" ? 1 : [.75,1,1.14][controls.format] ?? 1;
-    const deep = mixed ? 1.13 : kind==="postal" ? 1 : [.81,1,1.14][controls.format] ?? 1;
+    const tall = mixed ? size : kind==="postal" ? 1 : [.75,1,1.14][controls.format] ?? 1;
+    const deep = mixed ? size : kind==="postal" ? 1 : [.81,1,1.14][controls.format] ?? 1;
     scale=T.MathUtils.damp(scale,size,8,delta);
     yScale=T.MathUtils.damp(yScale,tall,8,delta);
     zScale=T.MathUtils.damp(zScale,deep,8,delta);
@@ -262,7 +306,7 @@ export async function mountBox(
       const safeHeight=2.65;
       wrapper.position.set(T.MathUtils.lerp(start[0],x,spread),
         T.MathUtils.lerp(.40,safeHeight,emerge)+(y-safeHeight)*spread,
-        T.MathUtils.lerp(start[1],z,spread));
+        T.MathUtils.lerp(start[1]*(depth/2.10),z,spread));
       wrapper.rotation.set(rotation[0]*spread,rotation[1]*spread,rotation[2]*spread);
     });
 

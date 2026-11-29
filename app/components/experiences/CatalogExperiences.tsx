@@ -5,7 +5,7 @@ import type { Lang } from "@/i18n/lang";
 import { BOX_WEIGHTS } from "@/app/config/shopifyProducts";
 import type { ShowroomVariant } from "../home/types";
 import { returnsCopy, returnsFormats } from "../returns/copy";
-import { experienceCopy, explorerPrice, lineCopy, lineNames, linePaths, money, orderedLines, type Line } from "./copy";
+import { experienceCopy, explorerPreviewDimensions, explorerPrice, lineCopy, lineNames, linePaths, money, orderedLines, type Line } from "./copy";
 import { Action, LineMedia } from "./ExperienceSections";
 import styles from "./experience.module.css";
 
@@ -50,7 +50,7 @@ export function CatalogExperiences({lang,variants,postal}:{lang:Lang;variants:Sh
               {line==="returns" && <label>{returnsCopy[lang].formats}<select value={format} onChange={e=>setFormat(e.target.value)}>
                 {returnsFormats.map(row=><option key={row.id} value={row.id}>{row.id} · {money(lang,row.cents)}</option>)}
               </select></label>}
-              {line==="explorer" && <span>{t.bonus}</span>}
+              {line==="explorer" && <span>{explorerPreviewDimensions(lang)}</span>}
               <strong aria-live="polite">{line==="explorer"?money(lang,explorerPrice):line==="returns"?money(lang,chosenFormat.cents):chosen?money(lang,Math.round(chosen.price*100)):"—"}</strong>
             </div>
             <Action href={href}>{detail.link}</Action>

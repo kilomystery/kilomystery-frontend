@@ -3,6 +3,7 @@
 import { RetiredCartNotice } from "@/app/components/cart/RetiredCartNotice";
 import Image from "next/image";
 import Header from "@/app/components/Header";
+import { useExperiencePreview } from "@/app/components/experiences/ExperienceProvider";
 import { ExtraKg, cartItemTitle } from "@/app/components/cart/ExtraKg";
 import { useEffect, useMemo, useRef, useState, use } from "react";
 import Footer from "@/app/components/Footer";
@@ -110,6 +111,7 @@ function getCookie(name: string) {
 }
 
 export default function CartPage(props: { params: Promise<{ lang: string }> }) {
+  const preview = useExperiencePreview();
   const params = use(props.params);
   const lang: Lang = normalizeLang(params?.lang);
   const { items, setQty, removeItem, subtotal, clearUpsellsIfNoMain } =
@@ -302,7 +304,7 @@ export default function CartPage(props: { params: Promise<{ lang: string }> }) {
                     <div className="flex-1">
                       <div className="flex justify-between gap-3">
                         <div>
-                          <h2 className="text-lg font-bold">{cartItemTitle(item)}</h2>
+                          <h2 className="text-lg font-bold">{cartItemTitle(item, preview)}</h2>
                           <p className="text-white/70 text-sm">
                             {weightKg} kg
                             {isUpsell ? " · Extra" : ""}

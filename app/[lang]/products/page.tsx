@@ -495,7 +495,7 @@ export default function ProductsPage(props: { params: Promise<{ lang: string }> 
   const t = PRODUCTS_COPY[lang] ?? PRODUCTS_COPY.it;
   const preview = useExperiencePreview();
   const listTrackedRef = useRef<string>("");
-  const offers = useCartOffers();
+  const offers = useCartOffers(!preview);
   const explorer = offers?.explorer;
   const [variants, setVariants] = useState<ShowroomVariant[]>([]);
   useEffect(() => {
@@ -610,7 +610,7 @@ export default function ProductsPage(props: { params: Promise<{ lang: string }> 
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(webPageJsonLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd) }} />
+      {!preview && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd) }} />}
       <Header lang={lang} />
 
       <main className="container py-10 mb-16 space-y-10">
