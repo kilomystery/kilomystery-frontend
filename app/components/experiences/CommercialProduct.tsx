@@ -11,7 +11,7 @@ import { SHOWROOM_COPY } from "../home/copy";
 import type { ShowroomVariant } from "../home/types";
 import { returnsCopy, returnsFormats } from "../returns/copy";
 import { BoxStage } from "./BoxStage";
-import { commercialCopy, experienceCopy, explorerPreviewDimensions, lineNames, money, type Line } from "./copy";
+import { commercialCopy, experienceCopy, explorerDimensionsLabel, lineNames, money, type Line } from "./copy";
 import styles from "./experience.module.css";
 
 export async function postalOffers(): Promise<ShowroomVariant[]> {
@@ -156,7 +156,7 @@ export function CommercialProduct({
           {row.id==="M"&&<small>{returns.recommended}</small>}
         </label>)}
       </fieldset>}
-      {kind==="explorer"&&<p className={styles.bonus}><strong>{t.explorerFormat}</strong><br/>{explorerPreviewDimensions(lang)}</p>}
+      {kind==="explorer"&&<p className={styles.bonus}><strong>{t.explorerFormat}</strong><br/>{explorerDimensionsLabel}</p>}
       <label className={styles.qty}>{t.quantity}<select value={quantity} onChange={event=>setQuantity(Number(event.target.value))} disabled={busy}>
         {Array.from({length:10},(_,index)=><option value={index+1} key={index+1}>{index+1}</option>)}
       </select></label>

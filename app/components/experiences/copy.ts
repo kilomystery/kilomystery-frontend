@@ -15,7 +15,7 @@ const locales = {
     explorerTitle:"DUE MONDI. UN’UNICA GRANDE SORPRESA.",
     explorer:"L’esperienza KiloMystery più completa. Veri pacchi postali non reclamati e un mix casuale di resi Amazon non testati, insieme in un’unica box in formato gigante.",
     explore:"Scopri la Explorer Edition", postalLink:"Scopri la KiloMystery Box", from:"Da", weight:"Scegli il peso", quantity:"Quantità",
-    explorerFormat:"Formato gigante", dimensionStatus:"dimensioni proposte, da confermare", catalogDescription:"Scopri KiloMystery Box, Amazon Returns Box ed Explorer Edition in formato gigante.",
+    explorerFormat:"Formato gigante", catalogDescription:"Scopri KiloMystery Box, Amazon Returns Box ed Explorer Edition in formato gigante.",
     proportions:"La combinazione varia da box a box. Proporzioni, peso e numero di prodotti non sono garantiti.",
     open:"Apri la box", close:"Richiudi la box", view3d:"Scena interattiva", photo:"Vista illustrativa",
     illustrative:"Contenuto illustrativo. Ogni box contiene un assortimento casuale e differente.",
@@ -30,7 +30,7 @@ const locales = {
     taglines:["The original","The new discovery","The complete experience"], postal:"Genuine unclaimed postal parcels. Choose your box by weight and open the parcels one by one.",
     explorerTitle:"TWO WORLDS. ONE BIG SURPRISE.", explorer:"The complete KiloMystery experience. Genuine unclaimed postal parcels and a random mix of untested Amazon returns in one giant box.",
     explore:"Discover Explorer Edition", postalLink:"Discover KiloMystery Box", from:"From", weight:"Choose your weight", quantity:"Quantity",
-    explorerFormat:"Giant format", dimensionStatus:"proposed dimensions, to be confirmed", catalogDescription:"Discover KiloMystery Box, Amazon Returns Box and the giant-format Explorer Edition.",
+    explorerFormat:"Giant format", catalogDescription:"Discover KiloMystery Box, Amazon Returns Box and the giant-format Explorer Edition.",
     proportions:"The mix varies by box. No proportions, weight or number of items are guaranteed.",
     open:"Open the box", close:"Close the box", view3d:"Interactive view", photo:"Illustrative view", illustrative:"Illustrative contents. Each box contains a different random assortment.",
     compare:"Which experience suits you?", details:"Details and questions", selected:"Your selection", next:"Explore more",
@@ -43,7 +43,7 @@ const locales = {
     taglines:["La original","El nuevo descubrimiento","La experiencia completa"], postal:"Paquetes postales auténticos sin reclamar. Elige el peso y abre los paquetes uno a uno.",
     explorerTitle:"DOS MUNDOS. UNA GRAN SORPRESA.", explorer:"La experiencia KiloMystery más completa. Paquetes postales sin reclamar y un surtido aleatorio de devoluciones de Amazon sin probar en una caja de formato gigante.",
     explore:"Descubre Explorer Edition", postalLink:"Descubre KiloMystery Box", from:"Desde", weight:"Elige el peso", quantity:"Cantidad",
-    explorerFormat:"Formato gigante", dimensionStatus:"dimensiones propuestas, por confirmar", catalogDescription:"Descubre KiloMystery Box, Amazon Returns Box y Explorer Edition en formato gigante.",
+    explorerFormat:"Formato gigante", catalogDescription:"Descubre KiloMystery Box, Amazon Returns Box y Explorer Edition en formato gigante.",
     proportions:"La combinación varía en cada caja. No se garantizan proporciones, peso ni número de artículos.",
     open:"Abre la caja", close:"Cierra la caja", view3d:"Vista interactiva", photo:"Vista ilustrativa", illustrative:"Contenido ilustrativo. Cada caja contiene un surtido aleatorio y diferente.",
     compare:"¿Qué experiencia prefieres?", details:"Detalles y preguntas", selected:"Tu selección", next:"Explora también",
@@ -56,7 +56,7 @@ const locales = {
     taglines:["L’originale","La nouvelle découverte","L’expérience complète"], postal:"De vrais colis postaux non réclamés. Choisissez le poids et ouvrez les colis un par un.",
     explorerTitle:"DEUX MONDES. UNE GRANDE SURPRISE.", explorer:"L’expérience KiloMystery la plus complète. De vrais colis non réclamés et un assortiment aléatoire de retours Amazon non testés dans un carton au format géant.",
     explore:"Découvrez Explorer Edition", postalLink:"Découvrez KiloMystery Box", from:"Dès", weight:"Choisissez le poids", quantity:"Quantité",
-    explorerFormat:"Format géant", dimensionStatus:"dimensions proposées, à confirmer", catalogDescription:"Découvrez KiloMystery Box, Amazon Returns Box et Explorer Edition au format géant.",
+    explorerFormat:"Format géant", catalogDescription:"Découvrez KiloMystery Box, Amazon Returns Box et Explorer Edition au format géant.",
     proportions:"Le mélange varie selon la box. Les proportions, le poids et le nombre d’articles ne sont pas garantis.",
     open:"Ouvrir la box", close:"Refermer la box", view3d:"Vue interactive", photo:"Vue illustrative", illustrative:"Contenu illustratif. Chaque box contient un assortiment aléatoire différent.",
     compare:"Quelle expérience vous correspond ?", details:"Détails et questions", selected:"Votre sélection", next:"Découvrez aussi",
@@ -69,7 +69,7 @@ const locales = {
     taglines:["Das Original","Die neue Entdeckung","Das volle Erlebnis"], postal:"Echte nicht abgeholte Postpakete. Wähle das Gewicht und öffne die Pakete einzeln.",
     explorerTitle:"ZWEI WELTEN. EINE GROSSE ÜBERRASCHUNG.", explorer:"Das komplette KiloMystery-Erlebnis. Echte nicht abgeholte Postpakete und eine Zufallsauswahl ungeprüfter Amazon-Retouren in einem Karton im Riesenformat.",
     explore:"Explorer Edition entdecken", postalLink:"KiloMystery Box entdecken", from:"Ab", weight:"Gewicht wählen", quantity:"Menge",
-    explorerFormat:"Riesenformat", dimensionStatus:"vorgeschlagene Maße, noch zu bestätigen", catalogDescription:"Entdecke KiloMystery Box, Amazon Returns Box und Explorer Edition im Riesenformat.",
+    explorerFormat:"Riesenformat", catalogDescription:"Entdecke KiloMystery Box, Amazon Returns Box und Explorer Edition im Riesenformat.",
     proportions:"Die Mischung variiert je nach Box. Anteile, Gewicht und Anzahl der Artikel sind nicht garantiert.",
     open:"Box öffnen", close:"Box schließen", view3d:"Interaktive Ansicht", photo:"Beispielansicht", illustrative:"Beispielinhalt. Jede Box enthält eine andere zufällige Auswahl.",
     compare:"Welches Erlebnis passt zu dir?", details:"Details und Fragen", selected:"Deine Auswahl", next:"Mehr entdecken",
@@ -79,8 +79,7 @@ const locales = {
   },
 };
 export const experienceCopy = locales;
-export const explorerPreviewDimensions = (lang: Lang) =>
-  `${explorerDimensions.join(" × ")} cm · ${experienceCopy[lang].dimensionStatus}`;
+export const explorerDimensionsLabel = `${explorerDimensions.join(" × ")} cm`;
 export const orderedLines = ["postal","returns","explorer"] as const;
 export function lineCopy(lang:Lang,line:Line) {
   const text = experienceCopy[lang];

@@ -8,7 +8,7 @@ import { MysteryPackage } from "../home/MysteryPackage";
 import { useCartOffers } from "../cart/ExtraKg";
 import { BoxStage } from "./BoxStage";
 import { sceneImages } from "./box-choreography";
-import { commercialCopy, experienceCopy, explorerPreviewDimensions, lineCopy, lineNames, linePaths, money, orderedLines, type Line } from "./copy";
+import { commercialCopy, experienceCopy, explorerDimensionsLabel, lineCopy, lineNames, linePaths, money, orderedLines, type Line } from "./copy";
 import styles from "./experience.module.css";
 
 export function Action({href,children}: {href:string;children:React.ReactNode}) {
@@ -38,7 +38,7 @@ export function HomeExperiences({lang}:{lang:Lang}) {
         <p className={styles.kicker}>{lineNames.explorer} · The Ultimate Experience <span className={styles.newBadge}>{c.new}</span></p>
         <h2 id="home-explorer-title">{t.explorerTitle}</h2>
         <p>{t.explorer}</p>
-        <p className={styles.price}>{offers?.explorer&&money(lang,Math.round(offers.explorer.price*100))} <small>{explorerPreviewDimensions(lang)}</small></p>
+        <p className={styles.price}>{offers?.explorer&&money(lang,Math.round(offers.explorer.price*100))} <small>{explorerDimensionsLabel}</small></p>
         <Action href={`/${lang}${linePaths.explorer}`}>{t.explore}</Action>
       </div>
       <BoxStage lang={lang} kind="explorer" gallery scroll />
@@ -73,7 +73,7 @@ export function CompareExperiences({lang,exclude}:{lang:Lang;exclude?:Line}) {
 export function ExperienceQuestions({lang,line}:{lang:Lang;line:Line}) {
   const t=experienceCopy[lang];
   const answers=[
-    [t.faqFormat,line==="postal"?t.postalFormat:line==="returns"?t.returnsFormat:`${t.explorerFormat}. ${explorerPreviewDimensions(lang)}.`],
+    [t.faqFormat,line==="postal"?t.postalFormat:line==="returns"?t.returnsFormat:`${t.explorerFormat}. ${explorerDimensionsLabel}.`],
     [t.faqContents,line==="postal"?t.postal:line==="returns"?`${returnsCopy[lang].difference} ${t.untested}`:`${t.proportions} ${t.untested}`],
 
   ];
