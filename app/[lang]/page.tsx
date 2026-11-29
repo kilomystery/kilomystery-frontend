@@ -5,6 +5,8 @@ import { getPageMetadata } from "@/src/seo/meta";
 import { Lang, normalizeLang } from "@/i18n/lang";
 import Footer from "../components/Footer";
 import PremiumHomeIntro, { PremiumHomeHeader } from "../components/home/PremiumHomeIntro";
+import { ReturnsIntro } from "@/app/components/returns/ReturnsIntro";
+import { returnsPreview } from "@/app/components/returns/copy";
 import MysteryShowroom from "../components/home/MysteryShowroom";
 import styles from "../components/home/home.module.css";
 import ContactForm from "../components/ContactForm";
@@ -561,6 +563,7 @@ export default async function HomePage({
       <PremiumHomeHeader lang={lang} />
       <main>
       <PremiumHomeIntro lang={lang} />
+      {returnsPreview() && <ReturnsIntro lang={lang} />}
       <MysteryShowroom lang={lang} />
       <p className={styles.originNote}>{t.heroAsteriskNote}</p>
       <div className={`container space-y-16 py-10 ${styles.lower}`}>
