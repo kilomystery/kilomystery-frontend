@@ -1,0 +1,133 @@
+.section {
+  overflow: hidden;
+  padding: clamp(1rem, 3.4vw, 2.8rem);
+  border: 1px solid #9870c360;
+  border-radius: 1.55rem;
+  background: radial-gradient(ellipse at 20% 0, #392153 0, transparent 62%), #140e1b;
+  scroll-margin-top: 6rem;
+}
+
+.header, .footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.header h2 {
+  max-width: 20ch;
+  margin: 0;
+  color: #fff;
+  font-size: clamp(1.4rem, 4.3vw, 3rem);
+  font-weight: 900;
+  letter-spacing: -.045em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.header p, .footer p {
+  margin: .56rem 0 0;
+  color: #e0d5e8;
+  font-size: .94rem;
+}
+
+.controls {
+  display: flex;
+  gap: .45rem;
+}
+
+.controls button {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 1px solid #cffe72;
+  border-radius: 50%;
+  color: #cffe72;
+  font-size: 1.28rem;
+  transition: background-color 160ms, color 160ms;
+}
+
+.controls button:enabled:hover {
+  background: #cffe72;
+  color: #171d0a;
+}
+
+.controls button:disabled {
+  opacity: .42;
+}
+
+.rail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(12rem, 73vw, 20rem);
+  gap: .75rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  margin: 1.2rem 0 0;
+  padding: 0 0 .65rem;
+  list-style: none;
+  scroll-behavior: smooth;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: #9f7cc2 #25182f;
+}
+
+.card {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border: 1px solid #a488c34a;
+  border-radius: .85rem;
+  background: #100d14;
+  scroll-snap-align: start;
+}
+
+.card img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.footer {
+  align-items: center;
+  margin-top: 1rem;
+}
+
+.footer p {
+  margin: 0;
+  color: #d5c5df;
+  font-size: .84rem;
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  min-height: 2.75rem;
+  padding: .55rem .95rem;
+  border-radius: .6rem;
+  background: #cffe72;
+  color: #181c10;
+  font-weight: 800;
+  text-align: center;
+}
+
+.cta:hover { background: #e4ffb0; }
+.rail:focus-visible, .cta:focus-visible, .controls button:focus-visible {
+  outline: 2px solid #cffe72;
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .cta { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail { scroll-behavior: auto; }
+  .controls button { transition: none; }
+}

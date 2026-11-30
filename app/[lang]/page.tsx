@@ -4,6 +4,7 @@ import Image from "next/image";
 import { getPageMetadata } from "@/src/seo/meta";
 import { Lang, normalizeLang } from "@/i18n/lang";
 import Footer from "../components/Footer";
+import { CustomerFinds } from "../components/home/CustomerFinds";
 import PremiumHomeIntro, { PremiumHomeHeader } from "../components/home/PremiumHomeIntro";
 import { CompareExperiences, HomeExperiences } from "@/app/components/experiences/ExperienceSections";
 import MysteryShowroom from "../components/home/MysteryShowroom";
@@ -568,6 +569,7 @@ export default async function HomePage({
       <p className={styles.originNote}>{t.heroAsteriskNote}</p>
       <div className={`container space-y-16 py-10 ${styles.lower}`}>
         <HowItWorksScroll lang={lang} />
+        <CustomerFinds lang={lang} />
 
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
