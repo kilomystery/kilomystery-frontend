@@ -4,6 +4,7 @@ import Image from "next/image";
 import { getPageMetadata } from "@/src/seo/meta";
 import { Lang, normalizeLang } from "@/i18n/lang";
 import Footer from "../components/Footer";
+import { MesagnePromo } from "@/app/components/events/MesagnePromo";
 import { CustomerFinds } from "../components/home/CustomerFinds";
 import PremiumHomeIntro, { PremiumHomeHeader } from "../components/home/PremiumHomeIntro";
 import { CompareExperiences, HomeExperiences } from "@/app/components/experiences/ExperienceSections";
@@ -563,6 +564,7 @@ export default async function HomePage({
       <PremiumHomeHeader lang={lang} />
       <main>
       <PremiumHomeIntro lang={lang} />
+      <MesagnePromo />
       <HomeExperiences lang={lang} />
       <MysteryShowroom lang={lang} homepage />
       <CompareExperiences lang={lang} />

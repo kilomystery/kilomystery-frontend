@@ -2,6 +2,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { SUPPORTED_LANGS, detectLangFromHeader, type Lang } from "./i18n/lang";
+import { MESAGNE_PATH } from "./app/config/mesagne";
 import { UTM_LINKS } from "./src/utm-links";
 import { workerAuthorized } from "./app/lib/poporama-worker-auth";
 import { POPORAMA_COOKIE, verifyPoporamaSession } from "./app/lib/poporama-session";
@@ -63,6 +64,12 @@ export async function proxy(req: NextRequest) {
   // 1) Asset e file pubblici (incluso km-consent-stub.js)
   if (isPublicPath(pathname)) {
     return NextResponse.next();
+  }
+
+  if (pathname === MESAGNE_PATH) {
+    const destination = url.clone();
+    destination.pathname = `/it${MESAGNE_PATH}`;
+    return NextResponse.rewrite(destination);
   }
 
   // =========================

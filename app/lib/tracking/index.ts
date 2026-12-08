@@ -244,3 +244,13 @@ export function trackInitiateCheckout(items: KMCartItem[], extra?: Record<string
 }
 
 export { initAttributionStorage };
+
+export function trackMesagneDirections(placement: "home" | "hero" | "hours" | "mobile") {
+  if (!hasConsent()) return;
+  const payload = { event_name: "mesagne", placement };
+  gaEvent("event_directions_click", payload);
+
+  if (TRACKING_IDS.META) {
+    queueMetaEvent("EventDirectionsClick", { ...cleanAttribution(), ...payload }, false);
+  }
+}

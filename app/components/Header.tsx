@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import styles from "./storefront.module.css";
 import { useCommercialStorefront } from "./experiences/ExperienceProvider";
 import { lineNames, linePaths, orderedLines } from "./experiences/copy";
+import { MesagneBanner } from "./events/MesagneControls";
 import CartIcon from "@/app/components/cart/CartIcon";
 
 type Lang = "it" | "en" | "es" | "fr" | "de";
@@ -162,6 +163,8 @@ export default function Header({ lang = "it" as Lang }) {
   }, []);
 
   return (
+    <>
+    <MesagneBanner />
     <header ref={headerRef} className={styles.header} data-collection={preview ? "v2" : undefined}>
       <div className={styles.headerInner}>
         <Link href={`/${currentLang}`} className={styles.logo} aria-label="KiloMystery">
@@ -194,5 +197,6 @@ export default function Header({ lang = "it" as Lang }) {
         </div>
       </div>}
     </header>
+    </>
   );
 }

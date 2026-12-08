@@ -1,4 +1,6 @@
 "use client";;
+import { mesagne, mesagneAddress, mesagneDay } from "@/app/config/mesagne";
+import { MesagneLink } from "@/app/components/events/MesagneControls";
 import { use } from "react";
 
 import Image from "next/image";
@@ -459,6 +461,16 @@ export default function EventsPage(
             {t.heroSubtitle}
           </p>
         </header>
+
+        {mesagne.enabled && (
+          <section className="card flex flex-wrap items-center justify-between gap-4" lang="it">
+            <div className="space-y-2">
+              <h2 className="text-xl font-extrabold">{mesagne.title}</h2>
+              <p>{mesagneDay} · {mesagneAddress} · {mesagne.availability}</p>
+            </div>
+            <MesagneLink className="btn btn-brand">Scopri l’evento ↗</MesagneLink>
+          </section>
+        )}
 
         <section className="card flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>

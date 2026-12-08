@@ -1,6 +1,7 @@
 // app/sitemap.ts
 import { CANONICAL_SITE_URL } from "@/src/seo/site";
 import type { MetadataRoute } from "next";
+import { MESAGNE_PATH, mesagne } from "@/app/config/mesagne";
 import { getAllPostsMeta } from "@/lib/blog";
 
 const BASE_URL = CANONICAL_SITE_URL;
@@ -107,6 +108,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
       } as any);
     }
   }
+
+  if (mesagne.enabled) entries.push({ url: `${BASE_URL}${MESAGNE_PATH}` });
 
   return entries;
 }
