@@ -1,3 +1,4 @@
+import { stocklearInfo } from "@/app/lib/poporama-stocklear";
 import { titleInfo } from "@/app/lib/poporama-titles";
 import { pricingInfo } from "@/app/lib/poporama-pricing";
 import { requirePoporamaSession } from "@/app/lib/poporama-auth";
@@ -704,6 +705,7 @@ function normalizeArticolo(
       ),
 
     ...titleInfo(articolo.fields),
+    stocklear: stocklearInfo(articolo.fields),
 
     asin:
       getFieldValue(

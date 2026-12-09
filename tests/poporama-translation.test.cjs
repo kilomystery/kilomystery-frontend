@@ -123,6 +123,94 @@ test('automatic manifest translation and durable large imports', async t => {
     assert.equal(nodes.size,count);assert.equal(definitions.get(JOB_TYPE).access.storefront,'PUBLIC_READ');
     definitions.delete(JOB_TYPE);
   });
+  await t.test('Stocklear units preserve identifiers, metadata and explicit COGS, independently of Amount', async () => {
+    const headers = ['Name', 'EAN', 'SKU', 'RRP', 'Quantity', 'OMP', 'Amount', 'Quality', 'Weight', 'Product picture', 'Secondary product picture', 'Source URL', 'Brand', 'Category', 'COGS'];
+    const record = ['Sony Wireless Headphones WH-1000XM5', 123456789012, 42, 99.95, 2, 79.90, 199.90, 'Returns', 1.234, 0, 'https://example.test/secondary.png', 'https://example.test/item', 'Sony', 'Audio', 30];
+    const sheet = XLSX.utils.aoa_to_sheet([headers, record]);
+    sheet.B2.z = '0.00E+00';
+    sheet.C2.z = '000000';
+    const book = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(book, sheet, 'Worksheet');
+    const parse = () => parseManifest(XLSX.write(book, { type: 'buffer', bookType: 'xlsx' }), 'stocklear.xlsx');
+    const rows = parse();
+    assert.equal(rows.length, 2);
+    const [first, second] = rows;
+    assert.equal(first.ean, '123456789012');
+    assert.equal(first.asin, ''); assert.equal(first.lpn, '');
+    assert.equal(first.retail, 99.95); assert.equal(first.costoManifest, 30);
+    assert.equal(first.condizioneOriginale, 'Returns'); assert.equal(first.categoria, 'Audio');
+    assert.deepEqual(first.stocklear, { sku: '000042', prezzoMercato: 79.9, valoreTotaleDichiarato: 199.9, peso: '1.234',
+      immagineProdotto: '', immagineSecondaria: 'https://example.test/secondary.png', linkProdotto: 'https://example.test/item',
+      marca: 'Sony', riga: 2, quantita: 2, unita: 1, foglio: 'Worksheet' });
+    assert.equal(second.stocklear.unita, 2);
+    sheet.E2.v = 1.5;
+    assert.throws(parse, /Riga 2: Quantity/);
+    sheet.E2.v = 100001;
+    assert.throws(parse, /100.000 unità/);
+
+    const lot = create('poporama_lotto', 'stocklear-fixture', [{ key: 'percentuale_grado_n', value: '50' }]);
+    const job = await createJob({ kind: 'import', lottoHandle: lot.handle, total: rows.length, digest: '1'.repeat(64) });
+    await uploadChunk(job.handle, 0, rows);
+    const result = await finish(job.handle);
+    assert.equal(result.imported, 2); assert.equal(result.translated, 2);
+    const units = [...nodes.values()].filter(node => field(node, 'lotto') === lot.id);
+    assert.equal(new Set(units.map(node => field(node, 'codice_pp'))).size, 2);
+    for (const [index, unit] of units.entries()) {
+      assert.equal(field(unit, 'grado'), 'N');
+      assert.equal(JSON.parse(field(unit, 'prezzo_poporama')).amount, '15.00');
+      assert.deepEqual(JSON.parse(field(unit, 'risultati_test'))._poporamaStocklear, rows[index].stocklear);
+      nodes.delete(key(unit.type, unit.handle));
+    }
+  });
+  await t.test('original Stocklear workbook recognizes all source lines and imports individual PP units in isolation', { skip: !process.env.POPORAMA_STOCKLEAR_XLSX }, async () => {
+    const workbook = process.env.POPORAMA_STOCKLEAR_XLSX;
+    const bytes = fs.readFileSync(workbook);
+    const body = new FormData();
+    body.set('file', new File([bytes], 'order-54590.xlsx'));
+    const { POST: parse } = require('../app/api/poporama/manifest/parse/route.ts');
+    const response = await parse(new Request('http://localhost/api/poporama/manifest/parse', { method: 'POST', body }));
+    assert.equal(response.status, 200);
+    const { rows, digest } = await response.json();
+    const sheet = XLSX.read(bytes).Sheets.Worksheet;
+    const source = XLSX.utils.sheet_to_json(sheet);
+    assert.equal(source.length, 544);
+    assert.equal(rows.length, 576);
+    let offset = 0;
+    for (const [index, original] of source.entries()) {
+      const rowUnits = rows.slice(offset, offset + original.Quantity);
+      for (const [unit, parsed] of rowUnits.entries()) {
+        assert.equal(parsed.nomeProdotto, original.Name.trim());
+        assert.equal(parsed.ean, String(original.EAN));
+        assert.equal(parsed.stocklear.sku, String(original.SKU));
+        assert.equal(parsed.retail, Number(original.RRP.toFixed(2)));
+        assert.equal(parsed.costoManifest, null);
+        assert.equal(parsed.stocklear.quantita, original.Quantity);
+        assert.equal(parsed.stocklear.unita, unit + 1);
+        assert.equal(parsed.stocklear.riga, index + 2);
+        assert.equal(parsed.stocklear.valoreTotaleDichiarato, Number(original.Amount.toFixed(2)));
+        assert.equal(parsed.stocklear.prezzoMercato, Number(original.OMP.toFixed(2)));
+        assert.equal(parsed.stocklear.peso, String(original.Weight));
+        if (original['Product picture'] === 0) assert.equal(parsed.stocklear.immagineProdotto, '');
+      }
+      offset += original.Quantity;
+    }
+    assert.equal(offset, rows.length);
+    const lot = create('poporama_lotto', 'original-vidaxl-fixture', [{ key: 'percentuale_grado_n', value: '50' }]);
+    const job = await createJob({ kind: 'import', lottoHandle: lot.handle, total: rows.length, digest });
+    const { CHUNK_SIZE } = require('../app/lib/poporama-job-store.ts');
+    for (let offset = 0; offset < rows.length; offset += CHUNK_SIZE) {
+      await uploadChunk(job.handle, offset / CHUNK_SIZE, rows.slice(offset, offset + CHUNK_SIZE));
+    }
+    assert.equal((await finish(job.handle)).imported, 576);
+    const units = [...nodes.values()].filter(node => field(node, 'lotto') === lot.id);
+    assert.equal(units.length, 576);
+    assert.equal(new Set(units.map(node => field(node, 'codice_pp'))).size, 576);
+    for (const [index, unit] of units.entries()) {
+      assert.equal(field(unit, 'grado'), 'N');
+      assert.deepEqual(JSON.parse(field(unit, 'risultati_test'))._poporamaStocklear, rows[index].stocklear);
+      nodes.delete(key(unit.type, unit.handle));
+    }
+  });
   await t.test('5000 rows import automatically in bounded blocks with persistent cache and distinct PP for identical ASIN', async () => {
     const job = await createJob({ kind: 'import', lottoHandle: 'load-test', total: 5000, digest: 'a'.repeat(64), fileName: 'large.csv' });
     for (let i = 0; i < 50; i++) await uploadChunk(job.handle, i, Array.from({ length: 100 }, (_, j) => row(i * 100 + j)));

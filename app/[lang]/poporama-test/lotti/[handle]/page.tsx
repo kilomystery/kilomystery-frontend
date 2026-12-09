@@ -58,6 +58,7 @@ type Articolo = {
 
   asin: string;
   ean: string;
+  stocklear?: { sku: string };
   upc: string;
   fnsku: string;
   lpn: string;
@@ -738,6 +739,7 @@ export default function LottoPage() {
               articolo.codicePP,
               articolo.nomeProdotto,
               articolo.ean,
+              articolo.stocklear?.sku,
               articolo.upc,
               articolo.asin,
               articolo.fnsku,
@@ -2014,6 +2016,9 @@ function ArticoloRow({
             EAN {articolo.ean}
           </p>
         ) : null}
+        {articolo.stocklear?.sku && (
+          <p className="mt-1 break-all text-[11px] text-zinc-500">SKU {articolo.stocklear.sku}</p>
+        )}
       </td>
 
       <td className="px-4 py-4 align-top">
@@ -2192,6 +2197,9 @@ function ArticoloMobileCard({
               {articolo.ean}
             </p>
           ) : null}
+          {articolo.stocklear?.sku && (
+            <p className="mt-2 break-all text-xs text-zinc-500">SKU: {articolo.stocklear.sku}</p>
+          )}
 
           <div className="mt-4 grid grid-cols-2 gap-3">
             <div>

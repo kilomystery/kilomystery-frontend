@@ -53,7 +53,7 @@ export default function ImportaManifestPage() {
   return <main className="min-h-screen bg-zinc-950 p-6 text-white"><div className="mx-auto max-w-4xl space-y-6">
     <a className="text-yellow-400" href={`/${lang}/poporama-test/lotti/${encodeURIComponent(handle)}`}>← Torna al carico</a>
     <h1 className="text-3xl font-black text-yellow-400">Importa manifest</h1>
-    <p className="text-zinc-400">Carica il manifest Amazon: importazione e traduzione italiana partiranno automaticamente, senza revisioni o conferme delle righe. Ogni riga mantiene il suo codice PP e il nome originale.</p>
+    <p className="text-zinc-400">Carica il manifest del fornitore: importazione e traduzione italiana partiranno automaticamente, senza revisioni o conferme delle righe. Ogni unità riceve un codice PP distinto e conserva il nome originale.</p>
     <label className="block rounded-2xl border-2 border-yellow-400 p-6 font-bold">Carica CSV o Excel (XLS / XLSX)
       <input aria-label="Carica manifest CSV o Excel" type="file" accept=".csv,.xls,.xlsx" disabled={busy} className="mt-4 block w-full text-sm disabled:opacity-50" onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; void upload(file); }} />
     </label>

@@ -1,3 +1,4 @@
+import { stocklearInfo, type StocklearUnit } from "@/app/lib/poporama-stocklear";
 import { titleInfo } from "@/app/lib/poporama-titles";
 import { importContext } from "@/app/lib/poporama-import-context";
 import { moneyOrNull, resolvePrice, pricingInfo } from "@/app/lib/poporama-pricing";
@@ -46,6 +47,7 @@ type ArticoloBody = {
   prezzoManuale?: number | string | null;
 
   numeroSeriale?: string;
+  stocklear?: StocklearUnit;
 };
 
 type ShopifyField = {
@@ -720,6 +722,7 @@ export async function POST(
       }
     `;
 
+    const stocklear = importContext() ? body.stocklear : undefined;
     const fields = [
       {
         key: "codice_pp",
@@ -837,7 +840,7 @@ export async function POST(
           ),
       },
 
-      { key: "risultati_test", value: JSON.stringify({ _poporamaPricing: { version: 1, manual, rule: body.percentualePrezzo === undefined ? null : { base: grado === "N" ? "COGS" : "RETAIL", percentage: percentualePrezzo }, valid: resolved.valid }, ...(importContext()?.titles.get(nomeProdotto) ? { _poporamaTitle: importContext()!.titles.get(nomeProdotto) } : {}) }) },
+      { key: "risultati_test", value: JSON.stringify({ ...(stocklear ? { _poporamaStocklear: stocklear } : {}), _poporamaPricing: { version: 1, manual, rule: body.percentualePrezzo === undefined ? null : { base: grado === "N" ? "COGS" : "RETAIL", percentage: percentualePrezzo }, valid: resolved.valid }, ...(importContext()?.titles.get(nomeProdotto) ? { _poporamaTitle: importContext()!.titles.get(nomeProdotto) } : {}) }) },
 
       {
         key:
@@ -1182,6 +1185,7 @@ function normalizeArticolo(
       ),
 
     ...titleInfo(articolo.fields),
+    stocklear: stocklearInfo(articolo.fields),
 
     asin:
       getFieldValue(
@@ -1568,6 +1572,10 @@ function parsePositiveInteger(
 }
 function matchesImportRow(article: ShopifyMetaobject, body: ArticoloBody, lottoId: string) {
   if (getFieldValue(article, "lotto") !== lottoId) return false;
+  if (body.stocklear) {
+    const stored = stocklearInfo(article.fields);
+    if (!stored || Object.entries(body.stocklear).some(([key, value]) => stored[key as keyof StocklearUnit] !== value)) return false;
+  }
   const pairs = [
     ["nome_prodotto", body.nomeProdotto], ["asin", body.asin], ["ean", body.ean],
     ["upc", body.upc], ["fnsku", body.fnsku], ["lpn", body.lpn], ["pallet_id", body.palletId],
