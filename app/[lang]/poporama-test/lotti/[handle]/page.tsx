@@ -1723,6 +1723,18 @@ export default function LottoPage() {
               </div>
 
               <div className="flex flex-wrap gap-3">
+                <a className="rounded-xl border border-yellow-500/40 px-4 py-3 text-xs font-black text-yellow-400"
+                  href={`/${lang}/poporama-test/lotti/${encodeURIComponent(handle)}/schede-a4`}>Schede prodotto A4</a>
+                <a className="rounded-xl border border-yellow-500/40 px-4 py-3 text-xs font-black text-yellow-400"
+                  href={`/${lang}/poporama-test/lotti/${encodeURIComponent(handle)}/schede-a4?modo=recupero`}>Recupera informazioni online</a>
+                {selezionati.size>0 && <a className="rounded-xl border border-yellow-500/40 px-4 py-3 text-xs font-black text-yellow-400"
+                  href={`/${lang}/poporama-test/lotti/${encodeURIComponent(handle)}/schede-a4?modo=selezionate`}
+                  onClick={()=>{
+                    const codes=articoli.filter(article=>selezionati.has(article.id)).map(article=>article.codicePP);
+                    sessionStorage.setItem(`poporama-a4-selection:${handle}`,JSON.stringify(codes));
+                  }}>Stampa schede selezionate</a>}
+                <a className="rounded-xl border border-yellow-500/40 px-4 py-3 text-xs font-black text-yellow-400"
+                  href={`/${lang}/poporama-test/lotti/${encodeURIComponent(handle)}/schede-a4?modo=tutte`}>Genera PDF di tutte le schede del lotto</a>
                 <button
                   type="button"
                   onClick={generaEtichetteSelezionate}
@@ -2111,6 +2123,8 @@ function ArticoloRow({
             </a>
           ) : null}
 
+          <a href={`/${lang}/poporama-test/lotti/${encodeURIComponent(lottoHandle)}/schede-a4?pp=${encodeURIComponent(articolo.codicePP)}`}
+            className="rounded-lg border border-yellow-500/40 px-3 py-2 text-xs font-black text-yellow-400">Stampa scheda A4</a>
           <button
             type="button"
             onClick={onLabel}
@@ -2252,6 +2266,8 @@ function ArticoloMobileCard({
               </a>
             ) : null}
 
+            <a href={`/${lang}/poporama-test/lotti/${encodeURIComponent(lottoHandle)}/schede-a4?pp=${encodeURIComponent(articolo.codicePP)}`}
+              className="rounded-lg border border-yellow-500/40 px-3 py-2 text-xs font-black text-yellow-400">Stampa scheda A4</a>
             <button
               type="button"
               onClick={onLabel}

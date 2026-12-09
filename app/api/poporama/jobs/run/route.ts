@@ -1,3 +1,4 @@
+import { advanceA4 } from "@/app/lib/poporama-a4-server";
 import { NextRequest, NextResponse } from "next/server";
 import { requirePoporamaSession } from "@/app/lib/poporama-auth";
 import { advanceJob } from "@/app/lib/poporama-import-jobs";
@@ -8,7 +9,9 @@ async function run(request: NextRequest, handle?: string) {
   if (!await workerAuthorized(request)) { const unauthorized = await requirePoporamaSession(); if (unauthorized) return unauthorized; }
   try {
     if (handle && !validJobHandle(handle)) throw new Error("Lavoro non valido.");
-    return NextResponse.json({ ok: true, job: await advanceJob(handle) });
+    const job = await advanceJob(handle);
+    const a4 = !handle && !job ? await advanceA4() : null;
+    return NextResponse.json({ ok: true, job, a4 });
   } catch (e) { return jobError(e); }
 }
 export async function POST(request: NextRequest) {

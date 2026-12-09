@@ -162,6 +162,33 @@ test('automatic manifest translation and durable large imports', async t => {
       nodes.delete(key(unit.type, unit.handle));
     }
   });
+  await t.test('A4 background state, retry and multi-carton corrections persist by lot without changing articles', async () => {
+    const { a4State, enqueueA4, advanceA4, saveManualA4 } = require('../app/lib/poporama-a4-server.ts');
+    const lot = create('poporama_lotto', 'a4-fixture', []);
+    const stock = [
+      ['PP-890001','SKU-1','8000000000001'], ['PP-890002','SKU-2','8000000000002'],
+      ['PP-890003','SKU-3','8000000000003'], ['PP-890004','SKU-4','8000000000004'],
+    ].map(([code,sku,ean])=>create('poporama_articolo',code.toLowerCase(),[
+      {key:'lotto',value:lot.id},{key:'codice_pp',value:code},{key:'ean',value:ean},
+      {key:'risultati_test',value:JSON.stringify({_poporamaStocklear:{sku}})},
+    ]));
+    try {
+      const job = await enqueueA4(lot.id, stock.map(node=>field(node,'codice_pp')), false);
+      assert.equal(job.cursor, 0);
+      assert.equal((await advanceA4(lot.id)).cursor, 3);
+      assert.equal((await advanceA4(lot.id)).done, true);
+      const state = await a4State(lot.id);
+      assert.equal(state.job.fallback, 4);
+      assert.equal(Object.keys(state.data.online).length, 4);
+      await saveManualA4(lot.id, 'PP-890002', {parent:'PP-890001', cartons:2, description:'Cartone aggiuntivo'});
+      await assert.rejects(() => saveManualA4(lot.id, 'PP-890001', {parent:'PP-890002'}), /scheda principale/);
+      assert.equal((await a4State(lot.id)).data.manual['PP-890002'].parent, 'PP-890001');
+      assert.deepEqual(JSON.parse(field(stock[1],'risultati_test')), {_poporamaStocklear:{sku:'SKU-2'}});
+      const retried = await enqueueA4(lot.id, ['PP-890001'], true);
+      assert.equal(retried.done, false);
+      assert.equal((await advanceA4(lot.id)).fallback, 1);
+    } finally { for(const unit of stock) nodes.delete(key(unit.type,unit.handle)); }
+  });
   await t.test('original Stocklear workbook recognizes all source lines and imports individual PP units in isolation', { skip: !process.env.POPORAMA_STOCKLEAR_XLSX }, async () => {
     const workbook = process.env.POPORAMA_STOCKLEAR_XLSX;
     const bytes = fs.readFileSync(workbook);
