@@ -34,7 +34,11 @@ global.fetch = async (input, options = {}) => {
     return Response.json({ data: { metaobjectUpdate: { metaobject: article, userErrors: [] } } });
   }
   if (query.includes('metaobjectByHandle(')) return Response.json({ data: { metaobjectByHandle: variables.handle === article.handle ? article : null } });
-  if (query.includes('metaobject(id:')) return Response.json({ data: { metaobject: lot } });
+  if (query.includes('query A4Exists')) return Response.json({ data: { metaobjectDefinitionByType: null } });
+  if (query.includes('metaobject(id:')) {
+    const node = [article, lot].find(item => item.id === variables.id) || null;
+    return Response.json({ data: { metaobject: node } });
+  }
   if (query.includes('metaobjects(') && query.includes('poporama_lotto')) {
     const aliases = { id: lot.id, handle: lot.handle, type: lot.type };
     const properties = { codiceLotto: 'codice_lotto', percentualeNuovo: 'percentuale_nuovo', percentualeGradoA: 'percentuale_grado_a', percentualeGradoB: 'percentuale_grado_b', percentualeGradoC: 'percentuale_grado_c', percentualeGradoN: 'percentuale_grado_n' };

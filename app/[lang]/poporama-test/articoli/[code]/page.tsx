@@ -1,5 +1,6 @@
 "use client";
 
+import { PoporamaA4PrintLink } from "@/app/components/PoporamaA4PrintLink";
 import {
   useEffect,
   useState,
@@ -205,6 +206,7 @@ export default function SchedaArticoloPage() {
           <span className="rounded-xl border border-zinc-700 px-4 py-2 text-xs font-black text-zinc-400">
             SCHEDA ARTICOLO
           </span>
+          <PoporamaA4PrintLink articleId={articolo.id} lang={String(params.lang || "it")} />
         </div>
 
         <header className="mt-8 overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-900">

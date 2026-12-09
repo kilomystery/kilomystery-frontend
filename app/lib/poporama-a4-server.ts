@@ -2,9 +2,11 @@ import { stocklearMediaForArticle } from "./poporama-stocklear-media-store";
 import { mergeStocklearMedia } from "./poporama-stocklear-media";
 import { createHash } from "node:crypto";
 import { CHUNK_TYPE, JOB_TYPE, decode, ensureJobSchema, lease, put, read } from "./poporama-job-store";
-import { byHandle, field, graphql, manyHandles, page, RetryLater } from "./poporama-shopify";
+import { byHandle, byId, field, graphql, manyHandles, page, RetryLater } from "./poporama-shopify";
 import { stocklearInfo } from "./poporama-stocklear";
-import { a4Identity, a4Url, type A4Data, type A4Job, type A4Manual, type A4Online } from "./poporama-a4";
+import { moneyOrNull, pricingInfo } from "./poporama-pricing";
+import { titleInfo } from "./poporama-titles";
+import { a4Card, a4Identity, a4Url, type A4Article, type A4Data, type A4Job, type A4Manual, type A4Online } from "./poporama-a4";
 
 const hash = (value:string) => createHash("sha256").update(value).digest("hex").slice(0,32);
 const namespace = (lot:string) => `a4-${hash(lot)}`;
@@ -20,15 +22,19 @@ async function locked<T>(operation:()=>Promise<T>) {
   if (!free) throw new RetryLater("Coda occupata. Riprova tra pochi secondi.",2000);
   try { return await operation(); } finally { await free(); }
 }
-export async function a4State(lot:string) {
+async function a4StorageExists() {
   const definitions = await graphql("query A4Exists($type:String!){metaobjectDefinitionByType(type:$type){id}}",{type:CHUNK_TYPE});
-  const data:A4Data = { online:{}, manual:{} };
-  if (!definitions.metaobjectDefinitionByType) return {data,job:null};
+  return Boolean(definitions.metaobjectDefinitionByType);
+}
+
+async function a4Documents(lot: string, kind?: "manual") {
+  const data: A4Data = { online:{}, manual:{} };
+  const prefix = kind ? `${namespace(lot)}-${kind}-` : `${namespace(lot)}-`;
   let after:string|null = null;
   do {
-    const result = await page(CHUNK_TYPE,after,100,`handle:${namespace(lot)}-*`);
+    const result = await page(CHUNK_TYPE,after,100,`handle:${prefix}*`);
     for (const node of result.nodes) {
-      if (!node.handle.startsWith(namespace(lot)+"-")) continue;
+      if (!node.handle.startsWith(prefix)) continue;
       const saved = decode<Saved>(node);
       if (saved.type === "online") data.online[saved.id] = saved.value;
       if (saved.type === "manual") data.manual[saved.id] = saved.value;
@@ -37,7 +43,45 @@ export async function a4State(lot:string) {
     if (result.pageInfo.hasNextPage && (!next || next === after)) throw new Error("Paginazione schede non valida.");
     after = next;
   } while (after);
-  return { data, job:await read<A4Job>(JOB_TYPE,namespace(lot)) };
+  return data;
+}
+
+export async function a4State(lot: string) {
+  if (!await a4StorageExists()) return { data: { online: {}, manual: {} } as A4Data, job: null };
+  return { data: await a4Documents(lot), job: await read<A4Job>(JOB_TYPE, namespace(lot)) };
+}
+
+export async function printableA4Article(id: string) {
+  const node = await byId(id);
+  if (!node || node.id !== id || node.type !== "poporama_articolo") return null;
+  const code = field(node, "codice_pp");
+  if (!pp(code)) return null;
+
+  const lot = field(node, "lotto");
+  const article: A4Article = {
+    id: node.id,
+    codicePP: code,
+    ...titleInfo(node.fields),
+    ean: field(node, "ean"),
+    retail: moneyOrNull(field(node, "retail")) ?? 0,
+    prezzoPoporama: moneyOrNull(field(node, "prezzo_poporama")) ?? 0,
+    prezzoValido: pricingInfo(node.fields).prezzoValido,
+    grado: field(node, "grado") || "N",
+    stocklear: stocklearInfo(node.fields),
+  };
+  if (!lot || !await a4StorageExists()) return a4Card(article, { online: {}, manual: {} });
+
+  const [media, data, manual] = await Promise.all([
+    stocklearMediaForArticle(lot, code),
+    a4Documents(lot, "manual"),
+    read<Saved>(CHUNK_TYPE, recordKey(lot, "manual", code)),
+  ]);
+  if (manual?.type === "manual") data.manual[code] = manual.value;
+  article.stocklear = mergeStocklearMedia(article.stocklear, media);
+  const identity = a4Identity(article.stocklear?.sku || "", article.ean, code);
+  const lookup = await read<Saved>(CHUNK_TYPE, recordKey(lot, "online", identity));
+  if (lookup?.type === "online") data.online[identity] = lookup.value;
+  return a4Card(article, data);
 }
 export async function saveManualA4(lot:string, code:unknown, raw:unknown) {
   if (!pp(code) || !raw || typeof raw !== "object") throw new Error("Scheda non valida.");

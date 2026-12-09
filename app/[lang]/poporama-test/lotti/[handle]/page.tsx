@@ -1,5 +1,6 @@
 "use client";
 
+import { PoporamaA4PrintLink } from "@/app/components/PoporamaA4PrintLink";
 import {
   useEffect,
   useMemo,
@@ -2130,8 +2131,7 @@ function ArticoloRow({
             </a>
           ) : null}
 
-          <a href={`/${lang}/poporama-test/lotti/${encodeURIComponent(lottoHandle)}/schede-a4?pp=${encodeURIComponent(articolo.codicePP)}`}
-            className="rounded-lg border border-yellow-500/40 px-3 py-2 text-xs font-black text-yellow-400">Stampa scheda A4</a>
+          <PoporamaA4PrintLink articleId={articolo.id} lang={lang} />
           <button
             type="button"
             onClick={onLabel}
@@ -2274,8 +2274,7 @@ function ArticoloMobileCard({
               </a>
             ) : null}
 
-            <a href={`/${lang}/poporama-test/lotti/${encodeURIComponent(lottoHandle)}/schede-a4?pp=${encodeURIComponent(articolo.codicePP)}`}
-              className="rounded-lg border border-yellow-500/40 px-3 py-2 text-xs font-black text-yellow-400">Stampa scheda A4</a>
+            <PoporamaA4PrintLink articleId={articolo.id} lang={lang} />
             <button
               type="button"
               onClick={onLabel}

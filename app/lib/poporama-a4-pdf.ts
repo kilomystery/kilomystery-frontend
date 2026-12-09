@@ -6,7 +6,13 @@ type Card=ReturnType<typeof a4Card>;
 const A4:[number,number]=[595.28,841.89];
 const black=rgb(.08,.08,.08), yellow=rgb(1,.83,.08), gray=rgb(.31,.31,.31);
 
-export async function buildA4Pdf(cards:Card[], link:(pp:string)=>string, progress?:(done:number)=>void) {
+async function loadFromImageRoute(url: string) {
+  const response = await fetch(a4ImageUrl(url), { signal: AbortSignal.timeout(9500) });
+  return response.ok ? new Uint8Array(await response.arrayBuffer()) : null;
+}
+
+export async function buildA4Pdf(cards: Card[], link: (pp: string) => string, progress?: (done: number) => void,
+  loadImage: (url: string) => Promise<Uint8Array | null> = loadFromImageRoute) {
   const pdf=await PDFDocument.create();
   const bold=await pdf.embedFont(StandardFonts.HelveticaBold);
   const regular=await pdf.embedFont(StandardFonts.Helvetica);
@@ -44,8 +50,8 @@ export async function buildA4Pdf(cards:Card[], link:(pp:string)=>string, progres
     const loaded=(await Promise.all(imageUrls.map(url=>{
       if(!photos.has(url)) photos.set(url,(async()=>{
         try {
-          const response=await fetch(a4ImageUrl(url),{signal:AbortSignal.timeout(9500)});
-          return response.ok ? await pdf.embedJpg(await response.arrayBuffer()) : null;
+          const bytes = await loadImage(url);
+          return bytes ? await pdf.embedJpg(bytes) : null;
         } catch {return null;}
       })());
       return photos.get(url)!;
@@ -70,7 +76,8 @@ export async function buildA4Pdf(cards:Card[], link:(pp:string)=>string, progres
     print(card.article.prezzoValido===false||card.article.prezzoPoporama==null?"Prezzo POP da definire":`POP ${a4Money(card.article.prezzoPoporama)}`,45,131,25,507,1,true);
     print(`Grado ${card.article.grado}  ·  ${card.article.codicePP}`,35,96,12,430,1,true);
     print(`SKU ${card.article.stocklear?.sku || "—"}  ·  EAN ${card.article.ean || "—"}`,35,76,11,425);
-    if(card.manual?.cartons || card.components.length) print(`Cartoni: ${card.manual?.cartons ?? 1+card.components.length} ${card.components.length?` · PP collegati: ${card.components.join(", ")}`:""}`,35,57,9,425,2);
+    if(card.manual?.parent) print(`Cartone della scheda ${card.manual.parent}`,35,57,9,425,2);
+    else if(card.manual?.cartons || card.components.length) print(`Cartoni: ${card.manual?.cartons ?? 1+card.components.length} ${card.components.length?` · PP collegati: ${card.components.join(", ")}`:""}`,35,57,9,425,2);
     const barcode=await pdf.embedPng(await QRCode.toDataURL(link(card.article.codicePP),{margin:1,width:200,errorCorrectionLevel:"M"}));
     page.drawImage(barcode,{x:486,y:29,width:72,height:72});
     progress?.(i+1);

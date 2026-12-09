@@ -1,7 +1,7 @@
 import type { StocklearDetails } from "./poporama-stocklear-media";
 
 export type A4Article = {
-  codicePP: string; nomeProdotto: string; nomeOriginale?: string; ean: string; retail: number;
+  id: string; codicePP: string; nomeProdotto: string; nomeOriginale?: string; ean: string; retail: number;
   prezzoPoporama: number; prezzoValido?: boolean; grado: string; stocklear?: StocklearDetails;
 };
 export type A4Online = {
@@ -65,4 +65,8 @@ export function a4Money(value:number) {
 }
 export function a4PriceDate(date?:string) {
   return date ? new Date(date).toLocaleDateString("it-IT",{timeZone:"Europe/Rome"}) : "";
+}
+
+export function a4PrintHref(articleId: string, lang: string) {
+  return "/api/poporama/schede-a4/stampa?" + new URLSearchParams({ articolo: articleId, lang });
 }

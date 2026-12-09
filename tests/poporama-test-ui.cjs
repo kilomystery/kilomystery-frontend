@@ -76,6 +76,21 @@ async function until(check, message, timeout = 30000) {
     const pdfText = content.join('\n'); for (const expected of ['159,95', '400,00', 'Prezzo uscita Amazon', 'Prezzo Poporama']) assert.ok(pdfText.includes(expected), `PDF missing ${expected}`);
     assert.ok(!pdfText.includes('Customer Damage'));
     console.log('PASS: actual PDF download contains the manually saved price and original Retail, without Amazon condition.');
+    if (process.env.POPORAMA_UI_TRANSLATION !== '1') {
+      const print = await evaluate(`(() => {
+        const link = [...document.querySelectorAll('a')].find(a => a.textContent.trim() === 'Stampa scheda A4');
+        return { href: link?.href, target: link?.target };
+      })()`);
+      assert.equal(print.target, '_blank');
+      assert.equal(new URL(print.href).pathname, '/api/poporama/schede-a4/stampa');
+      assert.equal(new URL(print.href).searchParams.get('articolo'), 'gid://shopify/Metaobject/901');
+      const opened = await evaluate(`fetch(${JSON.stringify(print.href)}).then(async response => ({
+        status: response.status, type: response.headers.get('content-type'), file: response.headers.get('content-disposition'),
+        magic: new TextDecoder().decode((await response.arrayBuffer()).slice(0, 5))
+      }))`);
+      assert.deepEqual(opened, { status: 200, type: 'application/pdf', file: 'inline; filename="POPORAMA_A4_PP-000001.pdf"', magic: '%PDF-' });
+      console.log('PASS: single-article print opens the exact Poporama record as an inline A4 PDF.');
+    }
     await evaluate(`document.querySelector('#prezzo-poporama-euro').scrollIntoView({block:'center'})`);
     const screenshot = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(temp, 'test-price-desktop.png'), Buffer.from(screenshot.data, 'base64'));
     await send('Page.navigate', { url: `${origin}/it/poporama-test/listino` });

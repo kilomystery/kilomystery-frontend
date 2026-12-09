@@ -7,8 +7,10 @@ const ts = require('typescript');
 const XLSX = require('xlsx');
 const root = path.resolve(__dirname, '..');
 require.extensions['.ts'] = (module, filename) => module._compile(ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true },
+  fileName: filename,
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true, jsx: ts.JsxEmit.ReactJSX },
 }).outputText, filename);
+require.extensions['.tsx'] = require.extensions['.ts'];
 const originalLoad = Module._load;
 Module._load = function(name, parent, main) {
   if (name === '@/app/lib/poporama-auth') return { requirePoporamaSession: async () => null };
@@ -237,6 +239,52 @@ test('automatic manifest translation and durable large imports', async t => {
       assert.equal((await (await analyze()).json()).matched,0);
       assert.deepEqual(old,snapshots);
     } finally {for(const node of old)nodes.delete(key(node.type,node.handle));}
+  });
+  await t.test('direct A4 PDF uses the exact article ID when two units share SKU and EAN', async () => {
+    const { PDFDocument, PDFRawStream, decodePDFRawStream }=require('pdf-lib');
+    const sharp=require('sharp');
+    const { GET: print }=require('../app/api/poporama/schede-a4/stampa/route.ts');
+    const { a4PrintHref }=require('../app/lib/poporama-a4.ts');
+    const { saveManualA4 }=require('../app/lib/poporama-a4-server.ts');
+    const lot=create('poporama_lotto','direct-a4-fixture',[]);
+    const jpeg=await sharp({create:{width:10,height:10,channels:3,background:'#fde68a'}}).jpeg().toBuffer();
+    const units=['PP-790010','PP-790011'].map((code,index)=>create('poporama_articolo',code.toLowerCase(),[
+      {key:'lotto',value:lot.id},{key:'codice_pp',value:code},{key:'ean',value:'8000000000033'},
+      {key:'grado',value:index===0?'B':'N'},{key:'prezzo_poporama',value:index===0?'50.10':'22.75'},
+      {key:'retail',value:index===0?'112.90':'49.75'},{key:'nome_prodotto',value:'Originale'},
+      {key:'risultati_test',value:JSON.stringify({_poporamaStocklear:{sku:'SAME-SKU',immagineProdotto:'https://cdn.stocklear.com/example.jpg'},
+        _poporamaTitle:{version:1,original:'Originale',italian:index===0?'Sedia di controllo':'Sedia italiana scelta'}})},
+    ]));
+    const previous=global.fetch;
+    try {
+      await saveManualA4(lot.id,'PP-790011',{description:'Descrizione manuale corretta'});
+      global.fetch=(url,options)=>String(url)==='https://cdn.stocklear.com/example.jpg'
+        ? Promise.resolve(new Response(jpeg,{headers:{'content-type':'image/jpeg'}})) : previous(url,options);
+      const request=new Request('http://localhost'+a4PrintHref(units[1].id,'it'));
+      assert.equal(new URL(request.url).searchParams.get('articolo'),units[1].id);
+      const response=await print(request);
+      assert.equal(response.status,200);
+      assert.equal(response.headers.get('content-type'),'application/pdf');
+      assert.equal(response.headers.get('content-disposition'),'inline; filename="POPORAMA_A4_PP-790011.pdf"');
+      assert.equal(response.headers.get('cache-control'),'private, no-store');
+      const pdf=await PDFDocument.load(await response.arrayBuffer());
+      assert.equal(pdf.getPageCount(),1);
+      const resources=[];
+      const content=[];
+      for(const [,object] of pdf.context.enumerateIndirectObjects()) if(object instanceof PDFRawStream){
+        if(object.dict.get(require('pdf-lib').PDFName.of('Subtype'))?.toString()==='/Image') resources.push(object);
+        try{
+          const decoded=Buffer.from(decodePDFRawStream(object).decode()).toString('latin1');
+          for(const data of decoded.matchAll(/<([a-f0-9]+)>\s*Tj/gi))content.push(Buffer.from(data[1],'hex').toString('latin1'));
+        }catch{}
+      }
+      const text=content.join(' ');
+      for(const expected of ['PP-790011','Sedia italiana scelta','Descrizione manuale corretta','49,75','22,75','Grado N','SAME-SKU','8000000000033'])assert.ok(text.includes(expected),expected);
+      assert.doesNotMatch(text,/PP-790010|Sedia di controllo|50,10/);
+      assert.ok(resources.length>=2,'foto del prodotto e QR');
+      assert.equal((await print(new Request('http://localhost'+a4PrintHref(lot.id,'it')))).status,404);
+      assert.equal((await print(new Request('http://localhost'+a4PrintHref('SAME-SKU','it')))).status,400);
+    } finally {global.fetch=previous;for(const unit of units)nodes.delete(key(unit.type,unit.handle));}
   });
   await t.test('original Stocklear workbook recognizes all source lines and imports individual PP units in isolation', { skip: !process.env.POPORAMA_STOCKLEAR_XLSX }, async () => {
     const workbook = process.env.POPORAMA_STOCKLEAR_XLSX;

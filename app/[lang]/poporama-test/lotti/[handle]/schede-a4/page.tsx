@@ -1,5 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Images are optimized by the authenticated A4 image endpoint. */
+import { PoporamaA4PrintLink } from "@/app/components/PoporamaA4PrintLink";
 import { Suspense, useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { jobRequest } from "@/app/lib/poporama-job-client";
@@ -101,7 +102,7 @@ function Cards() {
     try {
       const {buildA4Pdf}=await import("@/app/lib/poporama-a4-pdf");
       const bytes=await buildA4Pdf(rows.map(row=>a4Card(row,data)),
-        pp=>`${CANONICAL_SITE_URL}${base}/schede-a4?pp=${encodeURIComponent(pp)}`,
+        pp=>`${CANONICAL_SITE_URL}/${lang}/poporama-test/articoli/${encodeURIComponent(pp)}`,
         done=>setPdf({done,total:rows.length}));
       const url=URL.createObjectURL(new Blob([Uint8Array.from(bytes)],{type:"application/pdf"}));
       if(popup) popup.location.href=url;
@@ -147,7 +148,6 @@ function Cards() {
     <div className="flex flex-wrap gap-2">
       <button className={primary} autoFocus={mode==="recupero"} disabled={!ready||busy||running||!printable.length} onClick={()=>void recover()}>Recupera informazioni online</button>
       {job?.done && (job.failed.length>0 || job.fallback>0) && <button className={button} disabled={busy} onClick={()=>void recover(true)}>Riprova articoli non verificati</button>}
-      <button className={button} disabled={!card||!!pdf||!!card.manual?.parent} onClick={()=>card&&void makePdf([card.article],true)}>Stampa scheda A4</button>
       <button className={button} autoFocus={mode==="selezionate" && ready} disabled={!selectedArticles.length||!!pdf} onClick={()=>void makePdf(selectedArticles,true)}>Stampa schede selezionate</button>
       <button className={button} autoFocus={mode==="tutte" && ready} disabled={!printable.length||!!pdf} onClick={()=>void makePdf(printable)}>Genera PDF di tutte le schede del lotto</button>
     </div>
@@ -169,6 +169,7 @@ function Cards() {
             <button type="button" className="text-left" aria-pressed={choose===article.codicePP} onClick={()=>setChoose(article.codicePP)}>
               <strong className="text-yellow-400">{article.stocklear?.sku || "SKU assente"} · {article.codicePP}</strong><br />{article.nomeProdotto}
             </button>
+            <PoporamaA4PrintLink articleId={article.id} lang={lang} className="ml-auto shrink-0 self-center text-xs font-bold text-yellow-400 underline" />
           </div>)}
         </div>
       </section>

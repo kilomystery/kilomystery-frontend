@@ -1,5 +1,6 @@
 "use client";
 
+import { PoporamaA4PrintLink } from "@/app/components/PoporamaA4PrintLink";
 import { moneyOrNull, resolvePrice, type PriceRule } from "@/app/lib/poporama-pricing";
 
 import { useEffect, useMemo, useState } from "react";
@@ -810,6 +811,7 @@ export default function TestArticoloPage() {
           >
             SCHEDA ARTICOLO
           </button>
+          <PoporamaA4PrintLink articleId={articolo.id} lang={lang} />
         </div>
 
         {/* HEADER */}
@@ -1477,6 +1479,7 @@ export default function TestArticoloPage() {
                   ? "GENERAZIONE..."
                   : "SCARICA ETICHETTA"}
               </button>
+              <PoporamaA4PrintLink articleId={articolo.id} lang={lang} />
             </div>
           </div>
         ) : null}
