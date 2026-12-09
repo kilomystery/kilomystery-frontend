@@ -63,8 +63,12 @@ export function a4Card(article: A4Article, data: A4Data) {
 export function a4Money(value:number) {
   return new Intl.NumberFormat("it-IT",{style:"currency",currency:"EUR"}).format(value);
 }
-export function a4PriceDate(date?:string) {
-  return date ? new Date(date).toLocaleDateString("it-IT",{timeZone:"Europe/Rome"}) : "";
+export function a4PrintPrices(article: A4Article) {
+  return {
+    listino: Number.isFinite(article.retail) && article.retail > 0 ? article.retail : null,
+    poporama: article.prezzoValido !== false && Number.isFinite(article.prezzoPoporama) &&
+      article.prezzoPoporama >= 0 ? article.prezzoPoporama : null,
+  };
 }
 
 export function a4PrintHref(articleId: string, lang: string) {

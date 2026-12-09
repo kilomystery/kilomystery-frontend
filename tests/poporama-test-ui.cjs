@@ -73,8 +73,8 @@ async function until(check, message, timeout = 30000) {
     for (const [, object] of pdf.context.enumerateIndirectObjects()) if (object instanceof PDFRawStream) {
       try { const decoded = Buffer.from(decodePDFRawStream(object).decode()).toString('latin1'); for (const match of decoded.matchAll(/<([a-f0-9]+)>\s*Tj/gi)) content.push(Buffer.from(match[1], 'hex').toString('latin1')); } catch {}
     }
-    const pdfText = content.join('\n'); for (const expected of ['159,95', '400,00', 'Prezzo uscita Amazon', 'Prezzo Poporama']) assert.ok(pdfText.includes(expected), `PDF missing ${expected}`);
-    assert.ok(!pdfText.includes('Customer Damage'));
+    const pdfText = content.join('\n'); for (const expected of ['159,95', '400,00', 'Prezzo di listino', 'Prezzo Poporama']) assert.ok(pdfText.includes(expected), `PDF missing ${expected}`);
+    assert.doesNotMatch(pdfText, /Customer Damage|da verificare|Prezzo uscita Amazon|Non indicata/i);
     console.log('PASS: actual PDF download contains the manually saved price and original Retail, without Amazon condition.');
     if (process.env.POPORAMA_UI_TRANSLATION !== '1') {
       const print = await evaluate(`(() => {
@@ -138,7 +138,7 @@ async function until(check, message, timeout = 30000) {
       for (const [, object] of label.context.enumerateIndirectObjects()) if (object instanceof PDFRawStream) {
         try { const stream=Buffer.from(decodePDFRawStream(object).decode()).toString('latin1');for(const match of stream.matchAll(/<([a-f0-9]+)>\s*Tj/gi))text+=Buffer.from(match[1],'hex').toString('latin1')+'\n'; } catch {}
       }
-      assert.ok(text.includes('CUFFIE WIRELESS')); assert.ok(text.includes(imported[0].lpn)); assert.ok(text.includes('Prezzo uscita Amazon')); assert.ok(!text.includes('Customer Damage'));
+      assert.ok(text.includes('CUFFIE WIRELESS')); assert.ok(text.includes(imported[0].lpn)); assert.ok(text.includes('Prezzo di listino')); assert.ok(!text.includes('Customer Damage'));
       console.log('PASS: Test and downloaded A6 PDF use the Italian name and complete LPN.');
       await send('Page.navigate', { url: `${origin}/it/poporama-test/articoli/${pp}` });
       await until(() => evaluate(`!!document.querySelector('#nome-italiano')`), 'Manual Italian name field missing');

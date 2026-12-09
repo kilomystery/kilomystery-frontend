@@ -1,6 +1,6 @@
 import { PDFDocument, rgb, StandardFonts, type PDFImage } from "pdf-lib";
 import QRCode from "qrcode";
-import { a4ImageUrl, a4Money, a4PriceDate, type a4Card } from "./poporama-a4";
+import { a4ImageUrl, a4Money, a4PrintPrices, type a4Card } from "./poporama-a4";
 
 type Card=ReturnType<typeof a4Card>;
 const A4:[number,number]=[595.28,841.89];
@@ -60,22 +60,46 @@ export async function buildA4Pdf(cards: Card[], link: (pp: string) => string, pr
       const size=picture.scaleToFit(width,height);
       page.drawImage(picture,{x:left+(width-size.width)/2,y:bottom+(height-size.height)/2,...size});
     }
-    if(loaded[0]) placeImage(loaded[0],34,402,loaded.length>1?395:527,292);
-    else print("Fotografia non disponibile",34,535,13,515,1,false,gray);
+    if (loaded[0]) placeImage(loaded[0],34,402,loaded.length>1?395:527,292);
     loaded.slice(1).forEach((photo,j)=>placeImage(photo,444,553-j*145,114,128));
 
-    print(card.dimensions?`Dimensioni: ${card.dimensions}`:"Dimensioni non disponibili",35,383,12,525,2,true);
-    const stocklear=card.article.stocklear;
-    const manifestDetails=[stocklear?.marca && `Marca: ${stocklear.marca}`,stocklear?.peso && `Peso da manifest: ${stocklear.peso}`].filter(Boolean).join(" · ");
-    print([manifestDetails,card.features,card.description].filter(Boolean).join("\n") || "Caratteristiche non disponibili.",35,350,10,525,7);
-    page.drawRectangle({x:34,y:116,width:527,height:101,color:yellow});
-    print(card.retail>0?`Prezzo originale: ${a4Money(card.retail)} (${card.manual?.retail!==undefined?"manuale":"listino manifest"})`:"Prezzo originale non disponibile",45,198,12,506);
-    const online=card.onlinePrice===undefined?"Prezzo online non verificato":`Online ${card.manual?.onlinePrice!==undefined?"(manuale)":"verificato"}: ${a4Money(card.onlinePrice)} · ${a4PriceDate(card.verifiedAt)}`;
-    print(online,45,177,11,490);
-    if(card.onlineSource) print(card.onlineSource,45,162,8,508,1,false,gray);
-    print(card.article.prezzoValido===false||card.article.prezzoPoporama==null?"Prezzo POP da definire":`POP ${a4Money(card.article.prezzoPoporama)}`,45,131,25,507,1,true);
-    print(`Grado ${card.article.grado}  ·  ${card.article.codicePP}`,35,96,12,430,1,true);
-    print(`SKU ${card.article.stocklear?.sku || "—"}  ·  EAN ${card.article.ean || "—"}`,35,76,11,425);
+    const detailsY = loaded.length ? 383 : 665;
+    if (card.dimensions?.trim()) print(`Dimensioni: ${card.dimensions}`,35,detailsY,12,525,2,true);
+    const stocklear = card.article.stocklear;
+    const details = [
+      stocklear?.marca && `Marca: ${stocklear.marca}`,
+      stocklear?.peso && `Peso: ${stocklear.peso}`,
+      card.features,
+      card.description,
+    ].filter(line => line && line.trim()).join("\n");
+    if (details) print(details,35,detailsY-(card.dimensions?.trim()?33:0),10,525,7);
+
+    const { listino, poporama } = a4PrintPrices(card.article);
+    const priceBottom = loaded.length ? 116 : 405;
+    if (listino !== null || poporama !== null) {
+      const height = poporama !== null ? (listino !== null ? 103 : 78) : 43;
+      page.drawRectangle({ x:34, y:priceBottom, width:527, height, color:yellow });
+      if (listino !== null) {
+        const y = priceBottom + height - 23;
+        const amount = a4Money(listino).replace(/[\u00a0\u202f]/g," ");
+        const fontSize = 13;
+        const amountX = 162;
+        print("Prezzo di listino",45,y,12,110,1,false,gray);
+        page.drawText(amount,{x:amountX,y,size:fontSize,font:regular,color:gray});
+        page.drawLine({
+          start:{x:amountX,y:y+4}, end:{x:amountX+regular.widthOfTextAtSize(amount,fontSize),y:y+4},
+          thickness:1.2,color:gray,
+        });
+      }
+      if (poporama !== null) {
+        print("Prezzo Poporama",45,priceBottom+55,12,506,1,true);
+        print(a4Money(poporama),43,priceBottom+14,35,508,1,true);
+      }
+    }
+    const identifiers = [card.article.grado && `Grado ${card.article.grado}`, card.article.codicePP];
+    print(identifiers.filter(Boolean).join("  ·  "),35,96,12,430,1,true);
+    const itemCodes = [stocklear?.sku && `SKU ${stocklear.sku}`,card.article.ean && `EAN ${card.article.ean}`].filter(Boolean).join("  ·  ");
+    if (itemCodes) print(itemCodes,35,76,11,425);
     if(card.manual?.parent) print(`Cartone della scheda ${card.manual.parent}`,35,57,9,425,2);
     else if(card.manual?.cartons || card.components.length) print(`Cartoni: ${card.manual?.cartons ?? 1+card.components.length} ${card.components.length?` · PP collegati: ${card.components.join(", ")}`:""}`,35,57,9,425,2);
     const barcode=await pdf.embedPng(await QRCode.toDataURL(link(card.article.codicePP),{margin:1,width:200,errorCorrectionLevel:"M"}));

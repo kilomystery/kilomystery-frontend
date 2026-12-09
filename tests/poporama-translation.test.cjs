@@ -279,8 +279,8 @@ test('automatic manifest translation and durable large imports', async t => {
         }catch{}
       }
       const text=content.join(' ');
-      for(const expected of ['PP-790011','Sedia italiana scelta','Descrizione manuale corretta','49,75','22,75','Grado N','SAME-SKU','8000000000033'])assert.ok(text.includes(expected),expected);
-      assert.doesNotMatch(text,/PP-790010|Sedia di controllo|50,10/);
+      for(const expected of ['PP-790011','Sedia italiana scelta','Descrizione manuale corretta','Prezzo di listino','49,75','Prezzo Poporama','22,75','Grado N','SAME-SKU','8000000000033'])assert.ok(text.includes(expected),expected);
+      assert.doesNotMatch(text,/PP-790010|Sedia di controllo|50,10|verificat|non disponibil|da definire/i);
       assert.ok(resources.length>=2,'foto del prodotto e QR');
       assert.equal((await print(new Request('http://localhost'+a4PrintHref(lot.id,'it')))).status,404);
       assert.equal((await print(new Request('http://localhost'+a4PrintHref('SAME-SKU','it')))).status,400);

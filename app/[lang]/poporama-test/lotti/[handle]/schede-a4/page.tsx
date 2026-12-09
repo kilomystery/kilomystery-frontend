@@ -4,7 +4,7 @@ import { PoporamaA4PrintLink } from "@/app/components/PoporamaA4PrintLink";
 import { Suspense, useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { jobRequest } from "@/app/lib/poporama-job-client";
-import { a4Card, a4Identity, a4Search, a4Sort, a4ImageUrl, a4Money, a4PriceDate, type A4Article, type A4Data, type A4Job } from "@/app/lib/poporama-a4";
+import { a4Card, a4Identity, a4Search, a4Sort, a4ImageUrl, a4Money, a4PrintPrices, type A4Article, type A4Data, type A4Job } from "@/app/lib/poporama-a4";
 import { PoporamaStocklearRefresh } from "@/app/components/PoporamaStocklearRefresh";
 import { PoporamaStocklearLinks } from "@/app/components/PoporamaStocklearLinks";
 import { CANONICAL_SITE_URL } from "@/src/seo/site";
@@ -78,6 +78,7 @@ function Cards() {
   const printable=useMemo(()=>articles.filter(article=>!data.manual[article.codicePP]?.parent),[articles,data]);
   const active=articles.find(article=>article.codicePP===choose);
   const card=active?a4Card(active,data):null;
+  const prices=active?a4PrintPrices(active):null;
   const filtered=printable.filter(article=>[article.codicePP,article.stocklear?.sku,article.ean,article.nomeProdotto,article.nomeOriginale]
     .some(term=>term?.toLowerCase().includes(search.trim().toLowerCase())));
   const selectedArticles=printable.filter(a=>selected.includes(a.codicePP));
@@ -184,18 +185,17 @@ function Cards() {
           {card.dimensions && <p>Dimensioni: {card.dimensions}</p>}
           {card.features && <p className="whitespace-pre-line">{card.features}</p>}
           {card.description && <p>{card.description}</p>}
-          <p>Prezzo originale: {card.retail>0?a4Money(card.retail):"non disponibile"} ({card.manual?.retail!==undefined?"manuale":"listino manifest"})</p>
-          <p>{card.onlinePrice===undefined?"Prezzo online non verificato":`Online ${card.manual?.onlinePrice!==undefined?"(manuale)":"verificato"}: ${a4Money(card.onlinePrice)} · ${a4PriceDate(card.verifiedAt)}`}</p>
-          {card.onlineSource && <a className="break-all underline" href={card.onlineSource} target="_blank" rel="noreferrer">Fonte prezzo</a>}
-          <p className="text-2xl font-black">{card.article.prezzoValido===false||card.article.prezzoPoporama==null?"Prezzo POP da definire":`POP ${a4Money(card.article.prezzoPoporama)}`}</p>
-          <p>Grado {card.article.grado} · SKU {card.article.stocklear?.sku || "—"} · EAN {card.article.ean || "—"} · {card.article.codicePP}</p>
+          {prices?.listino != null && <p>Prezzo di listino <s>{a4Money(prices.listino)}</s></p>}
+          {prices?.poporama != null && <p className="text-2xl font-black">Prezzo Poporama · {a4Money(prices.poporama)}</p>}
+          <p>{[card.article.grado && `Grado ${card.article.grado}`,card.article.stocklear?.sku && `SKU ${card.article.stocklear.sku}`,
+            card.article.ean && `EAN ${card.article.ean}`, card.article.codicePP].filter(Boolean).join(" · ")}</p>
           {card.manual?.parent && <p>Cartone collegato alla scheda {card.manual.parent}</p>}
           {card.components.length>0 && <p>Cartoni collegati: {card.components.map(code=><button type="button" key={code} className="mr-2 underline" onClick={()=>setChoose(code)}>{code}</button>)}</p>}
-          {card.article.stocklear ? <div className="rounded bg-zinc-950 p-2 text-white">
-            <PoporamaStocklearLinks media={{ ...card.article.stocklear, immagineProdotto:"", immagineSecondaria:"" }}
-              ean={card.article.ean} name={card.article.nomeProdotto} />
-          </div> : <a className="text-sm underline" href={a4Search(card.article)} target="_blank" rel="noreferrer">Cerca pagina italiana vidaXL per EAN e SKU ↗</a>}
         </div>
+        {card.article.stocklear ? <div className="rounded border border-zinc-700 bg-zinc-950 p-3 text-white">
+          <PoporamaStocklearLinks media={{ ...card.article.stocklear, immagineProdotto:"", immagineSecondaria:"" }}
+            ean={card.article.ean} name={card.article.nomeProdotto} />
+        </div> : <a className="text-sm underline" href={a4Search(card.article)} target="_blank" rel="noreferrer">Cerca pagina italiana vidaXL per EAN e SKU ↗</a>}
         <form key={card.article.codicePP} className="grid gap-2 rounded-lg border border-zinc-700 p-4" onSubmit={manual}>
           <h2 className="text-lg font-bold">Correggi la scheda</h2>
           <label>Immagini HTTPS (un URL per riga)<textarea className={input} name="images" rows={3} defaultValue={card.manual?.images?.join("\n")} placeholder={card.images.join("\n")} /></label>

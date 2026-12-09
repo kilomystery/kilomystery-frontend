@@ -76,3 +76,29 @@ test('Stocklear search preserves both identifiers and original links while escap
   assert.match(google,/Panca da giardino.*"00040".*"8000000000001"/);
   assert.match(new URL(stocklearSearch({...input,italy:true})).searchParams.get('q'),/^site:vidaxl.it .*OR/);
 });
+test('customer A4 strikes the manifest list price and omits verification and unavailable data',async()=>{
+  const {PDFPage}=require('pdf-lib');
+  const printed=[], strokes=[];
+  const oldText=PDFPage.prototype.drawText,oldLine=PDFPage.prototype.drawLine;
+  PDFPage.prototype.drawText=function(value,options){printed.push({page:this,value,...options});return oldText.call(this,value,options);};
+  PDFPage.prototype.drawLine=function(options){strokes.push({page:this,...options});return oldLine.call(this,options);};
+  try {
+    const article={...row('PP-000004','sku'),retail:100,prezzoPoporama:45};
+    const identity=a4Identity(article.stocklear.sku,article.ean,article.codicePP);
+    const present=a4Card(article,{online:{[identity]:{status:'verified',price:89,
+      source:'https://example.test/hidden',checkedAt:'2026-12-09T12:00:00Z'}},
+      manual:{[article.codicePP]:{images:[],retail:123,onlinePrice:98,onlineSource:'https://example.test/hidden'}}});
+    const missing=a4Card({...article,codicePP:'PP-000005',retail:0,prezzoValido:false,ean:'',stocklear:undefined},{online:{},manual:{}});
+    const bytes=await buildA4Pdf([present,missing],pp=>'https://example.test/'+pp);
+    assert.equal((await PDFDocument.load(bytes)).getPageCount(),2);
+    const manifest=printed.find(line=>line.value.includes('100,00'));
+    const poporama=printed.find(line=>line.value.includes('45,00'));
+    assert.ok(manifest&&poporama&&poporama.size>manifest.size);
+    assert.ok(strokes.some(stroke=>stroke.page===manifest.page&&stroke.start.x===manifest.x&&stroke.start.y>manifest.y));
+    const contents=printed.map(line=>line.value).join(' ');
+    assert.match(contents,/Prezzo di listino/);assert.match(contents,/Prezzo Poporama/);
+    assert.doesNotMatch(contents,/123,00|98,00|89,00|hidden|09\/12|non disponibil|verificat|da definire/);
+    const second=printed.filter(line=>line.page!==manifest.page).map(line=>line.value).join(' ');
+    assert.doesNotMatch(second,/Prezzo|Dimensioni|Fotografia|Caratteristiche|SKU|EAN/);
+  } finally {PDFPage.prototype.drawText=oldText;PDFPage.prototype.drawLine=oldLine;}
+});

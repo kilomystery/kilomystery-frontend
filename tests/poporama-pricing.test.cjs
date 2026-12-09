@@ -220,11 +220,12 @@ test('POPORAMA pricing and persistence regressions (offline)', async t => {
       const doc = await PDFDocument.load(await downloaded.arrayBuffer()); assert.equal(doc.getPageCount(), 3);
       assert.ok(Math.abs(doc.getPage(0).getWidth() - 105 * 72 / 25.4) < 0.01);
       const text = drawn.map(d => d.value).join('\n');
-      for (const expected of ['Prezzo uscita Amazon', 'Prezzo Poporama', 'PP-000001', 'PP-000002', 'Non testato', '149,90', '399,99', '€', 'da verificare', 'LPN-012345678901234567890123456789']) assert.ok(text.includes(expected), expected);
-      for (const forbidden of ['Customer Damage', 'Defective', 'Condizione:', 'PREZZO DI RIFERIMENTO']) assert.ok(!text.includes(forbidden), forbidden);
+      for (const expected of ['Prezzo di listino', 'Prezzo Poporama', 'PP-000001', 'PP-000002', 'Non testato', '149,90', '399,99', '€', 'LPN-012345678901234567890123456789']) assert.ok(text.includes(expected), expected);
+      for (const forbidden of ['Customer Damage', 'Defective', 'Condizione:', 'PREZZO DI RIFERIMENTO', 'da verificare', 'Prezzo uscita Amazon', 'Non indicata', 'Nessuna mancanza dichiarata', '03/11/2026']) assert.ok(!text.includes(forbidden), forbidden);
       assert.ok(drawn.every(d => d.y >= 0));
-      assert.ok(drawn.find(d => d.value === "Prezzo uscita Amazon").size >= 8);
+      assert.ok(drawn.find(d => d.value === "Prezzo di listino").size >= 8);
       assert.ok(drawn.find(d => d.value.includes("149,90")).size > drawn.find(d => d.value.includes("399,99")).size);
+      assert.equal(drawn.filter(d => d.value === "Prezzo Poporama").length, 2);
       assert.ok(drawn.filter(d => d.value.startsWith("Seriale:")).every(d => d.y >= 17));
     } finally { PDFPage.prototype.drawText = originalDraw; URL.createObjectURL = originalCreate; URL.revokeObjectURL = originalRevoke; delete global.window; delete global.document; }
   });

@@ -230,25 +230,11 @@ async function addPoporamaLabelPage(
   // TIPO PRODOTTO
   // ==========================================================
 
-  const productType =
-    cleanPdfText(
-      data.productType ||
-        "ARTICOLO"
-    );
-
-  drawCenteredTextFit(
-    page,
-    productType.toUpperCase(),
-    y,
-    7,
-    5,
-    boldFont,
-    gray,
-    A6_WIDTH -
-      margin * 2
-  );
-
-  y -= 15;
+  const productType = cleanPdfText(data.productType || "").trim();
+  if (productType) {
+    drawCenteredTextFit(page, productType.toUpperCase(), y, 7, 5, boldFont, gray, A6_WIDTH - margin * 2);
+    y -= 15;
+  }
 
   // ==========================================================
   // NOME PRODOTTO
@@ -419,36 +405,12 @@ async function addPoporamaLabelPage(
   // CONDIZIONI
   // ==========================================================
 
-  y = drawInfoRow(
-    page,
-    "Estetica",
-
-    cleanPdfText(
-      data.cosmeticCondition ||
-        "Non indicata"
-    ),
-
-    margin,
-    y,
-    boldFont,
-    regularFont
-  );
-
-  y = drawInfoRow(
-    page,
-    "Accessori",
-
-    cleanPdfText(
-      data.missingAccessories
-        ? `Mancanti: ${data.missingAccessories}`
-        : "Nessuna mancanza dichiarata"
-    ),
-
-    margin,
-    y,
-    boldFont,
-    regularFont
-  );
+  if (data.cosmeticCondition?.trim()) {
+    y = drawInfoRow(page, "Estetica", cleanPdfText(data.cosmeticCondition), margin, y, boldFont, regularFont);
+  }
+  if (data.missingAccessories?.trim()) {
+    y = drawInfoRow(page, "Accessori", cleanPdfText(`Mancanti: ${data.missingAccessories}`), margin, y, boldFont, regularFont);
+  }
 
   if (data.lpn) {
     const text = cleanPdfText(`LPN: ${data.lpn}`);
@@ -459,37 +421,19 @@ async function addPoporamaLabelPage(
   }
 
   // ==========================================================
-  // PREZZO USCITA AMAZON
+  // PREZZO DI LISTINO
   // ==========================================================
 
-  page.drawLine({
-    start: {
-      x: margin,
-      y,
-    },
+  const showListPrice = hasPrice(data.referencePrice, false);
+  const showPoporama = data.priceValid !== false && hasPrice(data.poporamaPrice);
+  if (showListPrice || showPoporama) {
+    page.drawLine({ start: { x: margin, y }, end: { x: A6_WIDTH - margin, y }, thickness: 0.8, color: black });
+    y -= 16;
+  }
 
-    end: {
-      x:
-        A6_WIDTH -
-        margin,
-      y,
-    },
-
-    thickness:
-      0.8,
-
-    color: black,
-  });
-
-  y -= 16;
-
-  if (
-    hasPrice(
-      data.referencePrice
-    )
-  ) {
+  if (showListPrice) {
     page.drawText(
-      "Prezzo uscita Amazon",
+      "Prezzo di listino",
       {
         x: margin,
         y,
@@ -581,11 +525,7 @@ async function addPoporamaLabelPage(
   // viene mostrato ANCHE per il grado N.
   // ==========================================================
 
-  if (
-    data.priceValid !== false && hasPrice(
-      data.poporamaPrice
-    )
-  ) {
+  if (showPoporama) {
     const priceBoxHeight =
       48;
 
@@ -633,11 +573,6 @@ async function addPoporamaLabelPage(
       8;
   }
 
-  if (data.priceValid === false) {
-    drawCenteredText(page, "Prezzo Poporama: da verificare", y - 15, 10, boldFont, black);
-    y -= 28;
-  }
-
   // ==========================================================
   // CODICE PP
   // ==========================================================
@@ -674,36 +609,6 @@ async function addPoporamaLabelPage(
 
       size: 10,
       font: boldFont,
-      color: black,
-    }
-  );
-
-  // ==========================================================
-  // DATA
-  // ==========================================================
-
-  y -= 11;
-
-  const dateLabel =
-    data.grade === "NEW"
-      ? "Classificato"
-      : data.grade === "N"
-        ? "Registrato"
-        : "Test";
-
-  page.drawText(
-    `${dateLabel}: ${
-      cleanPdfText(
-        data.testDate ||
-          "-"
-      )
-    }`,
-    {
-      x: margin,
-      y,
-
-      size: 6.5,
-      font: regularFont,
       color: black,
     }
   );
@@ -793,26 +698,6 @@ async function addPoporamaLabelPage(
 
       height:
         qrSize,
-    }
-  );
-
-  // ==========================================================
-  // FOOTER
-  // ==========================================================
-
-  page.drawText(
-    data.grade === "NEW"
-      ? "Prodotto classificato come NUOVO da POPORAMA"
-      : data.grade === "N"
-        ? "Articolo registrato POPORAMA - non ancora testato"
-        : "Prodotto controllato e classificato da POPORAMA",
-    {
-      x: margin,
-      y: 9,
-
-      size: 5,
-      font: regularFont,
-      color: gray,
     }
   );
 }
@@ -1241,7 +1126,8 @@ function truncate(
 // ============================================================
 
 function hasPrice(
-  value?: string
+  value?: string,
+  allowZero = true
 ) {
   if (
     value === undefined ||
@@ -1265,7 +1151,7 @@ function hasPrice(
     Number.isFinite(
       number
     ) &&
-    number >= 0
+    (allowZero ? number >= 0 : number > 0)
   );
 }
 
