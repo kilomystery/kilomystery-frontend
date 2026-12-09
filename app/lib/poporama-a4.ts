@@ -1,8 +1,8 @@
-import type { StocklearUnit } from "./poporama-stocklear";
+import type { StocklearDetails } from "./poporama-stocklear-media";
 
 export type A4Article = {
-  codicePP: string; nomeProdotto: string; ean: string; retail: number;
-  prezzoPoporama: number; prezzoValido?: boolean; grado: string; stocklear?: StocklearUnit;
+  codicePP: string; nomeProdotto: string; nomeOriginale?: string; ean: string; retail: number;
+  prezzoPoporama: number; prezzoValido?: boolean; grado: string; stocklear?: StocklearDetails;
 };
 export type A4Online = {
   status: "verified" | "manifest" | "failed"; checkedAt: string; source?: string;

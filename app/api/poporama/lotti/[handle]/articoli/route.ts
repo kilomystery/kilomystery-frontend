@@ -1,3 +1,5 @@
+import { mergeStocklearMedia, stocklearLot } from "@/app/lib/poporama-stocklear-media";
+import { stocklearMediaForLot } from "@/app/lib/poporama-stocklear-media-store";
 import { stocklearInfo } from "@/app/lib/poporama-stocklear";
 import { titleInfo } from "@/app/lib/poporama-titles";
 import { pricingInfo } from "@/app/lib/poporama-pricing";
@@ -128,6 +130,8 @@ export async function GET(
     // metaobject POPORAMA Lotto.
     // --------------------------------------------------------
 
+    const stocklear = stocklearLot(lotto.handle, getFieldValue(lotto, "fornitore"), getFieldValue(lotto, "provenienza"));
+    const attachedMedia = stocklear ? await stocklearMediaForLot(lotto.id) : {};
     const articoliDelLotto =
       tuttiArticoli
         .filter((articolo) => {
@@ -141,11 +145,10 @@ export async function GET(
             lottoId === lotto.id
           );
         })
-        .map((articolo) =>
-          normalizeArticolo(
-            articolo
-          )
-        )
+        .map((articolo) => {
+          const normalized = normalizeArticolo(articolo);
+          return { ...normalized, stocklear:mergeStocklearMedia(normalized.stocklear, attachedMedia[normalized.codicePP]) };
+        })
         .sort((a, b) => {
           const numeroA =
             extractPPNumber(
@@ -271,6 +274,7 @@ export async function GET(
       },
 
       totale,
+      stocklear,
 
       statistiche: {
         totale,

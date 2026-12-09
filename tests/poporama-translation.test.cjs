@@ -189,6 +189,55 @@ test('automatic manifest translation and durable large imports', async t => {
       assert.equal((await advanceA4(lot.id)).fallback, 1);
     } finally { for(const unit of stock) nodes.delete(key(unit.type,unit.handle)); }
   });
+  await t.test('Stocklear media refresh previews, persists and retries without rewriting article data', async () => {
+    const { POST: refresh } = require('../app/api/poporama/manifest/stocklear/[lotto]/route.ts');
+    const { stocklearMediaForLot } = require('../app/lib/poporama-stocklear-media-store.ts');
+    const lot=create('poporama_lotto','stcklear-vidaxl-fixture',[]);
+    const bstock=create('poporama_lotto','bstock-old-fixture',[]);
+    const prices=JSON.stringify({_poporamaPricing:{version:1,manual:49.9},_poporamaTitle:{version:1,italian:'Nome conservato'}});
+    const old=['PP-790001','PP-790002','PP-790003'].map((code,index)=>create('poporama_articolo',code.toLowerCase(),[
+      {key:'lotto',value:lot.id},{key:'codice_pp',value:code},{key:'ean',value:index===2?'8000000000033':'8000000000019'},
+      {key:'grado',value:'A'},{key:'prezzo_poporama',value:'49.90'},{key:'risultati_test',value:prices},
+    ]));
+    const snapshots=clone(old);
+    const file=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(file,XLSX.utils.aoa_to_sheet([
+      ['Name','SKU','EAN','RRP','Quantity','Quality','Amount','Product picture','Secondary product picture','Source URL'],
+      ['Sedia','00012','8000000000019',99,2,'A',198,'https://cdn.stocklear.com/chair.jpg','https://cdn.stocklear.com/detail.jpg','https://www.vidaxl.it/item'],
+      ['Tavolo A','022','8000000000033',129,1,'A',129,'https://cdn.stocklear.com/table-a.jpg','','https://www.vidaxl.it/a'],
+      ['Tavolo B','023','8000000000033',129,1,'A',129,'https://cdn.stocklear.com/table-b.jpg','','https://www.vidaxl.it/b'],
+    ]),'Worksheet');
+    const bytes=XLSX.write(file,{type:'buffer',bookType:'xlsx'});
+    async function analyze(handle=lot.handle) {
+      const body=new FormData();
+      body.set('file',new File([bytes],'stocklear.xlsx'));
+      const request=new Request('http://localhost',{method:'POST',body});
+      return refresh(request,{params:Promise.resolve({lotto:handle})});
+    }
+    const apply=async(token,handle=lot.handle)=>refresh(new Request('http://localhost',{
+      method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token}),
+    }),{params:Promise.resolve({lotto:handle})});
+    try {
+      const preview=await (await analyze()).json();
+      assert.equal(preview.matched,2); assert.equal(preview.ambiguous,1);
+      assert.deepEqual(await stocklearMediaForLot(lot.id),{});
+      assert.equal((await analyze(bstock.handle)).status,400);
+      assert.equal((await apply(preview.batches[0],bstock.handle)).status,400);
+      assert.equal((await apply(preview.batches[0]+'!')).status,400);
+      const first=await (await apply(preview.batches[0])).json();
+      assert.equal(first.updated,2);
+      assert.equal((await (await apply(preview.batches[0])).json()).unchanged,2);
+      const stored=await stocklearMediaForLot(lot.id);
+      for(const code of Object.keys(stored)){
+        assert.equal(stored[code].sku,'00012');
+        assert.equal(stored[code].immagineSecondaria,'https://cdn.stocklear.com/detail.jpg');
+        assert.equal(stored[code].linkProdotto,'https://www.vidaxl.it/item');
+      }
+      assert.equal(stored['PP-790003'],undefined);
+      assert.equal((await (await analyze()).json()).matched,0);
+      assert.deepEqual(old,snapshots);
+    } finally {for(const node of old)nodes.delete(key(node.type,node.handle));}
+  });
   await t.test('original Stocklear workbook recognizes all source lines and imports individual PP units in isolation', { skip: !process.env.POPORAMA_STOCKLEAR_XLSX }, async () => {
     const workbook = process.env.POPORAMA_STOCKLEAR_XLSX;
     const bytes = fs.readFileSync(workbook);

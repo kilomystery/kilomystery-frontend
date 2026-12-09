@@ -7,6 +7,8 @@ import {
   useState,
 } from "react";
 import { useParams } from "next/navigation";
+import { PoporamaStocklearLinks } from "@/app/components/PoporamaStocklearLinks";
+import { stocklearLot, type StocklearDetails } from "@/app/lib/poporama-stocklear-media";
 import {
   downloadPoporamaLabelPdf,
   downloadPoporamaLabelsPdf,
@@ -55,10 +57,11 @@ type Articolo = {
   lottoId: string;
 
   nomeProdotto: string;
+  nomeOriginale?: string;
 
   asin: string;
   ean: string;
-  stocklear?: { sku: string };
+  stocklear?: StocklearDetails;
   upc: string;
   fnsku: string;
   lpn: string;
@@ -738,6 +741,7 @@ export default function LottoPage() {
             [
               articolo.codicePP,
               articolo.nomeProdotto,
+              articolo.nomeOriginale,
               articolo.ean,
               articolo.stocklear?.sku,
               articolo.upc,
@@ -1597,7 +1601,7 @@ export default function LottoPage() {
                       event.target.value
                     )
                   }
-                  placeholder="PP, EAN, ASIN, nome, FNSKU, LPN, seriale..."
+                  placeholder="SKU, EAN, PP, nome, ASIN, FNSKU, LPN, seriale..."
                   className="mt-2 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-yellow-400"
                 />
               </div>
@@ -1723,6 +1727,8 @@ export default function LottoPage() {
               </div>
 
               <div className="flex flex-wrap gap-3">
+                {stocklearLot(handle,lotto?.fornitore||"",lotto?.provenienza||"") && <a className="rounded-xl border border-yellow-500/40 px-4 py-3 text-xs font-black text-yellow-400"
+                  href={`/${lang}/poporama-test/lotti/${encodeURIComponent(handle)}/schede-a4#aggiorna-stocklear`}>Aggiorna foto e link Stocklear</a>}
                 <a className="rounded-xl border border-yellow-500/40 px-4 py-3 text-xs font-black text-yellow-400"
                   href={`/${lang}/poporama-test/lotti/${encodeURIComponent(handle)}/schede-a4`}>Schede prodotto A4</a>
                 <a className="rounded-xl border border-yellow-500/40 px-4 py-3 text-xs font-black text-yellow-400"
@@ -2039,6 +2045,7 @@ function ArticoloRow({
             "Articolo POPORAMA"}
         </p>
 
+        {articolo.stocklear && <PoporamaStocklearLinks media={articolo.stocklear} ean={articolo.ean} name={articolo.nomeProdotto} />}
         <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-zinc-500">
           {articolo.asin ? (
             <span>
@@ -2215,6 +2222,7 @@ function ArticoloMobileCard({
             <p className="mt-2 break-all text-xs text-zinc-500">SKU: {articolo.stocklear.sku}</p>
           )}
 
+          {articolo.stocklear && <PoporamaStocklearLinks media={articolo.stocklear} ean={articolo.ean} name={articolo.nomeProdotto} large />}
           <div className="mt-4 grid grid-cols-2 gap-3">
             <div>
               <p className="text-[10px] font-black uppercase text-zinc-600">

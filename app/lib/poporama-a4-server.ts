@@ -1,3 +1,5 @@
+import { stocklearMediaForArticle } from "./poporama-stocklear-media-store";
+import { mergeStocklearMedia } from "./poporama-stocklear-media";
 import { createHash } from "node:crypto";
 import { CHUNK_TYPE, JOB_TYPE, decode, ensureJobSchema, lease, put, read } from "./poporama-job-store";
 import { byHandle, field, graphql, manyHandles, page, RetryLater } from "./poporama-shopify";
@@ -127,7 +129,10 @@ export async function advanceA4(lot?:string) {
     const nodes=await manyHandles("poporama_articolo",codes.map(code=>code.toLowerCase()));
     for (const [i,node] of nodes.entries()) {
       if (!node || field(node,"lotto")!==job.lot) { job.failed.push(codes[i]); job.cursor++; continue; }
-      const ean=field(node,"ean"), sku=stocklearInfo(node.fields)?.sku || "";
+      const ean=field(node,"ean");
+      const existing = stocklearInfo(node.fields);
+      const media = existing?.sku ? existing : mergeStocklearMedia(existing,await stocklearMediaForArticle(job.lot,codes[i]));
+      const sku=media?.sku || "";
       const id=a4Identity(sku,ean,codes[i]);
       const handle=recordKey(job.lot,"online",id);
       const old=await read<Saved>(CHUNK_TYPE,handle);

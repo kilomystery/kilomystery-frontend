@@ -4,6 +4,8 @@ import { Suspense, useCallback, useEffect, useMemo, useState, type FormEvent } f
 import { useParams, useSearchParams } from "next/navigation";
 import { jobRequest } from "@/app/lib/poporama-job-client";
 import { a4Card, a4Identity, a4Search, a4Sort, a4ImageUrl, a4Money, a4PriceDate, type A4Article, type A4Data, type A4Job } from "@/app/lib/poporama-a4";
+import { PoporamaStocklearRefresh } from "@/app/components/PoporamaStocklearRefresh";
+import { PoporamaStocklearLinks } from "@/app/components/PoporamaStocklearLinks";
 import { CANONICAL_SITE_URL } from "@/src/seo/site";
 
 const empty:A4Data={online:{},manual:{}};
@@ -29,6 +31,7 @@ function Cards() {
   const [pdf,setPdf]=useState<{done:number;total:number}|null>(null);
   const [busy,setBusy]=useState(false);
   const [ready,setReady]=useState(false);
+  const [stocklear,setStocklear]=useState(false);
 
   const refresh=useCallback(async(signal?:AbortSignal)=>{
     const state=await jobRequest(api,undefined,signal);
@@ -40,6 +43,7 @@ function Cards() {
     Promise.all([jobRequest(`/api/poporama/lotti/${encodeURIComponent(handle)}/articoli`,undefined,cancel.signal),refresh(cancel.signal)])
       .then(([lot])=>{
         setArticles(a4Sort(lot.articoli ?? []));
+        setStocklear(lot.stocklear===true);
         if(focus) setChoose(focus);
         if(mode==="selezionate") {
           try { setSelected(JSON.parse(sessionStorage.getItem(`poporama-a4-selection:${handle}`) || "[]")); } catch {}
@@ -73,7 +77,7 @@ function Cards() {
   const printable=useMemo(()=>articles.filter(article=>!data.manual[article.codicePP]?.parent),[articles,data]);
   const active=articles.find(article=>article.codicePP===choose);
   const card=active?a4Card(active,data):null;
-  const filtered=printable.filter(article=>[article.codicePP,article.stocklear?.sku,article.ean,article.nomeProdotto]
+  const filtered=printable.filter(article=>[article.codicePP,article.stocklear?.sku,article.ean,article.nomeProdotto,article.nomeOriginale]
     .some(term=>term?.toLowerCase().includes(search.trim().toLowerCase())));
   const selectedArticles=printable.filter(a=>selected.includes(a.codicePP));
 
@@ -133,6 +137,13 @@ function Cards() {
     <a className="text-sm font-bold text-yellow-400" href={base}>← Torna al lotto</a>
     <h1 className="text-3xl font-black text-yellow-400">Schede prodotto A4</h1>
     <p className="text-zinc-300">Schede ordinate per SKU. I cartoni collegati compaiono sulla scheda dell’unità principale.</p>
+    {stocklear && <details id="aggiorna-stocklear" className="rounded-lg border border-zinc-700 p-3">
+      <summary className="cursor-pointer font-bold text-yellow-400">Recupera foto e link da un manifest già importato</summary>
+      <PoporamaStocklearRefresh handle={handle} onUpdated={()=>{
+        void jobRequest(`/api/poporama/lotti/${encodeURIComponent(handle)}/articoli`)
+          .then(result=>setArticles(a4Sort(result.articoli || []))).catch(problem=>setError(problem.message));
+      }} />
+    </details>}
     <div className="flex flex-wrap gap-2">
       <button className={primary} autoFocus={mode==="recupero"} disabled={!ready||busy||running||!printable.length} onClick={()=>void recover()}>Recupera informazioni online</button>
       {job?.done && (job.failed.length>0 || job.fallback>0) && <button className={button} disabled={busy} onClick={()=>void recover(true)}>Riprova articoli non verificati</button>}
@@ -179,7 +190,10 @@ function Cards() {
           <p>Grado {card.article.grado} · SKU {card.article.stocklear?.sku || "—"} · EAN {card.article.ean || "—"} · {card.article.codicePP}</p>
           {card.manual?.parent && <p>Cartone collegato alla scheda {card.manual.parent}</p>}
           {card.components.length>0 && <p>Cartoni collegati: {card.components.map(code=><button type="button" key={code} className="mr-2 underline" onClick={()=>setChoose(code)}>{code}</button>)}</p>}
-          <a className="text-sm underline" href={a4Search(card.article)} target="_blank" rel="noreferrer">Cerca pagina italiana vidaXL per EAN e SKU ↗</a>
+          {card.article.stocklear ? <div className="rounded bg-zinc-950 p-2 text-white">
+            <PoporamaStocklearLinks media={{ ...card.article.stocklear, immagineProdotto:"", immagineSecondaria:"" }}
+              ean={card.article.ean} name={card.article.nomeProdotto} />
+          </div> : <a className="text-sm underline" href={a4Search(card.article)} target="_blank" rel="noreferrer">Cerca pagina italiana vidaXL per EAN e SKU ↗</a>}
         </div>
         <form key={card.article.codicePP} className="grid gap-2 rounded-lg border border-zinc-700 p-4" onSubmit={manual}>
           <h2 className="text-lg font-bold">Correggi la scheda</h2>

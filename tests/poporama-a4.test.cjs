@@ -67,3 +67,12 @@ test('authorized lookup verifies Italian source and exact identifiers, with safe
     assert.equal((await lookupA4('0012345678901','sku')).status,'failed');
   } finally { global.fetch=fetchOriginal;if(previous===undefined)delete process.env.POPORAMA_VIDAXL_FEED_URL;else process.env.POPORAMA_VIDAXL_FEED_URL=previous; }
 });
+test('Stocklear search preserves both identifiers and original links while escaping hostile text',()=>{
+  const {stocklearLink,stocklearSearch}=require('../app/lib/poporama-stocklear-media.ts');
+  assert.equal(stocklearLink('javascript:alert(1)'),'');
+  assert.equal(stocklearLink('https://www.vidaxl.it/originale?variant=001'),'https://www.vidaxl.it/originale?variant=001');
+  const input={sku:'00040',ean:'8000000000001',name:'Panca da giardino'};
+  const google=new URL(stocklearSearch({...input,italy:false})).searchParams.get('q');
+  assert.match(google,/Panca da giardino.*"00040".*"8000000000001"/);
+  assert.match(new URL(stocklearSearch({...input,italy:true})).searchParams.get('q'),/^site:vidaxl.it .*OR/);
+});
