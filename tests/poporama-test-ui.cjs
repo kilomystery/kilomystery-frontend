@@ -107,6 +107,27 @@ async function until(check, message, timeout = 30000) {
     await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     assert.ok(await evaluate(`(() => {const f=document.querySelector('#prezzo-poporama-euro'); f.scrollIntoView({block:'center'}); const r=f.getBoundingClientRect(); return r.width>0 && r.left>=0 && r.right<=innerWidth;})()`));
     console.log(`PASS: field remains visible on mobile. Evidence: ${temp}`);
+    if (process.env.POPORAMA_UI_TRANSLATION !== '1') {
+      await send('Page.navigate', { url: `${origin}/it/poporama-test/articoli/PP-000002` });
+      const printLabel = `[...document.querySelectorAll('button')].find(button => button.textContent.trim() === 'Stampa etichetta A6')`;
+      await until(() => evaluate(`!!(${printLabel})`), 'Direct Stocklear A6 button missing');
+      await evaluate(`(${printLabel}).click()`);
+      await until(() => evaluate(`!!window.__labelPdf`), 'Direct Stocklear PDF missing');
+      const encoded = await evaluate(`window.__labelPdf.arrayBuffer().then(b => { let s=''; for (const n of new Uint8Array(b)) s += String.fromCharCode(n); return btoa(s); })`);
+      const pdf = await PDFDocument.load(Buffer.from(encoded, 'base64'));
+      let hasPhoto = false, text = '';
+      for (const [, object] of pdf.context.enumerateIndirectObjects()) if (object instanceof PDFRawStream) {
+        if (object.dict.get(require('pdf-lib').PDFName.of('Filter'))?.toString() === '/DCTDecode') hasPhoto = true;
+        try {
+          const stream = Buffer.from(decodePDFRawStream(object).decode()).toString('latin1');
+          for (const match of stream.matchAll(/<([a-f0-9]+)>\s*Tj/gi)) text += Buffer.from(match[1], 'hex').toString('latin1') + '\n';
+        } catch {}
+      }
+      assert.equal(pdf.getPageCount(), 1);
+      assert.ok(hasPhoto, 'A6 must contain the saved photo');
+      for (const expected of ['Panca da giardino', '200,00', '90,00', 'SKU 00123', 'PP-000002']) assert.ok(text.includes(expected), expected);
+      console.log('PASS: Stocklear article detail downloads its own A6 with saved photo, price and SKU in one click.');
+    }
     if (process.env.POPORAMA_UI_TRANSLATION === '1') {
       await send('Emulation.setDeviceMetricsOverride', { width: 1365, height: 1000, deviceScaleFactor: 1, mobile: false });
       const csvPath = path.join(temp, 'amazon.csv');

@@ -12,10 +12,13 @@ import {
 } from "next/navigation";
 import {
   downloadPoporamaLabelPdf,
+  stocklearLabelMedia,
 } from "app/components/PoporamaLabelPdf";
 import type {
   LabelData,
 } from "app/components/PoporamaLabelPdf";
+
+import type { StocklearDetails } from "@/app/lib/poporama-stocklear-media";
 
 type Grade = "NEW" | "A" | "B" | "C" | "N";
 type Listino = Record<Grade, number | null>;
@@ -28,6 +31,8 @@ type Articolo = {
   lottoId: string;
 
   nomeProdotto: string;
+  stocklear?: StocklearDetails;
+  stocklearLabel?: boolean;
 
   asin: string;
   ean: string;
@@ -482,6 +487,7 @@ export default function TestArticoloPage() {
 
       const labelData: LabelData = {
         code: articolo.codicePP,
+        stocklear: articolo.stocklearLabel ? stocklearLabelMedia(articolo.stocklear) : undefined,
         priceValid: articolo.prezzoValido,
         brand: "",
         model:
@@ -637,9 +643,7 @@ export default function TestArticoloPage() {
         );
       }
 
-      setArticolo(
-        data.articolo
-      );
+      setArticolo({ ...data.articolo, stocklear: articolo.stocklear, stocklearLabel: articolo.stocklearLabel });
       setListino(data.listino ?? null);
       setManualPrice(data.articolo.prezzoManuale == null ? "" : String(data.articolo.prezzoManuale));
       setPercentageDirty(false);

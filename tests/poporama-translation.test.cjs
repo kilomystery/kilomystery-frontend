@@ -196,10 +196,10 @@ test('automatic manifest translation and durable large imports', async t => {
     const { stocklearMediaForLot } = require('../app/lib/poporama-stocklear-media-store.ts');
     const lot=create('poporama_lotto','stcklear-vidaxl-fixture',[]);
     const bstock=create('poporama_lotto','bstock-old-fixture',[]);
-    const prices=JSON.stringify({_poporamaPricing:{version:1,manual:49.9},_poporamaTitle:{version:1,italian:'Nome conservato'}});
+    const prices=JSON.stringify({_poporamaPricing:{version:1,manual:49.9,valid:true},_poporamaTitle:{version:1,italian:'Nome conservato'}});
     const old=['PP-790001','PP-790002','PP-790003'].map((code,index)=>create('poporama_articolo',code.toLowerCase(),[
       {key:'lotto',value:lot.id},{key:'codice_pp',value:code},{key:'ean',value:index===2?'8000000000033':'8000000000019'},
-      {key:'grado',value:'A'},{key:'prezzo_poporama',value:'49.90'},{key:'risultati_test',value:prices},
+      {key:'grado',value:'A'},{key:'prezzo_poporama',value:JSON.stringify({amount:'49.90',currency_code:'EUR'})},{key:'risultati_test',value:prices},
     ]));
     const snapshots=clone(old);
     const file=XLSX.utils.book_new();
@@ -236,6 +236,16 @@ test('automatic manifest translation and durable large imports', async t => {
         assert.equal(stored[code].linkProdotto,'https://www.vidaxl.it/item');
       }
       assert.equal(stored['PP-790003'],undefined);
+      const { GET: loadArticle } = require('../app/api/poporama/articoli/[code]/test/route.ts');
+      for (const article of old) {
+        const code = field(article, 'codice_pp');
+        const response = await loadArticle(new Request('http://localhost'), { params: Promise.resolve({ code }) });
+        assert.equal(response.status, 200);
+        const { articolo } = await response.json();
+        assert.equal(articolo.stocklearLabel, true);
+        assert.equal(articolo.stocklear?.immagineProdotto, stored[code]?.immagineProdotto);
+        assert.equal(articolo.prezzoPoporama, 49.9);
+      }
       assert.equal((await (await analyze()).json()).matched,0);
       assert.deepEqual(old,snapshots);
     } finally {for(const node of old)nodes.delete(key(node.type,node.handle));}

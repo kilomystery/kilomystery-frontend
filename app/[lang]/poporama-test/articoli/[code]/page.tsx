@@ -1,6 +1,7 @@
 "use client";
 
 import { PoporamaA4PrintLink } from "@/app/components/PoporamaA4PrintLink";
+import type { StocklearDetails } from "@/app/lib/poporama-stocklear-media";
 import {
   useEffect,
   useState,
@@ -33,6 +34,9 @@ type Articolo = {
   grado: string;
   percentualePrezzo: number;
   prezzoPoporama: number;
+  prezzoValido?: boolean;
+  stocklearLabel?: boolean;
+  stocklear?: StocklearDetails;
   condizioneEstetica: string;
   accessoriMancanti: string;
   difettiDichiarati: string;
@@ -66,6 +70,8 @@ export default function SchedaArticoloPage() {
   const [articolo, setArticolo] =
     useState<Articolo | null>(null);
 
+  const [printingLabel, setPrintingLabel] = useState(false);
+  const [printError, setPrintError] = useState("");
   const [nomeItalianoInput, setNomeItalianoInput] = useState("");
   const [salvaNome, setSalvaNome] = useState(false);
   const [messaggioNome, setMessaggioNome] = useState("");
@@ -128,6 +134,25 @@ export default function SchedaArticoloPage() {
       );
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function printStocklearLabel() {
+    if (!articolo?.stocklearLabel || printingLabel) return;
+    setPrintingLabel(true);
+    setPrintError("");
+    try {
+      const { downloadPoporamaLabelPdf, stocklearLabelMedia } = await import("@/app/components/PoporamaLabelPdf");
+      await downloadPoporamaLabelPdf({
+        code: articolo.codicePP, brand: "", model: articolo.nomeProdotto, productType: "", testDate: "",
+        grade: normalizeGrade(articolo.grado), stocklear: stocklearLabelMedia(articolo.stocklear),
+        referencePrice: String(articolo.retail), poporamaPrice: String(articolo.prezzoPoporama),
+        priceValid: articolo.prezzoValido,
+      });
+    } catch {
+      setPrintError("Impossibile generare l’etichetta A6. Riprova.");
+    } finally {
+      setPrintingLabel(false);
     }
   }
 
@@ -206,8 +231,15 @@ export default function SchedaArticoloPage() {
           <span className="rounded-xl border border-zinc-700 px-4 py-2 text-xs font-black text-zinc-400">
             SCHEDA ARTICOLO
           </span>
-          <PoporamaA4PrintLink articleId={articolo.id} lang={String(params.lang || "it")} />
+          <div className="flex flex-wrap gap-2">
+            {articolo.stocklearLabel && <button type="button" disabled={printingLabel} onClick={printStocklearLabel}
+              className="rounded-xl border border-yellow-400/40 px-4 py-2 text-sm font-bold text-yellow-400 disabled:opacity-50">
+              {printingLabel ? "Generazione A6…" : "Stampa etichetta A6"}
+            </button>}
+            <PoporamaA4PrintLink articleId={articolo.id} lang={String(params.lang || "it")} />
+          </div>
         </div>
+        {printError && <p role="alert" className="mt-3 text-red-300">{printError}</p>}
 
         <header className="mt-8 overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-900">
           <div className="border-b border-zinc-800 p-6 sm:p-8">

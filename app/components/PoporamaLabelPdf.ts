@@ -1,11 +1,15 @@
 import {
   PDFDocument,
   PDFPage,
+  type PDFImage,
   PDFFont,
   StandardFonts,
   rgb,
 } from "pdf-lib";
 import QRCode from "qrcode";
+import { a4ImageUrl, a4Url } from "../lib/poporama-a4";
+import { ink, popYellow, secondaryInk, printLines, printStrikePrice, printText, placePrintImage } from "../lib/poporama-print-layout";
+import type { StocklearDetails } from "../lib/poporama-stocklear-media";
 
 export type Grade =
   | "NEW"
@@ -28,6 +32,7 @@ export type LabelData = {
   missingAccessories?: string;
   defects?: string;
 
+  stocklear?: ReturnType<typeof stocklearLabelMedia>;
   priceValid?: boolean;
   referencePrice?: string;
   poporamaPrice?: string;
@@ -35,6 +40,13 @@ export type LabelData = {
   grade: Grade;
   testDate: string;
 };
+
+export function stocklearLabelMedia(media?: StocklearDetails) {
+  return {
+    sku: media?.sku || "",
+    images: [...new Set([a4Url(media?.immagineProdotto), a4Url(media?.immagineSecondaria)].filter(Boolean))],
+  };
+}
 
 const MM_TO_PT = 72 / 25.4;
 
@@ -51,100 +63,106 @@ const A6_HEIGHT =
 export async function downloadPoporamaLabelPdf(
   data: LabelData
 ) {
-  const pdfDoc =
-    await PDFDocument.create();
-
-  const regularFont =
-    await pdfDoc.embedFont(
-      StandardFonts.Helvetica
-    );
-
-  const boldFont =
-    await pdfDoc.embedFont(
-      StandardFonts.HelveticaBold
-    );
-
-  await addPoporamaLabelPage(
-    pdfDoc,
-    data,
-    regularFont,
-    boldFont
-  );
-
-  const pdfBytes =
-    await pdfDoc.save();
-
-  downloadPdfBytes(
-    pdfBytes,
-    createFileName(data)
-  );
+  await downloadPoporamaLabelsPdf([data], createFileName(data));
 }
 
-// ============================================================
-// ETICHETTE MULTIPLE
-//
-// Crea UN SOLO PDF:
-// 1 articolo = 1 pagina A6
-// ============================================================
+export async function downloadPoporamaLabelsPdf(labels: LabelData[], fileName = "POPORAMA_ETICHETTE.pdf") {
+  if (!labels.length) throw new Error("Nessuna etichetta da generare.");
+  const pdfDoc = await PDFDocument.create();
+  const regular = await pdfDoc.embedFont(StandardFonts.Helvetica);
+  const bold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+  const photos = new Map<string, Promise<PDFImage | null>>();
 
-export async function downloadPoporamaLabelsPdf(
-  labels: LabelData[],
-  fileName = "POPORAMA_ETICHETTE.pdf"
-) {
-  if (!labels.length) {
-    throw new Error(
-      "Nessuna etichetta da generare."
-    );
+  function loadPhoto(url: string) {
+    if (!photos.has(url)) photos.set(url, (async () => {
+      try {
+        const response = await fetch(a4ImageUrl(url, true), { signal: AbortSignal.timeout(9500) });
+        return response.ok ? await pdfDoc.embedJpg(await response.arrayBuffer()) : null;
+      } catch {
+        return null;
+      }
+    })());
+    return photos.get(url)!;
   }
 
-  const pdfDoc =
-    await PDFDocument.create();
+  const preload = 6;
+  for (let offset = 0; offset < labels.length; offset += preload) {
+    const batch = labels.slice(offset, offset + preload);
+    const images = await Promise.all(batch.map(async label => {
+      for (const url of label.stocklear?.images || []) {
+        const image = await loadPhoto(url);
+        if (image) return image;
+      }
+      return null;
+    }));
+    for (const [index, label] of batch.entries()) {
+      if (label.stocklear) await addStocklearLabelPage(pdfDoc, label, regular, bold, images[index]);
+      else await addPoporamaLabelPage(pdfDoc, label, regular, bold);
+    }
+    await yieldToBrowser();
+  }
 
-  const regularFont =
-    await pdfDoc.embedFont(
-      StandardFonts.Helvetica
-    );
+  downloadPdfBytes(await pdfDoc.save(), fileName);
+}
 
-  const boldFont =
-    await pdfDoc.embedFont(
-      StandardFonts.HelveticaBold
-    );
+function labelQrLink(code: string) {
+  const lang = window.location.pathname.match(/^\/([a-z]{2})\/poporama-test(?:\/|$)/i)?.[1] || "it";
+  return `${window.location.origin}/${lang}/poporama-test/articoli/${encodeURIComponent(code)}`;
+}
 
-  for (
-    let index = 0;
-    index < labels.length;
-    index += 1
-  ) {
-    await addPoporamaLabelPage(
-      pdfDoc,
-      labels[index],
-      regularFont,
-      boldFont
-    );
+async function addStocklearLabelPage(pdf: PDFDocument, data: LabelData, regular: PDFFont, bold: PDFFont, photo: PDFImage | null) {
+  const page = pdf.addPage([A6_WIDTH, A6_HEIGHT]);
+  const margin = 15;
+  const width = A6_WIDTH - 2 * margin;
+  const text = (value: string, x: number, y: number, size: number, font = regular, color = ink) =>
+    page.drawText(printText(value), { x, y, size, font, color });
+  page.drawRectangle({ x: margin, y: 371, width, height: 33, color: popYellow });
+  text("POPORAMA", margin + 9, 382, 18, bold);
+  text("Marchi top, prezzi POP", A6_WIDTH - margin - 88, 385, 7.5, bold);
 
-    /*
-     * Ogni QR viene generato
-     * separatamente perché contiene
-     * il PP specifico dell'articolo.
-     *
-     * Per 599 articoli può richiedere
-     * alcuni secondi.
-     */
-    if (
-      index > 0 &&
-      index % 50 === 0
-    ) {
-      await yieldToBrowser();
+  let titleSize = 13;
+  let title = printLines(data.model || data.code, bold, titleSize, width, 4);
+  if (title.length === 4) {
+    titleSize = 11;
+    title = printLines(data.model || data.code, bold, titleSize, width, 3);
+  }
+  title.forEach((line, index) => text(line, margin, 352 - index * 16, titleSize, bold));
+  const top = 342 - Math.max(0, title.length - 1) * 16;
+  const showList = hasPrice(data.referencePrice, false);
+  const showSale = data.priceValid !== false && hasPrice(data.poporamaPrice);
+  const priceHeight = showSale ? (showList ? 70 : 53) : showList ? 28 : 0;
+  const priceBottom = photo ? 86 : top - priceHeight - 8;
+  if (photo) {
+    const bottom = priceBottom + priceHeight + 8;
+    placePrintImage(page, photo, margin, bottom, width, top - bottom);
+  }
+  if (priceHeight) {
+    page.drawRectangle({ x: margin, y: priceBottom, width, height: priceHeight, color: popYellow });
+    if (showList) {
+      const y = priceBottom + priceHeight - 16;
+      text("Prezzo di listino", margin + 10, y, 9);
+      const amount = printText(formatPrice(data.referencePrice!));
+      const size = Math.min(11, (width - 99) / regular.widthOfTextAtSize(amount, 1));
+      printStrikePrice(page, amount, margin + 88, y, size, regular);
+    }
+    if (showSale) {
+      text("Prezzo Poporama", margin + 10, priceBottom + 40, 9, bold);
+      const amount = printText(formatPrice(data.poporamaPrice!));
+      text(amount, margin + 9, priceBottom + 8, Math.min(30, (width - 20) / bold.widthOfTextAtSize(amount, 1)), bold);
     }
   }
 
-  const pdfBytes =
-    await pdfDoc.save();
-
-  downloadPdfBytes(
-    pdfBytes,
-    fileName
-  );
+  const footer = priceBottom - 16;
+  text(`Grado ${data.grade === "NEW" ? "NUOVO" : data.grade}`, margin, footer, 11, bold);
+  const condition = getGradeDescription(data.grade);
+  if (condition) text(condition, margin, footer - 11, 6.7, regular, secondaryInk);
+  text(data.code, margin, footer - 28, 12, bold);
+  if (data.stocklear?.sku) {
+    printLines(`SKU ${data.stocklear.sku}`, regular, 9, width - 63, 2).forEach((line, index) =>
+      text(line, margin, footer - 41 - index * 10, 9));
+  }
+  const qr = await pdf.embedPng(await QRCode.toDataURL(labelQrLink(data.code), { margin: 4, width: 220, errorCorrectionLevel: "M" }));
+  page.drawImage(qr, { x: A6_WIDTH - margin - 58, y: footer - 53, width: 58, height: 58 });
 }
 
 // ============================================================
@@ -642,17 +660,7 @@ async function addPoporamaLabelPage(
   // QR CODE
   // ==========================================================
 
-  // Il download avviene nel browser: il QR segue dominio e lingua correnti,
-  // anche su localhost e preview, senza configurazione d'ambiente obbligatoria.
-  const siteUrl = window.location.origin;
-  const lang = window.location.pathname.match(
-    /^\/([a-z]{2})\/poporama-test(?:\/|$)/i
-  )?.[1] || "it";
-
-  const qrValue =
-    `${siteUrl}/${lang}/poporama-test/articoli/${encodeURIComponent(
-      data.code
-    )}`;
+  const qrValue = labelQrLink(data.code);
 
   const qrDataUrl =
     await QRCode.toDataURL(

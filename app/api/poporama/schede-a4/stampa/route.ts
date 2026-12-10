@@ -27,7 +27,7 @@ export async function GET(request: Request) {
     const pdf = await buildA4Pdf([card],
       pp => `${CANONICAL_SITE_URL}/${lang}/poporama-test/articoli/${encodeURIComponent(pp)}`,
       undefined, async url => {
-        const image = await fetchA4Image(url);
+        const image = await fetchA4Image(url, true);
         return image.status === 200 ? image.jpeg : null;
       });
     return new Response(Uint8Array.from(pdf), { headers: {

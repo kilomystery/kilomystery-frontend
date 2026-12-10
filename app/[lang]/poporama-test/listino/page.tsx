@@ -3,11 +3,14 @@
 import PoporamaTranslateMissing from "@/app/components/PoporamaTranslateMissing";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { downloadPoporamaLabelsPdf, type Grade, type LabelData } from "@/app/components/PoporamaLabelPdf";
+import { downloadPoporamaLabelsPdf, stocklearLabelMedia, type Grade, type LabelData } from "@/app/components/PoporamaLabelPdf";
 import { moneyOrNull, resolvePrice, simulateRevenue, type PriceRule } from "@/app/lib/poporama-pricing";
 import { parseTestPercentage } from "@/app/lib/poporama-test-pricing";
 
+import { stocklearLot, type StocklearDetails } from "@/app/lib/poporama-stocklear-media";
+
 type Article = {
+  stocklear?: StocklearDetails;
   id: string; lottoId: string; codicePP: string; nomeProdotto: string; asin: string;
   lpn?: string;
   retail: number; costoManifest: number; cogsDisponibile: boolean; grado: Grade; prezzoPoporama: number;
@@ -15,7 +18,7 @@ type Article = {
   statoVendita: string; categoria: string; numeroSeriale: string; condizioneEstetica: string;
   accessoriMancanti: string; difettiDichiarati: string; dataTest: string; createdAt: string;
 };
-type Lot = { id: string; handle: string; codiceLotto: string; costoMerce: number; costoTrasporto: number; altriCosti: number };
+type Lot = { fornitore: string; provenienza: string; id: string; handle: string; codiceLotto: string; costoMerce: number; costoTrasporto: number; altriCosti: number };
 type Preview = { article: Article; price: number | null; protected: boolean; valid: boolean };
 const money = (v: number) => new Intl.NumberFormat("it-IT", { style: "currency", currency: "EUR" }).format(v);
 const input = "rounded-xl border border-zinc-600 bg-zinc-950 p-3 text-white";
@@ -99,7 +102,17 @@ export default function ListinoPage() {
       if (!response.ok || !result.ok) throw new Error(result.error || "Lettura prezzi non riuscita");
       const fresh = (result.articoli as Article[]).filter(a => selected.includes(a.id) && a.statoVendita !== "VENDUTO");
       if (fresh.length !== chosen.length) throw new Error("La selezione è cambiata. Ricarica il listino prima di stampare.");
+      const lotIds = new Set(fresh.map(article => article.lottoId));
+      const stocklearLots = lots.filter(entry => lotIds.has(entry.id) && stocklearLot(entry.handle, entry.fornitore, entry.provenienza));
+      const printMedia = new Map<string, StocklearDetails | undefined>();
+      await Promise.all(stocklearLots.map(async entry => {
+        const response = await fetch(`/api/poporama/lotti/${encodeURIComponent(entry.handle)}/articoli`, { cache: "no-store" });
+        const result = await response.json();
+        if (!response.ok || !result.ok) throw new Error(result.error || "Lettura foto del lotto non riuscita.");
+        for (const article of result.articoli as Article[]) printMedia.set(article.id, article.stocklear);
+      }));
       const labels: LabelData[] = fresh.map(a => ({ code: a.codicePP, brand: "", model: a.nomeProdotto, productType: a.categoria || "Articolo POPORAMA",
+        stocklear: printMedia.has(a.id) || a.stocklear ? stocklearLabelMedia(printMedia.get(a.id) ?? a.stocklear) : undefined,
         grade: a.grado || "N", referencePrice: a.retail.toFixed(2), poporamaPrice: a.prezzoPoporama.toFixed(2), priceValid: a.prezzoValido,
         lpn: a.lpn, serial: a.numeroSeriale, cosmeticCondition: a.condizioneEstetica, missingAccessories: a.accessoriMancanti, defects: a.difettiDichiarati,
         testDate: a.grado === "N" ? a.createdAt?.slice(0, 10) : a.dataTest?.slice(0, 10) }));

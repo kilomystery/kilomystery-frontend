@@ -102,3 +102,102 @@ test('customer A4 strikes the manifest list price and omits verification and una
     assert.doesNotMatch(second,/Prezzo|Dimensioni|Fotografia|Caratteristiche|SKU|EAN/);
   } finally {PDFPage.prototype.drawText=oldText;PDFPage.prototype.drawLine=oldLine;}
 });
+
+test('Stocklear A4 and A6 fit long articles and their photos, with a conservative print-only crop', async () => {
+  const sharp = require('sharp');
+  const { PDFPage } = require('pdf-lib');
+  const { fetchA4Image } = require('../app/lib/poporama-a4-image-server.ts');
+  const { downloadPoporamaLabelsPdf, stocklearLabelMedia } = require('../app/components/PoporamaLabelPdf.ts');
+  const article = {
+    ...row('PP-000011', '000015'), retail: 199.90, prezzoPoporama: 89.95,
+    nomeProdotto: 'Mobile da giardino in legno massello, con ripiani e ante a chiusura magnetica, finitura naturale e kit per il montaggio. Dimensioni 120x45x180 cm',
+    stocklear: { sku: '000015', immagineProdotto: 'https://cdn.stocklear.com/portrait.png', immagineSecondaria: 'https://cdn.stocklear.com/wide.png' },
+  };
+  const blank = { ...row('PP-000012', ''), nomeProdotto: 'Fodera da esterno', retail: 0, prezzoValido: false, ean: '',
+    stocklear: { sku: '', immagineProdotto: '', immagineSecondaria: '' } };
+  const pictures = new Map([
+    [article.stocklear.immagineProdotto, { width: 420, height: 700, rect: [131, 167, 146, 410], color: '#94613c' }],
+    [article.stocklear.immagineSecondaria, { width: 800, height: 280, rect: [0, 60, 800, 150], color: '#6f543e' }],
+  ]);
+  const sources = new Map(await Promise.all([...pictures.entries()].map(async ([url, { width, height, rect, color }]) => {
+    const [x, y, w, h] = rect;
+    const svg = `<svg width="${width}" height="${height}"><rect width="100%" height="100%" fill="white"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${color}"/><path d="M${x},${y+45}h${w} m-${w},42h${w}" stroke="#e1b688" stroke-width="8"/></svg>`;
+    return [url, await sharp(Buffer.from(svg)).png().toBuffer()];
+  })));
+  const articleCard = a4Card(article, { online: {}, manual: { [article.codicePP]: {
+    description: 'Mobile da esterno con struttura in legno e ripiani interni. '.repeat(24),
+    features: 'Legno massello. Piedini regolabili. Maniglie in metallo. '.repeat(24),
+  } } });
+  assert.equal(articleCard.dimensions, '120 × 45 × 180 cm');
+  assert.equal(a4Card({ ...blank, nomeProdotto: 'Set 2 x 4, codice montaggio' }, { online: {}, manual: {} }).dimensions, undefined);
+  const a4Pages = [articleCard, a4Card({
+    ...article, codicePP: 'PP-000013', nomeProdotto: 'Panca da giardino in legno per terrazzo',
+    stocklear: { ...article.stocklear, immagineProdotto: article.stocklear.immagineSecondaria, immagineSecondaria: '' },
+  }, { online: {}, manual: {} }), a4Card(blank, { online: {}, manual: {} })];
+
+  const originalFetch = global.fetch, oldText = PDFPage.prototype.drawText, oldImage = PDFPage.prototype.drawImage;
+  const create = URL.createObjectURL, revoke = URL.revokeObjectURL;
+  const drawn = [], images = [];
+  let download;
+  PDFPage.prototype.drawText = function(value, options) {
+    drawn.push({ page: this, value, ...options });
+    return oldText.call(this, value, options);
+  };
+  PDFPage.prototype.drawImage = function(image, options) {
+    images.push({ page: this, image, ...options });
+    return oldImage.call(this, image, options);
+  };
+  global.fetch = async url => {
+    const request = new URL(url, 'http://localhost');
+    if (request.hostname === 'localhost') {
+      assert.equal(request.searchParams.get('stampa'), '1');
+      const result = await fetchA4Image(request.searchParams.get('url'), true);
+      return result.status === 200 ? new Response(result.jpeg) : new Response(null, { status: result.status });
+    }
+    const source = sources.get(request.href);
+    return source ? new Response(source, { headers: { 'content-type': 'image/png' } }) : new Response(null, { status: 404 });
+  };
+  global.window = { location: { origin: 'http://localhost', pathname: '/it/poporama-test/lotti/stocklear-vidaxl' } };
+  global.document = { createElement: () => ({ click() {} }), body: { appendChild() {}, removeChild() {} } };
+  URL.createObjectURL = blob => { download = blob; return 'blob:stocklear-print'; };
+  URL.revokeObjectURL = () => {};
+  try {
+    const cropped = await fetchA4Image(article.stocklear.immagineProdotto, true);
+    const portrait = await sharp(cropped.jpeg).metadata();
+    assert.ok(portrait.width < 420 && portrait.height < 700);
+    const edgeToEdge = await fetchA4Image(article.stocklear.immagineSecondaria, true);
+    assert.equal((await sharp(edgeToEdge.jpeg).metadata()).width, 800);
+    const a4 = await buildA4Pdf(a4Pages, pp => 'https://example.test/it/poporama-test/articoli/' + pp, undefined, async url => (await fetchA4Image(url, true)).jpeg);
+    assert.equal((await PDFDocument.load(a4)).getPageCount(), 3);
+    const labels = a4Pages.map(({ article: item }) => ({
+      code: item.codicePP, model: item.nomeProdotto, brand: '', productType: '',
+      grade: 'N', testDate: '', referencePrice: String(item.retail), poporamaPrice: String(item.prezzoPoporama),
+      priceValid: item.prezzoValido, stocklear: stocklearLabelMedia(item.stocklear),
+    }));
+    await downloadPoporamaLabelsPdf(labels);
+    const a6 = await download.arrayBuffer();
+    const pdf = await PDFDocument.load(a6);
+    assert.equal(pdf.getPageCount(), 3);
+    assert.ok(Math.abs(pdf.getPage(0).getHeight() - 148 * 72 / 25.4) < 0.01);
+    assert.deepEqual([...new Set(images.map(image => image.page))].map(page => images.filter(image => image.page === page).length), [3, 2, 1, 2, 2, 1]);
+    assert.ok(drawn.some(line => line.value === 'Risparmi il 55%'));
+    assert.ok(drawn.some(line => line.value.includes('120 × 45 × 180 cm')));
+    assert.ok(drawn.every(({ page, x, y, value, size, font }) =>
+      x >= 0 && y >= 0 && x + font.widthOfTextAtSize(value, size) <= page.getWidth() + .01 && y + size <= page.getHeight()));
+    assert.ok(images.every(({ page, x, y, width, height }) =>
+      x >= 0 && y >= 0 && x + width <= page.getWidth() && y + height <= page.getHeight()));
+    if (process.env.POPORAMA_PRINT_SAMPLES_DIR) {
+      const path = require('node:path');
+      fs.writeFileSync(path.join(process.env.POPORAMA_PRINT_SAMPLES_DIR, 'Poporama-A4-prova.pdf'), a4);
+      fs.writeFileSync(path.join(process.env.POPORAMA_PRINT_SAMPLES_DIR, 'Poporama-A6-prova.pdf'), Buffer.from(a6));
+    }
+  } finally {
+    global.fetch = originalFetch;
+    PDFPage.prototype.drawText = oldText;
+    PDFPage.prototype.drawImage = oldImage;
+    URL.createObjectURL = create;
+    URL.revokeObjectURL = revoke;
+    delete global.window;
+    delete global.document;
+  }
+});

@@ -18,8 +18,25 @@ const article = {
     risultati_test: JSON.stringify({ accensione: { result: 'OK', note: 'Test storico conservato' } }),
   }),
 };
+const stocklearLot = {
+  id: 'gid://shopify/Metaobject/902', handle: 'stocklear-vidaxl-fixture', type: 'poporama_lotto',
+  fields: fields({ fornitore: 'Stocklear' }),
+};
+const stocklearArticle = {
+  ...article, id: 'gid://shopify/Metaobject/903', handle: 'pp-000002',
+  fields: fields({
+    codice_pp: 'PP-000002', lotto: stocklearLot.id, nome_prodotto: 'Panca da giardino in legno 140x45x40 cm',
+    retail: money(200), prezzo_poporama: money(90), grado: 'N', stato_vendita: 'DISPONIBILE',
+    risultati_test: JSON.stringify({ _poporamaStocklear: { sku: '00123', immagineProdotto: 'https://cdn.stocklear.com/fixture.jpg' } }),
+  }),
+};
+const imageUrl = 'https://cdn.stocklear.com/fixture.jpg';
 global.fetch = async (input, options = {}) => {
   const url = String(input instanceof Request ? input.url : input);
+  if (url === imageUrl) {
+    const jpeg = await require('sharp')({ create: { width: 450, height: 160, channels: 3, background: '#92654a' } }).jpeg().toBuffer();
+    return new Response(jpeg, { headers: { 'content-type': 'image/jpeg' } });
+  }
   if (!url.includes('.myshopify.com/')) return originalFetch(input, options);
   if (!url.startsWith('https://poporama-ui-fixture.myshopify.com/')) throw new Error('Live Shopify access blocked by UI fixture.');
   if (url.endsWith('/oauth/access_token')) return Response.json({ access_token: 'offline-ui-fixture', expires_in: 3600 });
@@ -33,10 +50,10 @@ global.fetch = async (input, options = {}) => {
     article.updatedAt = new Date().toISOString();
     return Response.json({ data: { metaobjectUpdate: { metaobject: article, userErrors: [] } } });
   }
-  if (query.includes('metaobjectByHandle(')) return Response.json({ data: { metaobjectByHandle: variables.handle === article.handle ? article : null } });
+  if (query.includes('metaobjectByHandle(')) return Response.json({ data: { metaobjectByHandle: [article, stocklearArticle].find(item => item.handle === variables.handle) || null } });
   if (query.includes('query A4Exists')) return Response.json({ data: { metaobjectDefinitionByType: null } });
   if (query.includes('metaobject(id:')) {
-    const node = [article, lot].find(item => item.id === variables.id) || null;
+    const node = [article, lot, stocklearArticle, stocklearLot].find(item => item.id === variables.id) || null;
     return Response.json({ data: { metaobject: node } });
   }
   if (query.includes('metaobjects(') && query.includes('poporama_lotto')) {

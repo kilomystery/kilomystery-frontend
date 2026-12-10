@@ -28,8 +28,16 @@ export function a4Url(value: unknown) {
   } catch { return ""; }
 }
 
-export function a4ImageUrl(url: string) {
-  return url ? "/api/poporama/schede-a4/immagine?" + new URLSearchParams({ url }) : "";
+export function a4ImageUrl(url: string, forPrint = false) {
+  return url ? "/api/poporama/schede-a4/immagine?" + new URLSearchParams(forPrint ? { url, stampa: "1" } : { url }) : "";
+}
+
+const titleDimensions = /\b(\d{1,5}(?:[.,]\d+)?\s*(?:mm|cm|m)?(?:\s*[x×]\s*\d{1,5}(?:[.,]\d+)?\s*(?:mm|cm|m)?){1,2})(?=\s|$|[),.;])/i;
+
+function dimensionsInTitle(title?: string) {
+  const match = title?.match(titleDimensions)?.[1];
+  if (!match || !/\d\s*(mm|cm|m)\b/i.test(match)) return undefined;
+  return match.replace(/\s*[x×]\s*/gi, " × ").replace(/(\d)(mm|cm|m)\b/gi, "$1 $2");
 }
 
 export function a4Search(article: A4Article) {
@@ -51,7 +59,7 @@ export function a4Card(article: A4Article, data: A4Data) {
   return { article, manual, online, images: images.slice(0,3),
     description: manual?.description ?? online?.description,
     features: manual?.features ?? online?.features,
-    dimensions: manual?.dimensions ?? online?.dimensions,
+    dimensions: manual?.dimensions?.trim() || online?.dimensions?.trim() || dimensionsInTitle(article.nomeProdotto) || dimensionsInTitle(article.nomeOriginale),
     retail: manual?.retail ?? article.retail,
     onlinePrice: manual?.onlinePrice ?? online?.price,
     onlineSource: manual?.onlinePrice !== undefined ? manual.onlineSource : online?.source,

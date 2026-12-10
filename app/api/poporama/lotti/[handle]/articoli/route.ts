@@ -147,7 +147,8 @@ export async function GET(
         })
         .map((articolo) => {
           const normalized = normalizeArticolo(articolo);
-          return { ...normalized, stocklear:mergeStocklearMedia(normalized.stocklear, attachedMedia[normalized.codicePP]) };
+          return { ...normalized, stocklear:mergeStocklearMedia(normalized.stocklear, attachedMedia[normalized.codicePP]),
+            stocklearLabel: stocklear || !!normalized.stocklear };
         })
         .sort((a, b) => {
           const numeroA =

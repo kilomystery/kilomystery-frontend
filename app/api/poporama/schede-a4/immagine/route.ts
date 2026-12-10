@@ -7,7 +7,8 @@ export async function GET(request: Request) {
   const denied = await requirePoporamaSession();
   if (denied) return denied;
 
-  const image = await fetchA4Image(new URL(request.url).searchParams.get("url"));
+  const query = new URL(request.url).searchParams;
+  const image = await fetchA4Image(query.get("url"), query.get("stampa") === "1");
   if (image.status !== 200) return new Response(null, { status: image.status });
   return new Response(image.jpeg, { headers: {
     "content-type": "image/jpeg",

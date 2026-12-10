@@ -12,6 +12,7 @@ import { PoporamaStocklearLinks } from "@/app/components/PoporamaStocklearLinks"
 import { stocklearLot, type StocklearDetails } from "@/app/lib/poporama-stocklear-media";
 import {
   downloadPoporamaLabelPdf,
+  stocklearLabelMedia,
   downloadPoporamaLabelsPdf,
 } from "../../../../components/PoporamaLabelPdf";
 import type {
@@ -63,6 +64,7 @@ type Articolo = {
   asin: string;
   ean: string;
   stocklear?: StocklearDetails;
+  stocklearLabel?: boolean;
   upc: string;
   fnsku: string;
   lpn: string;
@@ -2624,7 +2626,8 @@ function articoloToLabelData(
 
   return {
     code: articolo.codicePP,
-        priceValid: articolo.prezzoValido,
+    stocklear: articolo.stocklearLabel || articolo.stocklear ? stocklearLabelMedia(articolo.stocklear) : undefined,
+    priceValid: articolo.prezzoValido,
     brand: "",
     model:
       articolo.nomeProdotto ||

@@ -1,3 +1,6 @@
+import { stocklearInfo } from "@/app/lib/poporama-stocklear";
+import { stocklearMediaForArticle } from "@/app/lib/poporama-stocklear-media-store";
+import { mergeStocklearMedia, stocklearLot } from "@/app/lib/poporama-stocklear-media";
 import { titleInfo } from "@/app/lib/poporama-titles";
 import { moneyOrNull, readPricing, resolvePrice, testDocument, type PriceRule, type PricingState } from "@/app/lib/poporama-pricing";
 import { pricingInfo } from "@/app/lib/poporama-pricing";
@@ -131,22 +134,25 @@ export async function GET(
 
     let listino: Record<Grade, number | null> | null = null;
     let erroreListino = "";
+    let stocklearLabel = false;
     try {
-      listino = await getLottoListino(accessToken, articolo);
+      ({ listino, stocklearLabel } = await getLottoListino(accessToken, articolo));
 
     } catch (error) {
       if (!(error instanceof PricingError)) throw error;
       erroreListino = error.message;
     }
 
+    const normalized = normalizeArticolo(articolo);
+    const stocklear = stocklearInfo(articolo.fields);
+    const media = (stocklearLabel || stocklear) && normalized.lottoId
+      ? await stocklearMediaForArticle(normalized.lottoId, normalized.codicePP)
+      : undefined;
     return NextResponse.json({
       ok: true,
       listino,
       erroreListino,
-      articolo:
-        normalizeArticolo(
-          articolo
-        ),
+      articolo: { ...normalized, stocklear: mergeStocklearMedia(stocklear, media), stocklearLabel: stocklearLabel || !!stocklear },
     });
   } catch (error) {
     console.error(
@@ -326,7 +332,7 @@ export async function PATCH(
       if (!body.sovrascriviManuale) return NextResponse.json({ ok: true, skipped: true, articolo: normalizeArticolo(articolo) });
       manual = null;
     }
-    const listino = await getLottoListino(accessToken, articolo);
+    const { listino } = await getLottoListino(accessToken, articolo);
     const explicitPercentage = body.percentualePrezzo === undefined ? undefined : parseTestPercentage(body.percentualePrezzo);
     if (explicitPercentage === null) throw new PricingError("Percentuale non valida: usa un valore da 0 a 100 con massimo due decimali.");
     const percentualePrezzo = explicitPercentage ?? listino[grado] ?? (grado === "N" ? 50 : null);
@@ -1226,6 +1232,7 @@ async function getLottoListino(accessToken: string, articolo: ShopifyMetaobject)
       metaobject(id: $id) {
         id
         type
+        handle
         fields { key value }
       }
     }
@@ -1243,7 +1250,7 @@ async function getLottoListino(accessToken: string, articolo: ShopifyMetaobject)
       Number.isFinite(value) && value >= 0 && value <= 100 ? value : null;
   }
   if (listino.N === null) listino.N = 50;
-  return listino;
+  return { listino, stocklearLabel: stocklearLot(lotto.handle || "", getFieldValue(lotto, "fornitore"), getFieldValue(lotto, "provenienza")) };
 }
 
 function getRetailForPricing(articolo: ShopifyMetaobject) {
