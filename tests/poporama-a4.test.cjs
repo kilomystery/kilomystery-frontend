@@ -180,7 +180,7 @@ test('Stocklear A4 and A6 fit long articles and their photos, with a conservativ
     assert.equal(pdf.getPageCount(), 3);
     assert.ok(Math.abs(pdf.getPage(0).getHeight() - 148 * 72 / 25.4) < 0.01);
     assert.deepEqual([...new Set(images.map(image => image.page))].map(page => images.filter(image => image.page === page).length), [3, 2, 1, 2, 2, 1]);
-    assert.ok(drawn.some(line => line.value === 'Risparmi il 55%'));
+    assert.ok(!drawn.some(line => /risparmi|%/i.test(line.value)));
     assert.ok(drawn.some(line => line.value.includes('120 × 45 × 180 cm')));
     assert.ok(drawn.every(({ page, x, y, value, size, font }) =>
       x >= 0 && y >= 0 && x + font.widthOfTextAtSize(value, size) <= page.getWidth() + .01 && y + size <= page.getHeight()));

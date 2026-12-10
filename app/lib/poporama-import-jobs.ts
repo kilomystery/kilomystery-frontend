@@ -156,7 +156,7 @@ async function importRows(job: ImportJob, deadline: number, signal: AbortSignal)
       if (Date.now() >= deadline || signal.aborted) break;
       const codicePP = formatPPCode(job.reservation!.from + job.position);
       const response = await createArticle(new NextRequest("http://internal/api/poporama/articoli", { method: "POST", body: JSON.stringify({ ...row, lottoId: job.lottoId, codicePP, grado: "N",
-        ...(job.uniquePacking ? { prezzoManuale: Math.round(job.uniquePacking.retail * 45) / 100, percentualePrezzo: 45 } : { percentualePrezzo: job.percentage }),
+        percentualePrezzo: job.percentage,
         ppReservation: job.reservation!.ppReservation }) }));
       const result = await response.json();
       if (!response.ok && !(response.status === 409 && result.matchesImportRow)) {

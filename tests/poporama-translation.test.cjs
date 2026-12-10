@@ -151,16 +151,20 @@ test('automatic manifest translation and durable large imports', async t => {
     assert.throws(parse, /100.000 unità/);
 
     const lot = create('poporama_lotto', 'stocklear-fixture', [{ key: 'percentuale_grado_n', value: '50' }]);
-    const job = await createJob({ kind: 'import', lottoHandle: lot.handle, total: rows.length, digest: '1'.repeat(64) });
-    await uploadChunk(job.handle, 0, rows);
+    const importRows = [...rows, { ...first, ean: '00010001', retail: 0 }];
+    const job = await createJob({ kind: 'import', lottoHandle: lot.handle, total: importRows.length, digest: '1'.repeat(64) });
+    await uploadChunk(job.handle, 0, importRows);
     const result = await finish(job.handle);
-    assert.equal(result.imported, 2); assert.equal(result.translated, 2);
+    assert.equal(result.imported, 3); assert.equal(result.translated, 3);
     const units = [...nodes.values()].filter(node => field(node, 'lotto') === lot.id);
-    assert.equal(new Set(units.map(node => field(node, 'codice_pp'))).size, 2);
+    assert.equal(new Set(units.map(node => field(node, 'codice_pp'))).size, 3);
     for (const [index, unit] of units.entries()) {
       assert.equal(field(unit, 'grado'), 'N');
-      assert.equal(JSON.parse(field(unit, 'prezzo_poporama')).amount, '15.00');
-      assert.deepEqual(JSON.parse(field(unit, 'risultati_test'))._poporamaStocklear, rows[index].stocklear);
+      const hasRetail = importRows[index].retail > 0;
+      if (hasRetail) assert.equal(JSON.parse(field(unit, 'prezzo_poporama')).amount, '39.98');
+      else assert.equal(field(unit, 'prezzo_poporama'), '');
+      assert.deepEqual(JSON.parse(field(unit, 'risultati_test'))._poporamaPricing, { version: 1, manual: null, rule: { base: 'RETAIL', percentage: 40 }, valid: hasRetail });
+      assert.deepEqual(JSON.parse(field(unit, 'risultati_test'))._poporamaStocklear, importRows[index].stocklear);
       nodes.delete(key(unit.type, unit.handle));
     }
   });
@@ -437,7 +441,7 @@ test('automatic manifest translation and durable large imports', async t => {
       const products = [...nodes.values()].filter(node => field(node, 'lotto') === lot.id);
       assert.equal(products.length, 577);
       const newArticle = products.find(node => field(node, 'ean') === partial.packing.salesEan);
-      assert.equal(field(newArticle, 'prezzo_poporama'), money(45));
+      assert.equal(field(newArticle, 'prezzo_poporama'), money(40));
       assert.equal(field(newArticle, 'grado'), 'N');
       assert.equal((await call({ action: 'add', token: partial.addToken, complete: true, retail: '100,00' })).status, 400);
       assert.deepEqual(units, originalUnits);

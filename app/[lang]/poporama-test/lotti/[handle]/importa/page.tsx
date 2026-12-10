@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { PoporamaStocklearRefresh } from "@/app/components/PoporamaStocklearRefresh";
+import { STOCKLEAR_INITIAL_PRICE_PERCENTAGE } from "@/app/lib/poporama-stocklear";
 import { stocklearLot } from "@/app/lib/poporama-stocklear-media";
 import PoporamaJobProgress from "@/app/components/PoporamaJobProgress";
 import PoporamaTranslateMissing from "@/app/components/PoporamaTranslateMissing";
@@ -60,7 +61,7 @@ export default function ImportaManifestPage() {
     <label className="block rounded-2xl border-2 border-yellow-400 p-6 font-bold">Carica CSV o Excel (XLS / XLSX)
       <input aria-label="Carica manifest CSV o Excel" type="file" accept=".csv,.xls,.xlsx" disabled={busy} className="mt-4 block w-full text-sm disabled:opacity-50" onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; void upload(file); }} />
     </label>
-    <p className="text-sm text-zinc-400">Gli articoli partono dal Grado N con la percentuale COGS delle impostazioni del carico. I prezzi manuali e gli altri dati esistenti restano conservati.</p>
+    <p className="text-sm text-zinc-400">I nuovi articoli partono dal grado N. Per i manifest Stocklear il prezzo iniziale è il {STOCKLEAR_INITIAL_PRICE_PERCENTAGE}% del Retail. Per gli altri manifest si applicano le impostazioni del carico.</p>
     {notice && <p role="status">{notice}</p>}
     {error && <p role="alert" className="text-red-300">{error}</p>}
     {jobHandle && <PoporamaJobProgress handle={jobHandle} onFinish={job => { setBusy(false); if (job.phase === "completed" || job.phase === "failed") localStorage.removeItem(storageKey); }} />}

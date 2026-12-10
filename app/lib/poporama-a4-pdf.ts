@@ -112,13 +112,7 @@ export async function buildA4Pdf(cards: Card[], link: (pp: string) => string, pr
       if (poporama !== null) {
         text("Prezzo Poporama", margin + 15, bottom + 57, 12, bold);
         const amount = printText(a4Money(poporama));
-        const saving = listino === null ? 0 : Math.floor(100 * (1 - poporama / listino) + 1e-8);
-        const amountWidth = width - (saving > 0 ? 162 : 30);
-        text(amount, margin + 13, bottom + 13, Math.min(46, amountWidth / bold.widthOfTextAtSize(amount, 1)), bold);
-        if (saving > 0) {
-          page.drawRectangle({ x: A4[0] - margin - 125, y: bottom + 17, width: 110, height: 32, color: ink });
-          text(`Risparmi il ${saving}%`, A4[0] - margin - 115, bottom + 28, 11, bold, popYellow);
-        }
+        text(amount, margin + 13, bottom + 13, Math.min(46, (width - 30) / bold.widthOfTextAtSize(amount, 1)), bold);
       }
     }
 

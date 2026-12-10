@@ -1,7 +1,7 @@
-import { stocklearInfo, type StocklearUnit } from "@/app/lib/poporama-stocklear";
+import { STOCKLEAR_INITIAL_PRICE_PERCENTAGE, stocklearInfo, type StocklearUnit } from "@/app/lib/poporama-stocklear";
 import { titleInfo } from "@/app/lib/poporama-titles";
 import { importContext } from "@/app/lib/poporama-import-context";
-import { moneyOrNull, resolvePrice, pricingInfo } from "@/app/lib/poporama-pricing";
+import { moneyOrNull, resolvePrice, pricingInfo, type PriceRule } from "@/app/lib/poporama-pricing";
 import { parseTestPercentage } from "@/app/lib/poporama-test-pricing";
 import { extractPPNumber, formatPPCode } from "@/app/lib/poporama-pp";
 import { lockPPSequence, nextPPNumber, rememberPPNumber, reservePPRange, readPPReservation } from "@/app/lib/poporama-pp-sequence";
@@ -606,7 +606,9 @@ export async function POST(
     const costoManifest = moneyOrNull(body.costoManifest);
     const explicitPercentage = body.percentualePrezzo === undefined ? undefined : parseTestPercentage(body.percentualePrezzo);
     if (explicitPercentage === null) return NextResponse.json({ ok: false, error: "Percentuale non valida." }, { status: 400 });
-    let percentualePrezzo = explicitPercentage ?? 0;
+    const stocklear = importContext() ? body.stocklear : undefined;
+    const stocklearInitialPrice = !!stocklear && grado === "N";
+    let percentualePrezzo = stocklearInitialPrice ? STOCKLEAR_INITIAL_PRICE_PERCENTAGE : explicitPercentage ?? 0;
     const manualInput = body.prezzoManuale ?? body.prezzoPoporama;
     const manual = moneyOrNull(manualInput);
     if (manualInput != null && manualInput !== "" && manual === null) return NextResponse.json({ ok: false, error: "Prezzo manuale non valido." }, { status: 400 });
@@ -650,14 +652,17 @@ export async function POST(
 
     const all = importContext()?.articles ?? await getAllArticoli(accessToken);
     const existingCodes = all.map((item) => getFieldValue(item, "codice_pp"));
-    if (grado === "N" && body.percentualePrezzo === undefined) {
+    if (!stocklearInitialPrice && grado === "N" && body.percentualePrezzo === undefined) {
       const result = await shopifyGraphQL(accessToken, `query ImportListino($id: ID!) { metaobject(id: $id) { fields { key value } } }`, { id: lottoId });
       const configured = result.data?.metaobject?.fields?.find((f: ShopifyField) => f.key === "percentuale_grado_n")?.value;
       const configuredPercentage = configured === undefined || configured === null || configured === "" ? 50 : parseTestPercentage(configured);
       if (configuredPercentage === null) return NextResponse.json({ ok: false, error: "Percentuale N del lotto non valida." }, { status: 400 });
       percentualePrezzo = configuredPercentage;
     }
-    const resolved = resolvePrice({ manual, grade: grado, percentage: percentualePrezzo, retail, cogs: costoManifest });
+    const priceRule: PriceRule | null = stocklearInitialPrice ? { base: "RETAIL", percentage: percentualePrezzo }
+      : explicitPercentage === undefined ? null : { base: grado === "N" ? "COGS" : "RETAIL", percentage: percentualePrezzo };
+    const resolved = resolvePrice({ manual, rule: priceRule, grade: grado, percentage: percentualePrezzo,
+      retail: stocklearInitialPrice && retail === 0 ? null : retail, cogs: costoManifest });
     prezzoPoporama = resolved.price ?? 0;
 
     const reservation = body.ppReservation === undefined ? null : readPPReservation(body.ppReservation, lottoId);
@@ -722,7 +727,6 @@ export async function POST(
       }
     `;
 
-    const stocklear = importContext() ? body.stocklear : undefined;
     const fields = [
       {
         key: "codice_pp",
@@ -840,7 +844,7 @@ export async function POST(
           ),
       },
 
-      { key: "risultati_test", value: JSON.stringify({ ...(stocklear ? { _poporamaStocklear: stocklear } : {}), _poporamaPricing: { version: 1, manual, rule: body.percentualePrezzo === undefined ? null : { base: grado === "N" ? "COGS" : "RETAIL", percentage: percentualePrezzo }, valid: resolved.valid }, ...(importContext()?.titles.get(nomeProdotto) ? { _poporamaTitle: importContext()!.titles.get(nomeProdotto) } : {}) }) },
+      { key: "risultati_test", value: JSON.stringify({ ...(stocklear ? { _poporamaStocklear: stocklear } : {}), _poporamaPricing: { version: 1, manual, rule: priceRule, valid: resolved.valid }, ...(importContext()?.titles.get(nomeProdotto) ? { _poporamaTitle: importContext()!.titles.get(nomeProdotto) } : {}) }) },
 
       {
         key:

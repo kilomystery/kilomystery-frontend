@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { drainJob, jobRequest } from "@/app/lib/poporama-job-client";
+import { STOCKLEAR_INITIAL_PRICE_PERCENTAGE } from "@/app/lib/poporama-stocklear";
 import { a4Money } from "@/app/lib/poporama-a4";
 import { packingSearchTerms } from "@/app/lib/poporama-vidaxl-packing-types";
 import type { PackingGroup } from "@/app/lib/poporama-vidaxl-packing";
@@ -141,10 +142,11 @@ export default function PackingVidaXLPage() {
               onClick={() => { setCandidate(entry); setRetail(""); setComplete(false); }}>Valuta aggiunta manuale</button>}
             {candidate?.key === entry.key && <fieldset className="space-y-3 rounded-lg border border-yellow-400/40 p-3" disabled={busy}>
               <legend className="px-1 font-bold">Aggiungi un solo prodotto completo</legend>
-              {entry.retail !== null ? <p>Retail {a4Money(entry.retail)} · Prezzo Poporama pari al 45% del Retail</p>
+              {entry.retail !== null ? <p>Retail {a4Money(entry.retail)}</p>
                 : <label className="block">Retail verificato del prodotto completo (€)
                   <input className={input} inputMode="decimal" value={retail} onChange={event => setRetail(event.target.value)} />
                 </label>}
+              <p>Prezzo Poporama iniziale pari al {STOCKLEAR_INITIAL_PRICE_PERCENTAGE}% del Retail.</p>
               <label className="flex items-start gap-2"><input className="mt-1" type="checkbox" checked={complete}
                 onChange={event => setComplete(event.target.checked)} /> Ho verificato la presenza di tutti i colli e confermo che questo articolo completo manca dal lotto.</label>
               <button type="button" className={button} disabled={!complete || (entry.retail === null && !retail.trim())}

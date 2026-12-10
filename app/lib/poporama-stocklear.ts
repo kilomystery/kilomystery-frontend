@@ -1,6 +1,8 @@
 import type { VidaXLPacking } from "./poporama-vidaxl-packing-types";
 import { testDocument } from "./poporama-pricing";
 
+export const STOCKLEAR_INITIAL_PRICE_PERCENTAGE = 40;
+
 export type StocklearUnit = {
   sku: string;
   packing?: VidaXLPacking;
