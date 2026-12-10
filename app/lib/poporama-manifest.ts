@@ -1,6 +1,7 @@
 import * as XLSX from "xlsx";
 import { parseCsv } from "./poporama-manifest-csv";
 import { parseManifestMoney } from "./poporama-pricing";
+import { vidaXLPackingHeaders } from "./poporama-vidaxl-packing";
 import type { StocklearUnit } from "./poporama-stocklear";
 
 export type ManifestArticle = { nomeProdotto: string; asin: string; ean: string; upc: string; fnsku: string; lpn: string; palletId: string; condizioneOriginale: string; categoria: string; sottocategoria: string; retail: number; costoManifest: number | null; numeroSeriale?: string; stocklear?: StocklearUnit };
@@ -107,6 +108,7 @@ export function parseManifest(bytes: Uint8Array, fileName: string): ManifestArti
       if (!sheet["!ref"]) continue;
       const start = XLSX.utils.decode_range(sheet["!ref"]).s;
       const matrix = XLSX.utils.sheet_to_json<string[]>(sheet, { header: 1, raw: false, defval: "", blankrows: true });
+      if (vidaXLPackingHeaders(matrix[3 - start.r] ?? [])) throw new Error("Apri «Integra packing list vidaXL» nel lotto Stocklear per abbinare i colli agli articoli.");
       const headerIndex = matrix.findIndex(row => isStocklear(row) || row.some(cell => TITLE_HEADERS.includes(headerKey(cell))));
       if (headerIndex < 0) continue;
       const headers = matrix[headerIndex];

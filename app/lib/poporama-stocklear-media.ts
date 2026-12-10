@@ -1,9 +1,9 @@
 import type { StocklearUnit } from "./poporama-stocklear";
 
-export type StocklearMedia = Pick<StocklearUnit, "sku" | "immagineProdotto" | "immagineSecondaria" | "linkProdotto">;
+export type StocklearMedia = Pick<StocklearUnit, "sku" | "immagineProdotto" | "immagineSecondaria" | "linkProdotto" | "packing">;
 export type StocklearDetails = StocklearMedia & Partial<StocklearUnit>;
 export type StocklearMatch = { id:string; pp:string; ean:string; sku:string };
-export type StocklearPatch = StocklearMatch & { media:StocklearMedia };
+export type StocklearPatch = StocklearMatch & { media:StocklearMedia; previousPacking?: string | null };
 
 export const stocklearLot = (...values:string[]) => values.some(value=>/st[o]?cklear|vidaxl/i.test(value));
 
@@ -25,7 +25,7 @@ export function stocklearSearch({sku,ean,name,italy}:{sku?:string;ean?:string;na
 
 export function mergeStocklearMedia(base:StocklearDetails|undefined, update:StocklearMedia|undefined):StocklearDetails|undefined {
   if(!update) return base;
-  return { ...base, sku:update.sku || base?.sku || "",
+  return { ...base, ...(update.packing && { packing: update.packing }), sku:update.sku || base?.sku || "",
     immagineProdotto:update.immagineProdotto || base?.immagineProdotto || "",
     immagineSecondaria:update.immagineSecondaria || base?.immagineSecondaria || "",
     linkProdotto:update.linkProdotto || base?.linkProdotto || "" };

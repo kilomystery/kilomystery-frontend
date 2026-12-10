@@ -9,6 +9,9 @@ import { extractPPNumber, formatPPCode } from "./poporama-pp";
 import { titleInfo, needsTranslation, withTitle, type TitleState } from "./poporama-titles";
 import { titleKey, translateCached } from "./poporama-translation";
 import { parseTestPercentage } from "./poporama-test-pricing";
+import { stocklearMediaForLot } from "./poporama-stocklear-media-store";
+import { stocklearInfo } from "./poporama-stocklear";
+import { packingCode } from "./poporama-vidaxl-packing";
 import type { ManifestArticle } from "./poporama-manifest";
 export type ImportJob = {
   version: 1; resumePhase?: ImportJob["phase"]; handle: string; kind: "import" | "translate"; lottoId: string; lottoHandle: string;
@@ -16,12 +19,13 @@ export type ImportJob = {
   total: number; position: number; imported: number; translated: number; untranslated: number;
   chunks: number; uploaded: number[]; percentage: number; cursor: string | null; maxPP: number;
   reservation?: { from: number; to: number; ppReservation: string }; fileName?: string;
+  uniquePacking?: { sku: string; ean: string; retail: number };
   createdAt: string; updatedAt: string; nextRunAt?: number; failures: number; error?: string;
 };
 type Chunk = { rows: ManifestArticle[] } | { ids: string[] };
 export const chunkHandle = (job: string, index: number) => `${job}-block-${index}`;
 export async function saveJob(job: ImportJob) { job.updatedAt = new Date().toISOString(); await put(JOB_TYPE, job.handle, job); }
-export async function createJob(input: { kind: "import" | "translate"; lottoHandle?: string; digest?: string; total?: number; fileName?: string; legacyPlan?: { ppReservation?: string; firstPPNumber?: number; totalRows?: number; handle?: string } | null }) {
+export async function createJob(input: { kind: "import" | "translate"; lottoHandle?: string; digest?: string; total?: number; fileName?: string; uniquePacking?: ImportJob["uniquePacking"]; legacyPlan?: { ppReservation?: string; firstPPNumber?: number; totalRows?: number; handle?: string } | null }) {
   await ensureJobSchema();
   const lot = input.lottoHandle ? await byHandle("poporama_lotto", input.lottoHandle) : null;
   if (input.kind === "import" && !lot) throw new Error("Carico non trovato.");
@@ -39,7 +43,7 @@ export async function createJob(input: { kind: "import" | "translate"; lottoHand
     if (old) { if (old.total !== total && input.kind === "import") throw new Error("Manifest già registrato con conteggio diverso."); return old; }
     const job: ImportJob = { version: 1, handle, kind: input.kind, lottoId: lot?.id || "", lottoHandle: input.lottoHandle || "", phase: input.kind === "import" ? "uploading" : "scanning",
       total, position: 0, imported: 0, translated: 0, untranslated: 0, chunks: input.kind === "import" ? Math.ceil(total / CHUNK_SIZE) : 0, uploaded: [], percentage,
-      cursor: null, maxPP: 0, fileName: input.fileName?.slice(0, 200), failures: 0, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+      cursor: null, maxPP: 0, uniquePacking: input.uniquePacking, fileName: input.fileName?.slice(0, 200), failures: 0, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
     if (input.kind === "import" && input.legacyPlan) {
       const plan = input.legacyPlan;
       const reserved = readPPReservation(plan.ppReservation, job.lottoId);
@@ -105,11 +109,41 @@ async function scanMissing(job: ImportJob) {
   await saveJob(job);
 }
 async function titlesFor(originals: string[], signal: AbortSignal) { return translateCached(originals, false, signal); }
+async function checkPackingArticle(job: ImportJob) {
+  const product = job.uniquePacking!;
+  const reservedCode = formatPPCode(job.reservation!.from);
+  const stored = await stocklearMediaForLot(job.lottoId);
+  let after: string | null = null;
+  do {
+    const result = await page("poporama_articolo", after, 250);
+    const duplicate = result.nodes.some(node => {
+      if (field(node, "lotto") !== job.lottoId || field(node, "codice_pp") === reservedCode) return false;
+      const attachment = stored[field(node, "codice_pp")];
+      const details = stocklearInfo(node.fields);
+      const sku = attachment?.sku || details?.sku || field(node, "sku") || attachment?.packing?.salesSku || details?.packing?.salesSku || "";
+      const ean = field(node, "ean") || attachment?.packing?.salesEan || details?.packing?.salesEan || "";
+      return (!!product.sku && packingCode(sku) === product.sku) || (!!product.ean && packingCode(ean) === product.ean);
+    });
+    if (duplicate) throw new Error("Un articolo con questi codici commerciali esiste già nel lotto. Ricarica il packing list per associarlo.");
+    const next = result.pageInfo.hasNextPage ? result.pageInfo.endCursor : null;
+    if (result.pageInfo.hasNextPage && (!next || next === after)) throw new Error("Paginazione articoli non valida.");
+    after = next;
+  } while (after);
+}
+
 async function importRows(job: ImportJob, deadline: number, signal: AbortSignal) {
   const index = Math.floor(job.position / CHUNK_SIZE), offset = job.position % CHUNK_SIZE;
   const chunk = await read<Chunk>(CHUNK_TYPE, chunkHandle(job.handle, index));
   if (!chunk || !("rows" in chunk) || !job.reservation) throw new Error("Checkpoint import incompleto: nessun prodotto viene scartato.");
   const rows = chunk.rows.slice(offset, offset + 10);
+  if (job.uniquePacking) {
+    const row = rows[0], product = job.uniquePacking;
+    if (rows.length !== 1 || !row.stocklear?.packing || packingCode(row.stocklear.sku) !== product.sku ||
+      packingCode(row.ean) !== product.ean || row.retail !== product.retail) {
+      throw new Error("Dati dell’aggiunta vidaXL non corrispondenti alla conferma.");
+    }
+    await checkPackingArticle(job);
+  }
   const nodes = await manyHandles("poporama_articolo", rows.map((_, i) => formatPPCode(job.reservation!.from + job.position + i).toLowerCase()));
   const translated = await titlesFor(rows.map(r => r.nomeProdotto), signal);
   const titles = new Map<string, TitleState>();
@@ -121,7 +155,9 @@ async function importRows(job: ImportJob, deadline: number, signal: AbortSignal)
     for (const row of rows) {
       if (Date.now() >= deadline || signal.aborted) break;
       const codicePP = formatPPCode(job.reservation!.from + job.position);
-      const response = await createArticle(new NextRequest("http://internal/api/poporama/articoli", { method: "POST", body: JSON.stringify({ ...row, lottoId: job.lottoId, codicePP, grado: "N", percentualePrezzo: job.percentage, ppReservation: job.reservation!.ppReservation }) }));
+      const response = await createArticle(new NextRequest("http://internal/api/poporama/articoli", { method: "POST", body: JSON.stringify({ ...row, lottoId: job.lottoId, codicePP, grado: "N",
+        ...(job.uniquePacking ? { prezzoManuale: Math.round(job.uniquePacking.retail * 45) / 100, percentualePrezzo: 45 } : { percentualePrezzo: job.percentage }),
+        ppReservation: job.reservation!.ppReservation }) }));
       const result = await response.json();
       if (!response.ok && !(response.status === 409 && result.matchesImportRow)) {
         if (response.status >= 500) throw new RetryLater(result.error || "Shopify non disponibile");

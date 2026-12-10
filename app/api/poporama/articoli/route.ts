@@ -1574,7 +1574,7 @@ function matchesImportRow(article: ShopifyMetaobject, body: ArticoloBody, lottoI
   if (getFieldValue(article, "lotto") !== lottoId) return false;
   if (body.stocklear) {
     const stored = stocklearInfo(article.fields);
-    if (!stored || Object.entries(body.stocklear).some(([key, value]) => stored[key as keyof StocklearUnit] !== value)) return false;
+    if (!stored || Object.entries(body.stocklear).some(([key, value]) => JSON.stringify(stored[key as keyof StocklearUnit]) !== JSON.stringify(value))) return false;
   }
   const pairs = [
     ["nome_prodotto", body.nomeProdotto], ["asin", body.asin], ["ean", body.ean],

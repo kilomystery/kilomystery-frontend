@@ -4,6 +4,7 @@ import { PoporamaA4PrintLink } from "@/app/components/PoporamaA4PrintLink";
 import { Suspense, useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { jobRequest } from "@/app/lib/poporama-job-client";
+import { packingSearchTerms } from "@/app/lib/poporama-vidaxl-packing-types";
 import { a4Card, a4Identity, a4Search, a4Sort, a4ImageUrl, a4Money, a4PrintPrices, type A4Article, type A4Data, type A4Job } from "@/app/lib/poporama-a4";
 import { PoporamaStocklearRefresh } from "@/app/components/PoporamaStocklearRefresh";
 import { PoporamaStocklearLinks } from "@/app/components/PoporamaStocklearLinks";
@@ -79,7 +80,7 @@ function Cards() {
   const active=articles.find(article=>article.codicePP===choose);
   const card=active?a4Card(active,data):null;
   const prices=active?a4PrintPrices(active):null;
-  const filtered=printable.filter(article=>[article.codicePP,article.stocklear?.sku,article.ean,article.nomeProdotto,article.nomeOriginale]
+  const filtered=printable.filter(article=>[article.codicePP,article.stocklear?.sku,article.ean,article.nomeProdotto,article.nomeOriginale,...packingSearchTerms(article.stocklear?.packing)]
     .some(term=>term?.toLowerCase().includes(search.trim().toLowerCase())));
   const selectedArticles=printable.filter(a=>selected.includes(a.codicePP));
 

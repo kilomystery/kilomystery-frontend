@@ -43,8 +43,8 @@ export type LabelData = {
 
 export function stocklearLabelMedia(media?: StocklearDetails) {
   return {
-    sku: media?.sku || "",
-    images: [...new Set([a4Url(media?.immagineProdotto), a4Url(media?.immagineSecondaria)].filter(Boolean))],
+    sku: media?.sku || media?.packing?.salesSku || "",
+    images: [...new Set([a4Url(media?.immagineProdotto), a4Url(media?.immagineSecondaria), a4Url(media?.packing?.picture)].filter(Boolean))],
   };
 }
 

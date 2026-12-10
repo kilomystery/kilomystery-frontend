@@ -55,7 +55,7 @@ export function a4Card(article: A4Article, data: A4Data) {
   const { codicePP, stocklear, ean } = article;
   const online = data.online[a4Identity(stocklear?.sku || "", ean, codicePP)];
   const manual = data.manual[codicePP];
-  const images = manual?.images ?? [...new Set([stocklear?.immagineProdotto, stocklear?.immagineSecondaria, ...(online?.images ?? [])].filter((image): image is string => !!a4Url(image)))];
+  const images = manual?.images ?? [...new Set([stocklear?.immagineProdotto, stocklear?.immagineSecondaria, stocklear?.packing?.picture, ...(online?.images ?? [])].filter((image): image is string => !!a4Url(image)))];
   return { article, manual, online, images: images.slice(0,3),
     description: manual?.description ?? online?.description,
     features: manual?.features ?? online?.features,

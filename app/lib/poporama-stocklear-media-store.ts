@@ -67,21 +67,28 @@ export async function applyStocklearBatch(lot:string,token:unknown) {
   try {
     const nodes=await manyHandles("poporama_articolo",plan.patches.map(p=>p.pp.toLowerCase()));
     const buckets=new Map<string,Bucket>();
-    let updated=0, skipped=0;
+    let updated=0, skipped=0, unchanged=0;
     for(const [index,patch] of plan.patches.entries()) {
       const current=nodes[index];
       if(!current || field(current,"lotto")!==lot || current.id!==patch.id || field(current,"codice_pp")!==patch.pp ||
         field(current,"ean")!==patch.ean || stocklearMatch(current).sku!==patch.sku) { skipped++;continue; }
       const handle=bucket(lot,patch.pp);
       const entry=buckets.get(handle) || await read<Bucket>(CHUNK_TYPE,handle) || {media:{}};
-      const next=mergeStocklearMedia(entry.media[patch.pp],patch.media)!;
+      const previous=entry.media[patch.pp];
+      if(patch.previousPacking !== undefined &&
+        (previous?.packing ? JSON.stringify(previous.packing) : null) !== patch.previousPacking) {
+        if (JSON.stringify(previous?.packing) === JSON.stringify(patch.media.packing)) unchanged++;
+        else skipped++;
+        continue;
+      }
+      const next=mergeStocklearMedia(previous,patch.media)!;
       if(JSON.stringify(entry.media[patch.pp])!==JSON.stringify(next)) {
         entry.media[patch.pp]=next;
         buckets.set(handle,entry);
         updated++;
-      }
+      } else unchanged++;
     }
     for(const [handle,entry] of buckets) await put(CHUNK_TYPE,handle,entry);
-    return {updated,skipped,unchanged:plan.patches.length-updated-skipped};
+    return {updated,skipped,unchanged};
   } finally { await free(); }
 }

@@ -1,7 +1,9 @@
+import type { VidaXLPacking } from "./poporama-vidaxl-packing-types";
 import { testDocument } from "./poporama-pricing";
 
 export type StocklearUnit = {
   sku: string;
+  packing?: VidaXLPacking;
   prezzoMercato: number | null;
   valoreTotaleDichiarato: number | null;
   peso: string;

@@ -345,6 +345,106 @@ test('automatic manifest translation and durable large imports', async t => {
       nodes.delete(key(unit.type, unit.handle));
     }
   });
+  await t.test('truck 391 packing list joins all 544 Stocklear references without rewriting existing articles', {
+    skip: !process.env.POPORAMA_VIDAXL_XLSX || !process.env.POPORAMA_STOCKLEAR_XLSX,
+  }, async () => {
+    const { POST: packing } = require('../app/api/poporama/manifest/vidaxl/[lotto]/route.ts');
+    const { parseVidaXLPacking, matchVidaXLPacking } = require('../app/lib/poporama-vidaxl-packing.ts');
+    const { packingSearchTerms } = require('../app/lib/poporama-vidaxl-packing-types.ts');
+    const { stocklearMediaForLot } = require('../app/lib/poporama-stocklear-media-store.ts');
+    const { GET: loadArticle } = require('../app/api/poporama/articoli/[code]/test/route.ts');
+    const bytes = fs.readFileSync(process.env.POPORAMA_VIDAXL_XLSX);
+    assert.throws(() => parseManifest(bytes, 'truck-391.xlsx'), /Integra packing list vidaXL/);
+    const parsed = parseVidaXLPacking(bytes, 'truck-391.xlsx');
+    assert.equal(parsed.rows, 572); assert.equal(parsed.cartons, 604); assert.equal(parsed.declared, 604);
+    assert.equal(parsed.groups.length, 563);
+    assert.equal(parsed.groups.flatMap(group => group.packing.cartons).filter(carton => carton.type === 'Set').length, 114);
+    const bstock = create('poporama_lotto', 'bstock-packing-control', []);
+    const lot = create('poporama_lotto', 'stocklear-vidaxl-391', [{ key: 'percentuale_grado_n', value: '45' }]);
+    const original = parseManifest(fs.readFileSync(process.env.POPORAMA_STOCKLEAR_XLSX), 'source.xlsx');
+    const money = n => JSON.stringify({ amount: n.toFixed(2), currency_code: 'EUR' });
+    const units = original.map((item, index) => {
+      const code = 'PP-' + String(10000 + index).padStart(6, '0');
+      const price = Math.round(item.retail * 45) / 100;
+      return create('poporama_articolo', code.toLowerCase(), [
+        { key: 'lotto', value: lot.id }, { key: 'codice_pp', value: code }, { key: 'ean', value: item.ean },
+        { key: 'nome_prodotto', value: item.nomeProdotto }, { key: 'retail', value: money(item.retail) },
+        { key: 'grado', value: index % 9 === 0 ? 'A' : 'N' }, { key: 'prezzo_poporama', value: money(price) },
+        { key: 'risultati_test', value: JSON.stringify({ _poporamaStocklear: item.stocklear,
+          _poporamaPricing: { version: 1, manual: price, valid: true },
+          _poporamaTitle: { version: 1, italian: 'Nome italiano già salvato' } }) },
+      ]);
+    });
+    const originalUnits = clone(units);
+    const call = (body, target = lot.handle) => packing(new Request('http://localhost/api/poporama/manifest/vidaxl', {
+      method: 'POST', ...(body instanceof FormData ? { body } : {
+        headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+      }),
+    }), { params: Promise.resolve({ lotto: target }) });
+    const file = new FormData();
+    file.set('file', new File([bytes], 'truck-391.xlsx'));
+    try {
+      assert.equal((await call(file, bstock.handle)).status, 400);
+      const response = await call(file);
+      assert.equal(response.status, 200);
+      const analysis = await response.json();
+      assert.equal(analysis.groups.filter(entry => entry.status === 'matched').length, 544);
+      assert.equal(analysis.groups.filter(entry => entry.status === 'missing').length, 19);
+      assert.equal(analysis.matched, 576); assert.equal(analysis.patches, 576);
+      assert.equal(analysis.physicalCodes, 1098);
+      assert.ok(analysis.groups.filter(entry => entry.status === 'matched').every(entry => entry.difference === 0));
+      assert.ok(Buffer.byteLength(JSON.stringify(analysis)) < 4 * 1024 * 1024);
+      assert.equal(Object.keys(await stocklearMediaForLot(lot.id)).length, 0);
+      assert.deepEqual(units, originalUnits);
+      for (const [sku, carton, barcode] of [['44501', '362987.A', '8720845110697'], ['361724', '379094.A', '8721012699267']]) {
+        const product = analysis.groups.find(entry => entry.packing.salesSku === sku);
+        assert.equal(product.matched.length, 1);
+        assert.ok(packingSearchTerms(product.packing).includes(carton));
+        assert.ok(packingSearchTerms(product.packing).includes(barcode));
+        const conflict = matchVidaXLPacking([product], [{ pp: 'PP-12345', commercialSku: sku, commercialEan: '00000000' }]);
+        assert.equal(conflict[0].status, 'review');
+      }
+      const multi = analysis.groups.find(entry => entry.packing.salesSku === '243246');
+      assert.equal(multi.quantity, 1); assert.equal(multi.cartonQuantity, 2); assert.equal(multi.matched.length, 1);
+      const partial = analysis.groups.find(entry => entry.packing.salesSku === '243620');
+      assert.equal(partial.quantity, null); assert.equal(partial.retail, null); assert.equal(partial.cartonQuantity, 2);
+      assert.equal((await call({ action: 'apply', token: analysis.batches[0] + 'changed' })).status, 400);
+      let updated = 0;
+      for (const token of analysis.batches) {
+        const result = await call({ action: 'apply', token });
+        assert.equal(result.status, 200);
+        updated += (await result.json()).updated;
+      }
+      assert.equal(updated, 576);
+      const repeat = await (await call({ action: 'apply', token: analysis.batches[0] })).json();
+      assert.equal(repeat.updated, 0); assert.ok(repeat.unchanged > 0);
+      assert.equal((await (await call(file)).json()).patches, 0);
+      assert.deepEqual(units, originalUnits);
+      for (const code of ['44501', '361724']) {
+        const entry = analysis.groups.find(entry => entry.packing.salesSku === code);
+        const loaded = await loadArticle(new Request('http://localhost'), { params: Promise.resolve({ code: entry.matched[0] }) });
+        assert.equal(loaded.status, 200, await loaded.clone().text());
+        const { articolo } = await loaded.json();
+        assert.deepEqual(articolo.stocklear.packing, entry.packing);
+        assert.equal(articolo.nomeProdotto, 'Nome italiano già salvato');
+      }
+      assert.equal((await call({ action: 'add', token: partial.addToken, complete: false, retail: '100,00' })).status, 400);
+      assert.equal((await call({ action: 'add', token: partial.addToken, complete: true, retail: '' })).status, 400);
+      const make = await call({ action: 'add', token: partial.addToken, complete: true, retail: '100,00' });
+      assert.equal(make.status, 200, await make.clone().text());
+      const { job } = await make.json();
+      assert.equal((await finish(job.handle)).imported, 1);
+      const products = [...nodes.values()].filter(node => field(node, 'lotto') === lot.id);
+      assert.equal(products.length, 577);
+      const newArticle = products.find(node => field(node, 'ean') === partial.packing.salesEan);
+      assert.equal(field(newArticle, 'prezzo_poporama'), money(45));
+      assert.equal(field(newArticle, 'grado'), 'N');
+      assert.equal((await call({ action: 'add', token: partial.addToken, complete: true, retail: '100,00' })).status, 400);
+      assert.deepEqual(units, originalUnits);
+    } finally {
+      for (const [nodeKey, node] of nodes) if (field(node, 'lotto') === lot.id) nodes.delete(nodeKey);
+    }
+  });
   await t.test('5000 rows import automatically in bounded blocks with persistent cache and distinct PP for identical ASIN', async () => {
     const job = await createJob({ kind: 'import', lottoHandle: 'load-test', total: 5000, digest: 'a'.repeat(64), fileName: 'large.csv' });
     for (let i = 0; i < 50; i++) await uploadChunk(job.handle, i, Array.from({ length: 100 }, (_, j) => row(i * 100 + j)));

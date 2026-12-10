@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useParams } from "next/navigation";
 import { PoporamaStocklearLinks } from "@/app/components/PoporamaStocklearLinks";
+import { packingSearchTerms } from "@/app/lib/poporama-vidaxl-packing-types";
 import { stocklearLot, type StocklearDetails } from "@/app/lib/poporama-stocklear-media";
 import {
   downloadPoporamaLabelPdf,
@@ -747,6 +748,7 @@ export default function LottoPage() {
               articolo.nomeOriginale,
               articolo.ean,
               articolo.stocklear?.sku,
+              ...packingSearchTerms(articolo.stocklear?.packing),
               articolo.upc,
               articolo.asin,
               articolo.fnsku,
@@ -1730,8 +1732,12 @@ export default function LottoPage() {
               </div>
 
               <div className="flex flex-wrap gap-3">
-                {stocklearLot(handle,lotto?.fornitore||"",lotto?.provenienza||"") && <a className="rounded-xl border border-yellow-500/40 px-4 py-3 text-xs font-black text-yellow-400"
-                  href={`/${lang}/poporama-test/lotti/${encodeURIComponent(handle)}/schede-a4#aggiorna-stocklear`}>Aggiorna foto e link Stocklear</a>}
+                {stocklearLot(handle, lotto.fornitore, lotto.provenienza) && <>
+                  <a className="rounded-xl border border-yellow-500/40 px-4 py-3 text-xs font-black text-yellow-400"
+                    href={`/${lang}/poporama-test/lotti/${encodeURIComponent(handle)}/packing-vidaxl`}>Integra packing list vidaXL</a>
+                  <a className="rounded-xl border border-yellow-500/40 px-4 py-3 text-xs font-black text-yellow-400"
+                    href={`/${lang}/poporama-test/lotti/${encodeURIComponent(handle)}/schede-a4#aggiorna-stocklear`}>Aggiorna foto e link Stocklear</a>
+                </>}
                 <a className="rounded-xl border border-yellow-500/40 px-4 py-3 text-xs font-black text-yellow-400"
                   href={`/${lang}/poporama-test/lotti/${encodeURIComponent(handle)}/schede-a4`}>Schede prodotto A4</a>
                 <a className="rounded-xl border border-yellow-500/40 px-4 py-3 text-xs font-black text-yellow-400"
